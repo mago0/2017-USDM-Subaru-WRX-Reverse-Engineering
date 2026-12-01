@@ -1,0 +1,49 @@
+# LF79103P — Functions
+
+The image contains **10,528 distinct functions** (`0x000074`–`0x1FF028`). The full list, each with how
+many times it is referenced, is in `data/functions.csv` (address, ref_count). Function boundaries and
+reference counts were taken from the upstream Ghidra pass (`2017_WRX_ROM_DUMP_DISASSEMBLED.txt`) and
+spot-checked against our own Capstone disassembly; the ones documented below were disassembled directly
+(`disassembly/*.asm`).
+
+Confidence: **Confirmed** = we disassembled it here and the behavior is read straight from the code.
+**High** = traced but the role/name is inferred. **Medium** = inferred from call pattern / xrefs only.
+
+## Core / runtime
+
+| Address | Refs | Role | Confidence |
+|---|---|---|---|
+| `0x0000E8` | (vec) | **Reset entry** — clock/bus init, SR/VBR/GBR setup, calls init routines, jumps to main | Confirmed |
+| `0x000CA0` | 1 | **main** — reached by `jmp` at end of reset (literal `0x268`) | Confirmed |
+| `0x000290` / `0x0003DC` / `0x000464` | 3 | **Peripheral register init** — write 16-bit constants to `0xFFFE38xx` / `0xFFFFC8xx` (CPG/bus/timer config) | High |
+| `0x0004A4` / `0x0004C0` | 2 | **RAM/BSS clear + data copy** (C runtime startup) | High |
+| `0x0008A0` | **6872** | **Critical-section enter** — saves `SR`, forces interrupt mask, restores; the single most-called routine. Wraps protected RAM accesses everywhere | Confirmed |
+| `0x000894` / `0x00089C` | 1033 / 482 | Tiny inline helpers (`extu.w`+`clipu.b` saturate-to-byte, and a constant loader) | Confirmed |
+| `0x0008BA` | — | **C runtime / peripheral bring-up** (zeros a register block at a `0xFFFFxxxx` controller, seeds `0x1003` config word) | High |
+
+## High-address Hitachi runtime library (band B, `0x1C0000`+)
+
+These are the most-referenced functions after the critical-section helper; they sit in the
+Ho7058 OS/library band and are math/library primitives (fixed-point multiply/divide, table
+interpolation, memory ops) called throughout the application.
+
+| Address | Refs | Confidence |
+|---|---|---|
+| `0x1AF974` | 1132 | High (library primitive) |
+| `0x19C984` | 763 | High |
+| `0x1C1C80` | 577 | High |
+| `0x1AF6D8` / `0x1AF89C` / `0x1AF664` | 451 / 362 / 269 | High |
+| `0x1B503C` / `0x1B4460` / `0x1B04BC` | 351 / 260 / 258 | High |
+
+## Engine-management functions of interest
+
+| Address | Role | Evidence | Confidence |
+|---|---|---|---|
+| `0x0D1924` | **Base-timing map selector** — clamps a sensor at RAM `0xFFF84288`, then uses the EGR-active and TGV params + a pedal-released switch to pick which base-timing map is live | `disassembly/base_timing_selector.asm` | High |
+| `0x10A02C` | **EGR rate / gate computation** — large function; reads EGR calibration bytes `0x034922`–`0x034926` and many stack-passed inputs | `disassembly/egr_gate_10a02c.asm`; Ghidra xrefs to `DAT_00034922..6` | High |
+| `0x08E7EA` | **DTC / fault-status clear** — gated on a flag + a mode byte == `0xA5`, then zeros the fail-safe/DTC status RAM block (writes near `0xFFF893A0`) | `disassembly/` + xref `0x8E832` writes `0xFFF893A0` | Confirmed |
+| `~0x08F5C0` | **Fail-safe flag bit0 setter** — scans a DTC status×mask bitmap (byte offsets 99–102), sets/clears `0xFFF893A0` bit0, then checks EGR-enable-style bits (4,5,1) at offset 45 | `disassembly/failsafe_bit0_setter.asm` | Confirmed |
+| `~0x08F9C0` | **Fail-safe flag bit1 setter** — scans bitmap offsets 97 (bits 0–2), sets/clears `0xFFF893A0` bit1 | `disassembly/failsafe_bit1_setter.asm` | Confirmed |
+| `~0x121304` | **Fail-safe flag reader** — reads `0xFFF893A0` bit0, combines with `0xFFF8ADED` bit7, calls `0x128DE4` | `disassembly/failsafe_reader_121304.asm` | Confirmed |
+
+See `can_diag.md` for the full fail-safe / DTC and CAN picture.
