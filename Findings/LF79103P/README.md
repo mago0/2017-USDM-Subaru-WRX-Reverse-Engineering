@@ -13,3 +13,4 @@ The image is the stock read at the repo root.
   tables, merged from the RomRaider defs ([Jengacat/subaru-dit-defs](https://github.com/Jengacat/subaru-dit-defs)).
 - **[tools/](tools/)**: free tooling (Capstone 6 based) to reproduce everything.
   Run `python3 tools/verify_findings.py ../../2017_WRX_FA20DIT_6MTread_image.bin` from this folder.
+- **[rea-headerless/](rea-headerless/)**: REA 7.0.0 fork ([mago0/rea@sh2a-headerless](https://github.com/mago0/rea/tree/sh2a-headerless)) that ingests this headerless SH-2A ROM through Ghidra 12.2. It includes the patch, how to run it, and verified disassembly samples.

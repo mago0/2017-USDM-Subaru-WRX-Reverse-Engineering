@@ -1,0 +1,651 @@
+From e46d50947fdb639fd09e6570b715b29318813ac1 Mon Sep 17 00:00:00 2001
+From: mago0 <mago0@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 01:13:01 -0500
+Subject: [PATCH] feat(raw-binary): admit headerless SuperH/SH-2A images
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- Add 'superh' raw-only architecture, bound to Ghidra SuperH:BE:32:SH-2A
+  (big-endian, default cspec, ram space). IDA/Kuna unsupported, Hopper raw-only.
+- Allow --base-address with --architecture superh (previously only with an
+  ARM M-profile --architecture-variant).
+- When --entry-point is omitted with superh + --base-address, read the SuperH
+  exception vector table (big-endian): vector 0 = power-on reset PC (entry),
+  vector 1 = power-on reset SP (recorded). PC must be even, inside the image,
+  and outside the vectors read; table must be 4-byte aligned.
+- SuperH entry points must be 2-byte aligned.
+- Update CLI/MCP help, golden fixtures and the admission-grid digest (only the
+  refusal's family list changed; the pre-superh list reproduces d29b0575…).
+- Add rawBinarySuperH.test.ts.
+
+Verified on a 2 MiB Subaru LF79103P (SH72543R) ECU ROM: reset PC 0xe8 from
+vector 0, SP 0xfffa0000, Ghidra 12.2 finds 7224 procedures.
+---
+ src/cli/nativeTargetOption.ts                 |   6 +-
+ src/contracts/sessionLifecycleInputs.ts       |   6 +-
+ src/domain/binaryTargetTypes.ts               |   6 +-
+ src/domain/rawBinary.test.ts                  |   5 +-
+ src/domain/rawBinary.ts                       | 120 ++++++++++++++--
+ src/domain/rawBinarySuperH.test.ts            | 133 ++++++++++++++++++
+ src/ghidra/GhidraProvider.ts                  |   1 +
+ src/ghidra/GhidraRawBinaryLanguage.ts         |  21 ++-
+ src/hopper/HopperAnalysisProfile.ts           |   1 +
+ src/ida/IdaProvider.ts                        |   1 +
+ src/kuna/KunaProvider.ts                      |   1 +
+ .../cli-parity/help-contract-defaults.txt     |   8 +-
+ .../help-contract-long-description.txt        |   8 +-
+ .../help-contract-optional-positional.txt     |   8 +-
+ 14 files changed, 286 insertions(+), 39 deletions(-)
+ create mode 100644 src/domain/rawBinarySuperH.test.ts
+
+diff --git a/src/cli/nativeTargetOption.ts b/src/cli/nativeTargetOption.ts
+index acb20cba3..74fc7e4d2 100644
+--- a/src/cli/nativeTargetOption.ts
++++ b/src/cli/nativeTargetOption.ts
+@@ -8,13 +8,13 @@ const NATIVE_OPEN_HELP = {
+   architecture:
+     "Caller-supplied CPU family; required with --target-format raw-binary, must be omitted with gamecube-dol",
+   entryPoint:
+-    "Caller-supplied code entry address (0xhex), also the load address without --base-address; required with --target-format raw-binary unless --architecture-variant is given, optional with gamecube-dol (must equal the DOL header entry)",
++    "Caller-supplied code entry address (0xhex), also the load address without --base-address; required with --target-format raw-binary unless --architecture-variant or --architecture superh with --base-address is given (Reset is then read from the vector table), optional with gamecube-dol (must equal the DOL header entry)",
+   baseAddress:
+-    "Address of raw file offset 0 (0xhex), separate from --entry-point; only with --architecture-variant",
++    "Address of raw file offset 0 (0xhex), separate from --entry-point; only with --architecture-variant or --architecture superh",
+   architectureVariant:
+     "ARM M-profile variant of a raw image, decoded in Thumb state; requires --architecture arm and --base-address",
+   vectorTableAddress:
+-    "Address of the M-profile vector table (0xhex) when --entry-point is omitted and the table is not at --base-address",
++    "Address of the M-profile or SuperH exception vector table (0xhex) when --entry-point is omitted and the table is not at --base-address",
+   provider:
+     "Bind deep analysis to a provider ID or use deterministic auto selection",
+   snapshot: "Load and update a local analysis snapshot",
+diff --git a/src/contracts/sessionLifecycleInputs.ts b/src/contracts/sessionLifecycleInputs.ts
+index 133a225f2..60687e010 100644
+--- a/src/contracts/sessionLifecycleInputs.ts
++++ b/src/contracts/sessionLifecycleInputs.ts
+@@ -77,12 +77,12 @@ export const openBinaryInputSchema = z
+     entry_point: rawBinaryEntryPointSchema
+       .optional()
+       .describe(
+-        "Caller-supplied code entry address (0xhex). Without base_address, file offset 0 is also mapped here. Required with format=raw-binary unless architecture_variant is given; rejected otherwise. Optional with format=gamecube-dol; must equal the DOL header entry.",
++        "Caller-supplied code entry address (0xhex). Without base_address, file offset 0 is also mapped here. Required with format=raw-binary unless architecture_variant, or architecture=superh with base_address, is given (Reset is then read from the vector table); rejected otherwise. Optional with format=gamecube-dol; must equal the DOL header entry.",
+       ),
+     base_address: rawBinaryBaseAddressSchema
+       .optional()
+       .describe(
+-        "Address of raw file offset 0 (0xhex), separate from entry_point. Only with architecture_variant.",
++        "Address of raw file offset 0 (0xhex), separate from entry_point. Only with architecture_variant or architecture=superh.",
+       ),
+     architecture_variant: architectureVariantSchema
+       .optional()
+@@ -92,7 +92,7 @@ export const openBinaryInputSchema = z
+     vector_table_address: rawBinaryVectorTableAddressSchema
+       .optional()
+       .describe(
+-        "Address of the M-profile vector table (0xhex) when it is not at base_address, such as after a bootloader header. Only when entry_point is omitted.",
++        "Address of the M-profile or SuperH exception vector table (0xhex) when it is not at base_address, such as after a bootloader header. Only when entry_point is omitted.",
+       ),
+     flash_offset: espFlashAddressSchema
+       .optional()
+diff --git a/src/domain/binaryTargetTypes.ts b/src/domain/binaryTargetTypes.ts
+index 1869070db..32c1f0de7 100644
+--- a/src/domain/binaryTargetTypes.ts
++++ b/src/domain/binaryTargetTypes.ts
+@@ -36,6 +36,7 @@ export const BINARY_ARCHITECTURES = [
+   "hexagon",
+   "xtensa",
+   "8051",
++  "superh",
+ ] as const;
+ export type BinaryArchitecture = (typeof BINARY_ARCHITECTURES)[number];
+ 
+@@ -47,6 +48,7 @@ export const RAW_ONLY_ARCHITECTURES = [
+   "6502",
+   "m68k",
+   "8051",
++  "superh",
+ ] as const satisfies readonly BinaryArchitecture[];
+ export type RawOnlyArchitecture = (typeof RAW_ONLY_ARCHITECTURES)[number];
+ 
+@@ -91,9 +93,9 @@ export type RawBinaryEntrySource =
+       readonly kind: "vector-table";
+       /** Canonical address of word 0. */
+       readonly address: string;
+-      /** Word 1 as read, including its Thumb bit. */
++      /** Reset word as read: M-profile word 1 with its Thumb bit, or SuperH word 0. */
+       readonly resetVector: string;
+-      /** Word 0 as read; observed and not validated. */
++      /** Initial SP as read: M-profile word 0 or SuperH word 1; observed and not validated. */
+       readonly initialStackPointer: string;
+     };
+ 
+diff --git a/src/domain/rawBinary.test.ts b/src/domain/rawBinary.test.ts
+index b81f2a53f..0ea7dc8d1 100644
+--- a/src/domain/rawBinary.test.ts
++++ b/src/domain/rawBinary.test.ts
+@@ -299,9 +299,10 @@ describe("raw-binary admission results", () => {
+   // constraint. First computed at d6f88becd (930f0a2a9fbab817…); recomputed
+   // after main's #10683 added the Thumb note to odd ARM entry refusals, and
+   // after raw 8051 joined the refusal's family list (substituting the old
+-  // list back reproduces ccc75843c2abfca5…).
++  // list back reproduces ccc75843c2abfca5…), and after raw superh joined the
++  // family list (the pre-superh list reproduces d29b0575d17a09ac…).
+   const ADMISSION_GRID_SHA256 =
+-    "d29b0575d17a09ac26c2fde9cb35bf7513c5825b20ffd20c220656128f5d9486";
++    "f0feafa1e6eaf71b8ebd71365a90a8403f1e88cfaa5e3de2ebcbbb4993bad037";
+   // The pairing grid also covers esp-flash-image (#8228); its other 16 rows
+   // still hash to d6f88becd's b6447afda4012589….
+   const PAIRING_GRID_SHA256 =
+diff --git a/src/domain/rawBinary.ts b/src/domain/rawBinary.ts
+index b51fff7cf..e9a6fd3b3 100644
+--- a/src/domain/rawBinary.ts
++++ b/src/domain/rawBinary.ts
+@@ -29,6 +29,7 @@ export const BINARY_ARCHITECTURES = [
+   "6502",
+   "m68k",
+   "8051",
++  "superh",
+ ] as const satisfies readonly BinaryArchitecture[];
+ 
+ /** The admitted families as one refusal phrase, derived so it cannot drift. */
+@@ -219,7 +220,8 @@ const addressWidth = (architecture: BinaryArchitecture): bigint =>
+     ? 0xffffn
+     : architecture === "x86" ||
+         architecture === "arm" ||
+-        architecture === "m68k"
++        architecture === "m68k" ||
++        architecture === "superh"
+       ? 0xffffffffn
+       : 0xffffffffffffffffn;
+ 
+@@ -269,6 +271,69 @@ const parseRawBinaryAddress = (
+ const armThumbEntryNote =
+   "; an odd address can be a Thumb function pointer with bit 0 set, but raw-binary arm without architecture_variant decodes ARM state only, so the entry was not adjusted";
+ 
++/**
++ * Finish a SuperH (SH-1/SH-2/SH-2A) load from its exception vector table.
++ * Vector 0 is the power-on reset PC and vector 1 the power-on reset SP, both
++ * big-endian longwords. SuperH instructions are 16-bit, so the PC must be
++ * even and must land inside the mapped image outside the two words read.
++ */
++const admitSuperHVectorTable = ({
++  reader,
++  table,
++  start,
++  last,
++  mapped,
++  shared,
++}: {
++  readonly reader: BinaryReader;
++  readonly table: CanonicalRawBinaryEntry;
++  readonly start: CanonicalRawBinaryEntry;
++  readonly last: bigint;
++  readonly mapped: string;
++  readonly shared: { readonly baseAddress: string };
++}): Result<RawBinaryAdmission, RawBinaryAdmissionRejection> => {
++  const resetWord = reader.u32(0);
++  const reset = hexWord(resetWord);
++  const stackPointer = hexWord(reader.u32(4));
++  const observed = {
++    vector_table_address: table.canonical,
++    initial_stack_pointer: stackPointer,
++    reset_vector: reset,
++  };
++  if (resetWord % 2 !== 0)
++    return selectionRejected(
++      `raw-binary superh power-on reset PC ${reset} at ${table.canonical} is odd; SuperH instructions are 2-byte aligned`,
++      undefined,
++      observed,
++    );
++  const code = BigInt(resetWord);
++  if (code < start.value || code > last)
++    return selectionRejected(
++      `raw-binary superh power-on reset PC ${reset} points outside the image mapped at ${mapped}`,
++      undefined,
++      observed,
++    );
++  if (code >= table.value && code <= table.value + VECTOR_TABLE_READ_LAST)
++    return selectionRejected(
++      `raw-binary superh power-on reset PC ${reset} points inside the vector-table words read at ${table.canonical}`,
++      undefined,
++      observed,
++    );
++  return ok({
++    architecture: "superh",
++    load: {
++      ...shared,
++      entryPoint: hexAddress(code),
++      entrySource: {
++        kind: "vector-table",
++        address: table.canonical,
++        resetVector: reset,
++        initialStackPointer: stackPointer,
++      },
++    },
++  });
++};
++
+ /**
+  * Validate the selected family, variant, base and entry, and that the mapped
+  * image fits the CPU width. Without an entry, an M-profile load asks the
+@@ -303,8 +368,13 @@ export const admitRawBinary = (input: {
+   });
+   if (issue !== undefined) return selectionRejected(issue.message, issue.field);
+   let entry: CanonicalRawBinaryEntry | undefined;
+-  // Without an entry, the shared rules above guarantee a variant and a base.
+-  if (input.entryPoint !== undefined || variant === undefined) {
++  const superh = architecture.data === "superh";
++  // Without an entry, the shared rules above guarantee a base and either a
++  // variant or the SuperH vector-table lane.
++  if (
++    input.entryPoint !== undefined ||
++    (variant === undefined && !(superh && input.baseAddress !== undefined))
++  ) {
+     if (typeof input.entryPoint !== "string")
+       return selectionRejected(
+         "raw-binary format requires entry_point as a hexadecimal address of the form 0x…",
+@@ -358,9 +428,12 @@ export const admitRawBinary = (input: {
+           : undefined,
+       );
+     // 68000-family instruction words are fetched from even addresses.
+-    else if (architecture.data === "m68k" && entry.value % 2n !== 0n)
++    else if (
++      (architecture.data === "m68k" || architecture.data === "superh") &&
++      entry.value % 2n !== 0n
++    )
+       return selectionRejected(
+-        `raw-binary m68k entry_point ${entry.canonical} must be 2-byte aligned`,
++        `raw-binary ${architecture.data} entry_point ${entry.canonical} must be 2-byte aligned`,
+         "entry_point",
+       );
+   }
+@@ -400,7 +473,7 @@ export const admitRawBinary = (input: {
+       },
+     });
+   }
+-  if (variant === undefined)
++  if (variant === undefined && !superh)
+     throw new Error("raw-binary admission derived an entry without a variant");
+   let table = start;
+   // The table is at the base unless the caller names it.
+@@ -419,7 +492,14 @@ export const admitRawBinary = (input: {
+   // VTOR.TBLOFF holds address bits 31:7 wherever VTOR exists (ARMv6-M with
+   // VTOR, ARMv7-M, ARMv8-M), so a table is at least 128-byte aligned. Any less
+   // would admit a table named at its Reset slot, which reads NMI as Reset.
+-  if (table.value % VECTOR_TABLE_ALIGNMENT !== 0n)
++  // SuperH's exception vector table is addressed by VBR, which has no
++  // alignment field beyond the longword vectors themselves.
++  if (superh && table.value % 4n !== 0n)
++    return selectionRejected(
++      `raw-binary superh vector table at ${table.canonical} must be 4-byte aligned`,
++      tableField,
++    );
++  if (!superh && table.value % VECTOR_TABLE_ALIGNMENT !== 0n)
+     return selectionRejected(
+       `raw-binary vector table at ${table.canonical} must be ${VECTOR_TABLE_ALIGNMENT}-byte aligned, as VTOR requires${
+         input.vectorTableAddress === undefined
+@@ -448,12 +528,21 @@ export const admitRawBinary = (input: {
+           reason: `raw-binary vector table at ${table.canonical} could not be read in full`,
+           constraint: "file_format_rejected",
+         });
+-      // M-profile vector-table words are little-endian.
++      // M-profile vector-table words are little-endian; SuperH's are big-endian.
+       const reader = new BinaryReader(
+         Buffer.from(words.buffer, words.byteOffset, words.byteLength),
+-        true,
++        !superh,
+         "raw-binary",
+       );
++      if (superh)
++        return admitSuperHVectorTable({
++          reader,
++          table,
++          start,
++          last,
++          mapped,
++          shared,
++        });
+       const stackPointer = hexWord(reader.u32(0));
+       const resetWord = reader.u32(4);
+       const reset = hexWord(resetWord);
+@@ -547,14 +636,17 @@ export const rawBinaryVariantSelectionIssue = (input: {
+       message:
+         "architecture_variant requires base_address, the address of file offset 0",
+     };
+-  // Narrow first: only the M-profile lane is verified with a separate base.
++  // Narrow first: only the M-profile and SuperH lanes are verified with a separate base.
++  const superh = input.architecture === "superh";
+   if (
+     input.baseAddress !== undefined &&
+-    input.architectureVariant === undefined
++    input.architectureVariant === undefined &&
++    !superh
+   )
+     return {
+       field: "base_address",
+-      message: "base_address applies only with architecture_variant",
++      message:
++        "base_address applies only with architecture_variant or architecture superh",
+     };
+   if (input.entryPoint !== undefined)
+     return input.vectorTableAddress === undefined
+@@ -570,13 +662,13 @@ export const rawBinaryVariantSelectionIssue = (input: {
+     input.vectorTableAddress === undefined
+   )
+     return undefined;
+-  return input.architectureVariant !== undefined &&
++  return (input.architectureVariant !== undefined || superh) &&
+     input.baseAddress !== undefined
+     ? undefined
+     : {
+         field: "entry_point",
+         message:
+-          "entry_point may be omitted only with architecture_variant and base_address; Reset is then read from the vector table",
++          "entry_point may be omitted only with base_address and either architecture_variant or architecture superh; Reset is then read from the vector table",
+       };
+ };
+ 
+diff --git a/src/domain/rawBinarySuperH.test.ts b/src/domain/rawBinarySuperH.test.ts
+new file mode 100644
+index 000000000..943c4e905
+--- /dev/null
++++ b/src/domain/rawBinarySuperH.test.ts
+@@ -0,0 +1,133 @@
++import { describe, expect, it } from "vitest";
++
++import { admitRawBinary, isLegacyRawLoad } from "./rawBinary.js";
++import { ghidraRawBinaryLanguage } from "../ghidra/GhidraRawBinaryLanguage.js";
++
++/** Big-endian SuperH exception vectors 0 (power-on PC) and 1 (power-on SP). */
++const superhVectors = (pc: number, sp: number): Uint8Array => {
++  const bytes = new Uint8Array(8);
++  const view = new DataView(bytes.buffer);
++  view.setUint32(0, pc, false);
++  view.setUint32(4, sp, false);
++  return bytes;
++};
++
++const readTable = (fileBytes = 0x200000, vectorTableAddress?: string) => {
++  const result = admitRawBinary({
++    architecture: "superh",
++    entryPoint: undefined,
++    baseAddress: "0x0",
++    ...(vectorTableAddress === undefined ? {} : { vectorTableAddress }),
++    fileBytes,
++  });
++  if (!result.ok) throw new Error(result.error.reason);
++  if (!("admit" in result.value)) throw new Error("expected a vector read");
++  return result.value;
++};
++
++describe("superh raw-binary admission", () => {
++  it("binds SH-2A big-endian in Ghidra", () => {
++    expect(ghidraRawBinaryLanguage("superh")).toEqual({
++      languageId: "SuperH:BE:32:SH-2A",
++      compilerSpecId: "default",
++      defaultAddressSpace: "ram",
++    });
++  });
++
++  it("admits a caller entry in the legacy lane and requires 2-byte alignment", () => {
++    expect(
++      admitRawBinary({
++        architecture: "superh",
++        entryPoint: "0x0",
++        fileBytes: 4,
++      }),
++    ).toEqual({
++      ok: true,
++      value: {
++        architecture: "superh",
++        load: {
++          baseAddress: "0x0",
++          entryPoint: "0x0",
++          entrySource: { kind: "caller" },
++        },
++      },
++    });
++    const odd = admitRawBinary({
++      architecture: "superh",
++      entryPoint: "0xe9",
++      fileBytes: 4,
++    });
++    expect(odd.ok).toBe(false);
++  });
++
++  it("admits a separate base with a caller entry", () => {
++    const result = admitRawBinary({
++      architecture: "superh",
++      baseAddress: "0x0",
++      entryPoint: "0xe8",
++      fileBytes: 0x200000,
++    });
++    if (!result.ok || "admit" in result.value)
++      throw new Error("expected an admitted load");
++    expect(result.value.load).toEqual({
++      baseAddress: "0x0",
++      entryPoint: "0xe8",
++      entrySource: { kind: "caller" },
++    });
++    expect(isLegacyRawLoad(result.value.load)).toBe(false);
++  });
++
++  it("reads the power-on reset PC from big-endian vector 0", () => {
++    const read = readTable();
++    expect(read).toMatchObject({ fileOffset: 0, byteLength: 8 });
++    // The LF79103P (2017 WRX, SH72543R) ROM's first two vectors.
++    expect(read.admit(superhVectors(0x000000e8, 0xfffa0000))).toEqual({
++      ok: true,
++      value: {
++        architecture: "superh",
++        load: {
++          baseAddress: "0x0",
++          entryPoint: "0xe8",
++          entrySource: {
++            kind: "vector-table",
++            address: "0x0",
++            resetVector: "0x000000e8",
++            initialStackPointer: "0xfffa0000",
++          },
++        },
++      },
++    });
++  });
++
++  it.each([
++    [0x000000e9, "odd"],
++    [0x00400000, "outside"],
++    [0x00000004, "inside the vector-table words"],
++  ])("refuses the reset PC %s (%s)", (pc, phrase) => {
++    const result = readTable().admit(superhVectors(pc, 0xfffa0000));
++    expect(result.ok).toBe(false);
++    if (!result.ok) expect(result.error.reason).toContain(phrase);
++  });
++
++  it("accepts a 4-byte-aligned relocated table and refuses a misaligned one", () => {
++    expect(readTable(0x200000, "0x400").fileOffset).toBe(0x400);
++    const misaligned = admitRawBinary({
++      architecture: "superh",
++      entryPoint: undefined,
++      baseAddress: "0x0",
++      vectorTableAddress: "0x402",
++      fileBytes: 0x200000,
++    });
++    expect(misaligned.ok).toBe(false);
++  });
++
++  it("requires base_address to omit entry_point", () => {
++    const result = admitRawBinary({
++      architecture: "superh",
++      entryPoint: undefined,
++      fileBytes: 0x200000,
++    });
++    expect(result.ok).toBe(false);
++    if (!result.ok) expect(result.error.field).toBe("entry_point");
++  });
++});
+diff --git a/src/ghidra/GhidraProvider.ts b/src/ghidra/GhidraProvider.ts
+index d401ce685..6e9f043e7 100644
+--- a/src/ghidra/GhidraProvider.ts
++++ b/src/ghidra/GhidraProvider.ts
+@@ -114,6 +114,7 @@ const GHIDRA_ARCHITECTURES = {
+   hexagon: true,
+   xtensa: true,
+   "8051": true,
++  superh: true,
+ } as const satisfies Record<BinaryArchitecture, boolean>;
+ 
+ /** Names every admitted family, so the refusal cannot drift from the set. */
+diff --git a/src/ghidra/GhidraRawBinaryLanguage.ts b/src/ghidra/GhidraRawBinaryLanguage.ts
+index 03299a071..6a7916752 100644
+--- a/src/ghidra/GhidraRawBinaryLanguage.ts
++++ b/src/ghidra/GhidraRawBinaryLanguage.ts
+@@ -92,7 +92,7 @@ export const ghidraVariantProcessorLabels = (
+  * Map caller-visible CPU families to generic Ghidra languages with a
+  * supported generic compiler specification. These are analysis conventions,
+  * not evidence of the target's original compiler. Each family has one fixed
+- * byte order: m68k and 8051 are big-endian and the others are little-endian. A
++ * byte order: m68k, 8051 and superh are big-endian and the others are little-endian. A
+  * caller-named variant selects its own decoder instead of the generic one;
+  * big-endian ARM and unnamed processor variants are out of scope.
+  */
+@@ -147,6 +147,14 @@ export const ghidraRawBinaryLanguage = (
+         compilerSpecId: "default",
+         defaultAddressSpace: "ram",
+       };
++    case "superh":
++      // Renesas/Hitachi SH-2A (e.g. SH7058/SH72543 automotive ECUs) is
++      // big-endian; SH-2A's superset decoder also covers SH-2 and SH-1 code.
++      return {
++        languageId: "SuperH:BE:32:SH-2A",
++        compilerSpecId: "default",
++        defaultAddressSpace: "ram",
++      };
+     case "arm64":
+       return {
+         languageId: "AARCH64:LE:64:v8A",
+@@ -157,7 +165,7 @@ export const ghidraRawBinaryLanguage = (
+ };
+ 
+ const GENERIC_RAW_LANGUAGES =
+-  "Little-endian generic Ghidra languages are used for x86, x86_64, arm, arm64, and NMOS 6502; m68k uses the big-endian 68000 default language, which decodes the 68040 superset; 8051 uses the big-endian 16-bit MCS-51 default language with CODE as its default space. Big-endian ARM, the 65C02 and 65816, separate 68020, 68030, CPU32 or ColdFire languages, and the 80251, 80390, MX51 and CIP-51 variants are not offered. ARM M-profile code needs architecture_variant, which names only ARM M profiles.";
++  "Little-endian generic Ghidra languages are used for x86, x86_64, arm, arm64, and NMOS 6502; m68k uses the big-endian 68000 default language, which decodes the 68040 superset; 8051 uses the big-endian 16-bit MCS-51 default language with CODE as its default space; superh uses the big-endian SuperH:BE:32:SH-2A language, which also decodes SH-2 and SH-1 code. Big-endian ARM, the 65C02 and 65816, separate 68020, 68030, CPU32 or ColdFire languages, and the 80251, 80390, MX51 and CIP-51 variants are not offered. ARM M-profile code needs architecture_variant, which names only ARM M profiles.";
+ 
+ /** Limitations that every result from a raw-binary session carries. */
+ export const ghidraRawBinaryLimitations = (
+@@ -178,7 +186,14 @@ export const ghidraRawBinaryLimitations = (
+         ...(load.architectureVariant === undefined
+           ? []
+           : GHIDRA_VARIANT_LIMITATIONS[load.architectureVariant]),
+-        ...(load.entrySource.kind === "vector-table"
++        ...(load.entrySource.kind === "vector-table" &&
++        load.architectureVariant === undefined
++          ? [
++              `The entry is the SuperH power-on reset PC ${load.entrySource.resetVector} read from vector 0 of the exception vector table at ${load.entrySource.address}; vector 1, the initial stack pointer ${load.entrySource.initialStackPointer}, is recorded and not validated. Other exception vectors are neither labels nor entries.`,
++            ]
++          : []),
++        ...(load.entrySource.kind === "vector-table" &&
++        load.architectureVariant !== undefined
+           ? [
+               `The entry is the Reset vector ${load.entrySource.resetVector} read from the vector table at ${load.entrySource.address}, with bit 0 cleared. The initial stack pointer ${load.entrySource.initialStackPointer} is recorded and not validated.`,
+             ]
+diff --git a/src/hopper/HopperAnalysisProfile.ts b/src/hopper/HopperAnalysisProfile.ts
+index 2934643b4..6707e2671 100644
+--- a/src/hopper/HopperAnalysisProfile.ts
++++ b/src/hopper/HopperAnalysisProfile.ts
+@@ -219,6 +219,7 @@ const HOPPER_ARCHITECTURE_FLAGS = {
+   hexagon: null,
+   xtensa: null,
+   "8051": "raw-only",
++  superh: "raw-only",
+ } as const satisfies Record<BinaryArchitecture, string | null>;
+ 
+ type HopperDeclinedArchitecture = {
+diff --git a/src/ida/IdaProvider.ts b/src/ida/IdaProvider.ts
+index f52323ff7..f07982685 100644
+--- a/src/ida/IdaProvider.ts
++++ b/src/ida/IdaProvider.ts
+@@ -70,6 +70,7 @@ const IDA_ARCHITECTURES = {
+   hexagon: "ghidra",
+   xtensa: "unsupported",
+   "8051": "unsupported",
++  superh: "unsupported",
+ } as const satisfies Record<
+   BinaryArchitecture,
+   "supported" | "unsupported" | "ghidra"
+diff --git a/src/kuna/KunaProvider.ts b/src/kuna/KunaProvider.ts
+index 8a78ab034..627220ff2 100644
+--- a/src/kuna/KunaProvider.ts
++++ b/src/kuna/KunaProvider.ts
+@@ -68,6 +68,7 @@ const KUNA_ARCHITECTURE_LABELS = {
+   hexagon: null,
+   xtensa: null,
+   "8051": null,
++  superh: null,
+ } as const satisfies Record<BinaryArchitecture, string | null>;
+ 
+ const kunaArchitectureLabels = new Intl.ListFormat("en-GB").format(
+diff --git a/tests/fixtures/cli-parity/help-contract-defaults.txt b/tests/fixtures/cli-parity/help-contract-defaults.txt
+index 559c3314f..c612b8d8f 100644
+--- a/tests/fixtures/cli-parity/help-contract-defaults.txt
++++ b/tests/fixtures/cli-parity/help-contract-defaults.txt
+@@ -12,11 +12,11 @@ Arguments:
+ Options:
+   --length <value>                                                                            Requested byte count (default: 256)
+   --target-format <dos-com|raw-binary|gamecube-dol>                                           Explicit interpretation: dos-com or raw-binary (headerless), or gamecube-dol (GameCube/Wii DOL, never auto-detected); omission preserves header-based detection
+-  --architecture <6502|8051|x86|x86_64|arm|arm64|m68k>                                        Caller-supplied CPU family; required with --target-format raw-binary, must be omitted with gamecube-dol
+-  --entry-point <string>                                                                      Caller-supplied code entry address (0xhex), also the load address without --base-address; required with --target-format raw-binary unless --architecture-variant is given, optional with gamecube-dol (must equal the DOL header entry)
+-  --base-address <string>                                                                     Address of raw file offset 0 (0xhex), separate from --entry-point; only with --architecture-variant
++  --architecture <6502|8051|x86|x86_64|arm|arm64|m68k|superh>                                 Caller-supplied CPU family; required with --target-format raw-binary, must be omitted with gamecube-dol
++  --entry-point <string>                                                                      Caller-supplied code entry address (0xhex), also the load address without --base-address; required with --target-format raw-binary unless --architecture-variant or --architecture superh with --base-address is given (Reset is then read from the vector table), optional with gamecube-dol (must equal the DOL header entry)
++  --base-address <string>                                                                     Address of raw file offset 0 (0xhex), separate from --entry-point; only with --architecture-variant or --architecture superh
+   --architecture-variant <armv6-m|armv7-m|armv7e-m|armv8-m.base|armv8-m.main|armv8.1-m.main>  ARM M-profile variant of a raw image, decoded in Thumb state; requires --architecture arm and --base-address
+-  --vector-table-address <string>                                                             Address of the M-profile vector table (0xhex) when --entry-point is omitted and the table is not at --base-address
++  --vector-table-address <string>                                                             Address of the M-profile or SuperH exception vector table (0xhex) when --entry-point is omitted and the table is not at --base-address
+   --provider <value>                                                                          Bind deep analysis to a provider ID or use deterministic auto selection
+ 
+ Custom Global Options:
+diff --git a/tests/fixtures/cli-parity/help-contract-long-description.txt b/tests/fixtures/cli-parity/help-contract-long-description.txt
+index b9230a9bc..3f0886c1c 100644
+--- a/tests/fixtures/cli-parity/help-contract-long-description.txt
++++ b/tests/fixtures/cli-parity/help-contract-long-description.txt
+@@ -14,11 +14,11 @@ Options:
+   --detail <complete|summary>                                                                 Omit for complete Evidence when it fits the agent result budget (32768 compact JSON bytes by default, about 11k tokens) and its summary otherwise; complete always delivers everything; summary needs --evidence_output
+   --snapshot <string>                                                                         Load and update a local analysis snapshot
+   --target-format <dos-com|raw-binary|gamecube-dol>                                           Explicit interpretation: dos-com or raw-binary (headerless), or gamecube-dol (GameCube/Wii DOL, never auto-detected); omission preserves header-based detection
+-  --architecture <6502|8051|x86|x86_64|arm|arm64|m68k>                                        Caller-supplied CPU family; required with --target-format raw-binary, must be omitted with gamecube-dol
+-  --entry-point <string>                                                                      Caller-supplied code entry address (0xhex), also the load address without --base-address; required with --target-format raw-binary unless --architecture-variant is given, optional with gamecube-dol (must equal the DOL header entry)
+-  --base-address <string>                                                                     Address of raw file offset 0 (0xhex), separate from --entry-point; only with --architecture-variant
++  --architecture <6502|8051|x86|x86_64|arm|arm64|m68k|superh>                                 Caller-supplied CPU family; required with --target-format raw-binary, must be omitted with gamecube-dol
++  --entry-point <string>                                                                      Caller-supplied code entry address (0xhex), also the load address without --base-address; required with --target-format raw-binary unless --architecture-variant or --architecture superh with --base-address is given (Reset is then read from the vector table), optional with gamecube-dol (must equal the DOL header entry)
++  --base-address <string>                                                                     Address of raw file offset 0 (0xhex), separate from --entry-point; only with --architecture-variant or --architecture superh
+   --architecture-variant <armv6-m|armv7-m|armv7e-m|armv8-m.base|armv8-m.main|armv8.1-m.main>  ARM M-profile variant of a raw image, decoded in Thumb state; requires --architecture arm and --base-address
+-  --vector-table-address <string>                                                             Address of the M-profile vector table (0xhex) when --entry-point is omitted and the table is not at --base-address
++  --vector-table-address <string>                                                             Address of the M-profile or SuperH exception vector table (0xhex) when --entry-point is omitted and the table is not at --base-address
+   --provider <value>                                                                          Bind deep analysis to a provider ID or use deterministic auto selection
+   --evidence_output <string>                                                                  Save complete Evidence as a bundle; required for summary delivery. Never overwrites.
+   --procedure <string>                                                                        Procedure name or address; use --procedure=<value> for leading dashes. Supply at least one of the positional address or --procedure. Alternatively, use --file-offset alone.
+diff --git a/tests/fixtures/cli-parity/help-contract-optional-positional.txt b/tests/fixtures/cli-parity/help-contract-optional-positional.txt
+index b95521dbe..e490c20ce 100644
+--- a/tests/fixtures/cli-parity/help-contract-optional-positional.txt
++++ b/tests/fixtures/cli-parity/help-contract-optional-positional.txt
+@@ -12,11 +12,11 @@ Arguments:
+ Options:
+   --snapshot <string>                                                                         Load and update a local analysis snapshot
+   --target-format <dos-com|raw-binary|gamecube-dol>                                           Explicit interpretation: dos-com or raw-binary (headerless), or gamecube-dol (GameCube/Wii DOL, never auto-detected); omission preserves header-based detection
+-  --architecture <6502|8051|x86|x86_64|arm|arm64|m68k>                                        Caller-supplied CPU family; required with --target-format raw-binary, must be omitted with gamecube-dol
+-  --entry-point <string>                                                                      Caller-supplied code entry address (0xhex), also the load address without --base-address; required with --target-format raw-binary unless --architecture-variant is given, optional with gamecube-dol (must equal the DOL header entry)
+-  --base-address <string>                                                                     Address of raw file offset 0 (0xhex), separate from --entry-point; only with --architecture-variant
++  --architecture <6502|8051|x86|x86_64|arm|arm64|m68k|superh>                                 Caller-supplied CPU family; required with --target-format raw-binary, must be omitted with gamecube-dol
++  --entry-point <string>                                                                      Caller-supplied code entry address (0xhex), also the load address without --base-address; required with --target-format raw-binary unless --architecture-variant or --architecture superh with --base-address is given (Reset is then read from the vector table), optional with gamecube-dol (must equal the DOL header entry)
++  --base-address <string>                                                                     Address of raw file offset 0 (0xhex), separate from --entry-point; only with --architecture-variant or --architecture superh
+   --architecture-variant <armv6-m|armv7-m|armv7e-m|armv8-m.base|armv8-m.main|armv8.1-m.main>  ARM M-profile variant of a raw image, decoded in Thumb state; requires --architecture arm and --base-address
+-  --vector-table-address <string>                                                             Address of the M-profile vector table (0xhex) when --entry-point is omitted and the table is not at --base-address
++  --vector-table-address <string>                                                             Address of the M-profile or SuperH exception vector table (0xhex) when --entry-point is omitted and the table is not at --base-address
+   --provider <value>                                                                          Bind deep analysis to a provider ID or use deterministic auto selection
+   --procedure <string>                                                                        Procedure name or address; use --procedure=<value> for leading dashes. Supply at least one of the positional address or --procedure.
+ 
+-- 
+2.47.3
+
