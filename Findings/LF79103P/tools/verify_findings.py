@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Re-check every address claim in FINDINGS.md against the stock LF79103P image.
+
+Usage:  python3 verify_findings.py [path/to/2017_WRX_FA20DIT_6MTread_image.bin]
+Read-only: the image is never modified. Exits non-zero if any check fails.
+"""
+import hashlib, struct, sys
+
+path = sys.argv[1] if len(sys.argv) > 1 else "2017_WRX_FA20DIT_6MTread_image.bin"
+b = open(path, "rb").read()
+fails = 0
+
+def check(cond, msg):
+    global fails
+    print(("PASS " if cond else "FAIL ") + msg)
+    if not cond:
+        fails += 1
+
+u16 = lambda a: struct.unpack(">H", b[a:a + 2])[0]
+u32 = lambda a: struct.unpack(">I", b[a:a + 4])[0]
+
+def movi20_sites(target):
+    """SH-2A MOVI20 #imm20,Rn: 0000nnnniiii0000 iiiiiiiiiiiiiiii (sign-extended)."""
+    hi, lo, out = (target >> 16) & 0xF, target & 0xFFFF, []
+    for i in range(0, len(b) - 3, 2):
+        w1, w2 = struct.unpack(">HH", b[i:i + 4])
+        if (w1 & 0xF00F) == 0 and ((w1 >> 4) & 0xF) == hi and w2 == lo:
+            out.append(i)
+    return out
+
+# 1. Identity
+check(len(b) == 2097152, "image is 2 MiB (2,097,152 bytes)")
+check(hashlib.sha256(b).hexdigest() == "815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab", "SHA-256 matches the stock read")
+check(b[0x37C51:0x37C59] == b"LF79103P" and b.count(b"LF79103P") == 1, "CAL ID LF79103P at 0x037C51, unique")
+check(b[0x37C5D:0x37C66] == b"2.0 TURBO", "'2.0 TURBO' follows the CAL ID")
+check(b[0x1CE98C:].startswith(b"Copyright 1999 Hitachi,Ltd.Ho7058 Operating System"), "Hitachi Ho7058 OS banner at 0x1CE98C")
+
+# 2. EGR DTC / switch bits
+FS = 0x16880
+check(b[0x4CA82] & 0x10 != 0, "P0400 Enabled bit set (0x4CA82 & 0x10)")
+check(b[0x4CAC8] & 0x04 == 0, "P0403 Enabled bit clear (0x4CAC8 & 0x04)")
+check(b[0x4CA82 + FS] & 0x10 != 0, "P0400 Fail-Safe bit set (0x632F2 & 0x10)")
+check(b[0x4CAC8 + FS] & 0x04 != 0, "P0403 Fail-Safe bit set (0x63338 & 0x04)")
+check(b[0x37C0A] & 0x20 != 0, "EGR Enable switch set (0x037C0A bit 5)")
+check(b[0x1071E] & 0x01 != 0, "Pedal-Released Tables Enable set (0x01071E bit 0)")
+lit = struct.pack(">I", 0x4CA70)
+check(sum(1 for j in range(0, len(b), 4) if b[j:j + 4] == lit) == 33, "33 aligned big-endian literals point at DTC-enable base 0x4CA70")
+check(b.count(struct.pack(">I", 0x632F0)) == 1 and u32(0x8F434) == 0x632F0, "Fail-Safe mask base 0x632F0 is referenced once, from literal 0x8F434")
+
+# 3. The 21 FA20DIT_BASE-inherited tables: table descriptors + code refs.
+# Descriptor layout (big-endian): 3D = [ny<<24][Y axis][nx<<24][X axis][data]; 2D = [n<<24][axis][data]
+desc3d = {  # descriptor addr: (data, xaxis, yaxis, nx, ny, MOVI20 site loading the descriptor into r4)
+    0x65B78: (0x102CC, 0x105BE, 0x10592, 16, 22, 0xD19BA),  # Base Timing (EGR Active, TGV Open)
+    0x65B8C: (0x1042C, 0x105BE, 0x10592, 16, 22, 0xD19AE),  # Base Timing (EGR Active, TGV Closed)
+    0x65BA0: (0x1000C, 0x105BE, 0x10592, 16, 22, 0xD19D6),  # Base Timing (EGR Off, TGV Open)
+    0x65BB4: (0x1016C, 0x105BE, 0x10592, 16, 22, 0xD19CA),  # Base Timing (EGR Off, TGV Closed)
+    0x65A9C: (0x10EA6, 0x10DD2, 0x10DB2, 16, 16, 0xD16A6),  # Spark Comp Event Start Value (Alt)
+    0x65AB0: (0x110A6, 0x10DD2, 0x10DB2, 16, 16, 0xD16B2),  # Spark Comp Event Start Value
+    0x65AC4: (0x112A6, 0x10DD2, 0x10DB2, 16, 16, 0xD16D8),  # Spark Comp Event Initial Hold (Alt)
+    0x65AD8: (0x114A6, 0x10DD2, 0x10DB2, 16, 16, 0xD16E4),  # Spark Comp Event Initial Hold
+    0x65AEC: (0x116A6, 0x10DD2, 0x10DB2, 16, 16, 0xD1644),  # Spark Comp Event Decay Step (Alt)
+    0x65B00: (0x118A6, 0x10DD2, 0x10DB2, 16, 16, 0xD1652),  # Spark Comp Event Decay Step
+}
+for d, (data, xa, ya, nx, ny, site) in desc3d.items():
+    ok = (b[d] == ny and u32(d + 4) == ya and b[d + 8] == nx and u32(d + 12) == xa and u32(d + 16) == data)
+    check(ok, f"3D descriptor {d:#x}: {nx}x{ny}, X={xa:#x}, Y={ya:#x}, data={data:#x}")
+    check(site in movi20_sites(d), f"  code ref: MOVI20 #{d:#x},r4 at {site:#x}")
+desc2d = {  # descriptor addr: (data, axis, n, MOVI20 site)
+    0x65A6C: (0x10732, 0x10722, 16, 0xD1272),  # Full-Load Reference Torque IAT Factor
+    0x65A90: (0x10E86, 0x10E66, 16, 0xD1574),  # Spark Compensation Event Hold Time
+    0x65C70: (0x10E46, 0x10E26, 16, 0xD20D8),  # Torque Delay
+    0x65CC0: (0x107E8, 0x107D8, 16, 0xD2440),  # Throttle Air Spark Compensation Limit
+    0x65CCC: (0x107E8, 0x107D8, 16, 0xD24E0),  # (same table, second descriptor)
+    0x6BA50: (0x107E8, 0x107D8, 16, 0x18B984), # (same table, third descriptor)
+}
+for d, (data, ax, n, site) in desc2d.items():
+    ok = b[d] == n and u32(d + 4) == ax and u32(d + 8) == data
+    check(ok, f"2D descriptor {d:#x}: n={n}, axis={ax:#x}, data={data:#x}")
+    check(site in movi20_sites(d), f"  code ref: MOVI20 #{d:#x},r4 at {site:#x}")
+scalars = {0x1076A: 0xD039E, 0x107CC: 0xD0B7C, 0x107CE: 0xD0AFA, 0x107D0: 0xD0B40,
+           0x107D2: 0xD0B26, 0x107D4: 0xD0B18, 0x1071E: 0xD2A4A}
+for a, site in scalars.items():
+    check(site in movi20_sites(a), f"1D/switch {a:#x} loaded by MOVI20 at {site:#x}")
+
+rpm = [u16(0x10592 + 2 * i) for i in range(22)]
+load = [u16(0x105BE + 2 * i) for i in range(16)]
+check([round(r * 0.1953125) for r in rpm] == list(range(400, 8801, 400)), "Base Timing RPM axis 0x10592 = 400..8800 step 400")
+check(all(x < y for x, y in zip(load, load[1:])), "Base Timing load axis 0x105BE strictly increasing")
+
+print("\n%d failure(s)" % fails)
+sys.exit(1 if fails else 0)
