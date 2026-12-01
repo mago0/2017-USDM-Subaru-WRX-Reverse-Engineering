@@ -323,6 +323,8 @@ for pat, ck, tname in [("what that request limits isn't decoded yet", 'FAILSAFE'
     rows.append(dict(id=f'U-{k:02d}', kind='unknown', table=tname, addr='', ef_addr='', category='', quote=q, full=l, ref=f'README.md:{ln}',
                      cluster=ck, cls=C[ck]['cls'], phase=C[ck]['phase'], status=status_of.get(ck, 'OPEN')))
 
+out_of_s1 = [(r['id'], r['addr']) for r in rows if r['addr'] and not (0x10000 <= int(r['addr'], 16) < 0x66000)]
+assert not out_of_s1, out_of_s1
 mism = [(r['id'], r['addr'], r['ef_addr']) for r in rows if r['addr'] and r['ef_addr'] and int(r['addr'], 16) != int(r['ef_addr'], 16)]
 assert not mism, mism
 # ---------- appendix: CAN, guide lines, hedges ----------
@@ -375,6 +377,8 @@ A(f'- **Guide-only table claims:** {len(guide_only_tables)} LF79103P tables are 
 A(f'- **Other explicit unknowns:** 5 in the definitions ("not known", "not decoded" ×2, "not confirmed", "guess") and 2 in the README (fail-safe limits; nothing validated on an engine) (U-items).')
 A(f'- **Total itemised: {len(rows)}** → STATIC {cnt["STATIC"]}, DYNAMIC {cnt["DYNAMIC"]}, LIVE {cnt["LIVE"]}. For the {len(def_items)} definition items alone: STATIC {cnt_def["STATIC"]}, DYNAMIC {cnt_def["DYNAMIC"]}, LIVE {cnt_def["LIVE"]}.')
 A(f'- **Appendix, listed but not itemised here:** {len(can_open)} LF79103P CAN-dictionary signals marked inferred or unknown; {len(guide_other)} other guide lines (SSM scale notes, CAN tables, platform text); {len(hedges)} lower-tier "likely/probably" hedges. Each has a rule-based class and method in the appendix CSV.')
+A('')
+A('**Scope decisions (owner, 2026-12-01), shared with `rea-headerless/VALIDATION_STATUS.md`:** (1) the calibration region (S1) is **`0x10000`–`0x66000`**, widened from `0x30000`. All four Base Timing maps (`0x1000C`–`0x1042C`), the open-loop fueling maps and most knock tables (647 tuning-relevant tables) sit below `0x30000`, and a complete self-authored tune replacing the Cobb Accessport tune needs them. Every itemised table in this plan therefore falls inside S1. (2) REA improvements T6 (function-discovery seeding) and T7 (RAM/register map loaded into REA) stay in scope, because they strengthen the open-source analysis path used here (Ghidra cross-checks in the static evidence standard, and readable RAM references for the D-tier traces).')
 A('')
 A('## 1. Scientific-method preamble')
 A('')
