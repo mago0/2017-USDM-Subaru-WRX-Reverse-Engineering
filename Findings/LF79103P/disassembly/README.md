@@ -17,3 +17,12 @@ Each file covers one region of interest; regenerate any of them with
 
 Note: `shdis.py` is a linear sweep; where a range runs past a function into its constant/literal pool the
 tail decodes as `.word`/garbage, which is expected. Trust the code up to the first such pool.
+
+## EGR-timing-path pass (egr_timing_path.md)
+| File | Range | What |
+|---|---|---|
+| `egr_timing_selection_tree.asm` | `0xD198C`–`0xD1A02` | Selector's EGR-active/off + TGV descriptor-choice tree |
+| `egr_state_enable_read.asm` | `0x108D8A`–`0x108F24` | EGR Enable (0x37C0A bit5) captured as input; `0xFFF8ADCF` bit0 set |
+| `egr_active_hysteresis_10a4d4.asm` | `0x10A4D4`–`0x10A52A` | Hysteresis gate: EGR-active = threshold AND `0xFFF8ADCF` bit0 |
+| `egr_state_reset_block.asm` | `0x109C50`–`0x109CD4` | Mass-clear of EGR runtime state (incl. EGR-active bit7) |
+| `egr_permitted_10922c.asm` | `0x10922C`–`0x109290` | EGR-permitted (0xFFF8ADD2 bit6) from EGR Enable bit5 |

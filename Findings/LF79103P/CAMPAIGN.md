@@ -9,6 +9,7 @@ New in this pass (building on `FINDINGS.md`, which covers the EGR DTCs, the 1,53
 | `memory_map.md` | Flash code bands, calibration block, 128 KiB RAM map, peripheral regions (empirical) |
 | `functions.md` | 10,528 functions (`data/functions.csv`); the core, library, and EGR/DTC functions documented |
 | `strings.md` | The only 3 real strings (CAL ID, `2.0 TURBO`, Hitachi OS banner); the rest is map-data noise |
+| `egr_timing_path.md` | The EGR-Enable → EGR-active-flag → base-timing-map path; PROVEN/UNPROVEN verdict |
 | `can_diag.md` | RCAN-TL1 CAN band, A-DMAC alias region, DTC/fail-safe bitmaps, the shared flag `0xFFF893A0` (bit0/bit1 setters + readers incl. `0x121304`), and the EGR-timing question |
 | `disassembly/` | Capstone SH-2A listings for every region cited above |
 | `data/functions.csv` | All 10,528 function addresses + reference counts |
@@ -21,7 +22,8 @@ copies. REA 7.0.0 could not ingest this headerless SuperH image, so disassembly 
 
 ## Still open
 - Exact per-channel RCAN register offsets (band identified, registers not transcribed).
-- The RAM-flag producer that feeds the base-timing selector's "EGR active" input — i.e. whether clearing
-  the EGR Enable calibration switch *forces* the EGR-off timing maps (see `can_diag.md` §4).
+- (RESOLVED, see `egr_timing_path.md`) The base-timing selector keys off `0xFFF8ADD1` bit7; EGR Enable
+  (0x037C0A bit5) is a traced input to that flag, but "clearing EGR Enable *forces* the EGR-off maps"
+  is **UNPROVEN** (it feeds a model+hysteresis, not a hard gate).
 - Physical meaning of each limp-home consumer of `0xFFF893A0`.
 - Peripheral module names beyond the CAN/A-DMAC/port blocks are inferred, not register-verified.
