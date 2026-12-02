@@ -34,6 +34,7 @@ Self-tests (run both after any change to the harness; the wrapper exits non-zero
 | `specs/selftest_egr_active.spec` | `FUN_0010A4D4` against its static trace: on at rate >= 19, stays on down to 16, permit gates the output only (15 assertions) |
 | `specs/selftest_reset.spec` | Reset `0xE8` reaches `main` `0xCA0` with zeroed RAM/IO and no stubs (117,119 instructions) |
 | `specs/selftest_boot_full.spec` | Full boot to the OS idle loop `0x1E1950` with a minimal peripheral model (`iostub`, `iocounter`): initialised-data copy done, engine state `FFF893FB` = 1 (537,079 instructions) |
+| `specs/selftest_task_loop.spec` | Boot, then 30 passes of the task lists `FUN_0008AB2C` and `FUN_0008A0F4` (OS task entry; `entryframe` supplies the r13/r14/PR frame the OS pushes) without a stack fault; key-on values for the aggregator and pulse |
 
 Evidence specs (each case carries its own assertions):
 
