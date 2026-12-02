@@ -1,0 +1,83 @@
+# LF79103P — flash-danger ranking of the open unknowns
+
+*Written 2026-12-01 from `OPEN_QUESTIONS_PLAN.md` (107 items, generated against `subaru-dit-defs @ 2d82d0f`, plan
+commit `b282214`, scope update `44cd7e4`). This is analysis only: nothing here has been flashed, and nothing is a
+tuning recommendation. Status values are the plan's as of this writing; the live status of each cluster is tracked
+in `CAMPAIGN.md` §4.*
+
+## 0. What "danger" means here
+
+The question ranked: **if Matt flashes a modified ROM to his 2017 WRX right now, which open unknown, if wrong,
+could cause engine damage, a stall, runaway boost, a brick, or silently defeat a CEL / limp-mode safety net?**
+A wrong assumption only bites if a table in that cluster is *edited* (or an edit elsewhere depends on its
+meaning), so every line below is conditional on touching or relying on that item.
+
+Tags: **STATIC** = decidable from the ROM bytes and disassembly alone (plan tiers S1–S3); **DYNAMIC** = needs an
+emulator (D1) or read-only on-car logging (D2) — see `LIVE_LOGGING_PROTOCOLS.md`; **LIVE** = needs a flashed
+calibration on the running engine. Plan item IDs (`D-nn`, `G-nn`, `U-nn`) refer to
+`data/open_questions_items.csv`.
+
+**Scope notes (as asked):**
+- **Runaway boost is not on this list.** The boost / wastegate / target-boost tables are *already known* in the
+  definitions (they are not among the 107 "inferred" or "unknown" items), so the open unknowns do not put boost
+  control in question. Boost danger comes from the *edit itself*, not from an unresolved meaning.
+- **Bricking risk is not in the calibration unknowns.** It lives in the LIVE/hardware item **U-07 (`HW`)**:
+  checksum validity of the flashed image, the logging-patch integrity, a verified full read before any write,
+  and a stock round-trip flash (plan phases L0/L1). No calibration table can brick the ECU by itself; a bad
+  checksum or interrupted write can.
+
+## 1. Tier 1 — could destroy the engine; all STATIC (ROM-solvable)
+
+| # | Cluster (plan items) | If wrong | Type | Plan status |
+|---|---|---|---|---|
+| 1 | **SCALE255** (D-23, D-24: *Cranking Fuel RPM Multiplier*, TGV Closed / Open, `0x012A52`, `0x012AE2`) | "255 = ×1.0" is an unproven scale convention. If the arithmetic is really `>>8` (255 = 0.996) or another reference, every edit to a table that follows the same convention lands at the wrong fuel/air multiplier by a fixed factor; the same convention recurs in other tables (e.g. U-03 EGR multiplier). A mis-scaled fuel multiplier is the cheapest way to build a lean or flooded condition. | STATIC (S1) | OPEN |
+| 2 | **BASETIMING** (D-60: the four *Base Timing* maps, EGR Active/Off × TGV Open/Closed, `0x01000C`–`0x01042C`) | Selector logic is traced (`FUN_000D1924`, `egr_timing_path.md`) but "clearing EGR Enable forces the EGR-off maps" is **UNPROVEN**. On an EGR-delete car, if the selector stays on the EGR-Active maps (or flips with a flag Matt does not control), timing authored for one regime is applied in the other: wrong advance → knock / pre-ignition on a turbo DI engine. | STATIC (S2), then LIVE-optional confirmation | **PARTIAL** (selector + descriptors byte-verified; writer-of-`0xFFF8ADD1`-bit7 reachability open) |
+| 3 | **FUEL_ROLE** (D-34: *Warm-Up Enrichment (TGV Open)*, `0x0131A2`) | Role/axis is inferred (coolant axis, fuel-factor "largest of five enrichment sources"). If the table is actually on another axis or feeds a different term, edits move fuel in the wrong regime. The plan item resolves the *warm-up-enrichment* role specifically; the broader question "which table is commanded fuel vs a trim" is the same S1 descriptor-to-fuel-factor trace applied to every fuel table Matt wants to edit. | STATIC (S1) | OPEN |
+| 4 | **DAM** (D-61: *DAM Step Gain (FLKC Cell)*, `0x022B36`) | Unproven that this enters the DAM update arithmetic and in which direction. DAM (dynamic advance multiplier) is the main learned knock-protection state; mis-reading its gain or editing it (or timing that assumes a DAM floor) can leave knock protection slower or weaker than assumed. | STATIC (S3), emulator confirmation (D1); **never provoke knock on the car** | OPEN |
+
+## 2. Tier 2 — defeats a safety net or limp mode; all STATIC
+
+| # | Cluster (plan items) | If wrong | Type | Plan status |
+|---|---|---|---|---|
+| 5 | **FAILSAFE** (U-06: *DTC [Fail-Safe] switches (all codes)*; shared flag `0xFFF893A0` in `can_diag.md` §3) | The fail-safe request is known to funnel into one shared flag with two bits and ~14 generic readers (limp-home / rev-limit block at `0x0D45B6`–`0x0D4D7A`, reader `0x121304`), but **what the request limits is "not decoded yet"** (README of the defs). Clearing a Fail-Safe switch may silently remove a protection, not just a CEL. | STATIC (S3), emulator (D1); **no LIVE fault injection** | **PARTIAL** (bit layout, setters, readers confirmed; physical meaning of each consumer open) |
+| 6 | **MONITOR** (D-63, D-64, G-15, G-16, G-17, G-18: throttle/torque *monitor copies*) | Each monitor copy must match its main table or the monitor sees a plausibility mismatch. Editing only the main table can trip a fault/limp; conversely a monitor left stock while the main path is changed means the safety function checks against old data. Either way the torque safety monitor's behaviour is not what the edit assumed. | STATIC (S3), emulator (D1); **LIVE not allowed** (safety function) | OPEN |
+| 7 | **PEDALLIM** (U-01: *Pedal Limits Disable*, `0x0625C3`) | "Skips the pedal-speed limiter plus two other pedal limits whose purpose is not decoded". Enabling it removes limits nobody has identified; the pedal request is then never cut back by them. | STATIC (S3) | OPEN |
+
+## 3. Tier 3 — driveability (stall / hesitation / flare), unlikely to damage the engine on its own
+
+**STATIC (ROM-solvable):**
+
+| Cluster (plan items) | If wrong | Plan status |
+|---|---|---|
+| **REVCUT** (G-01: *Rev Limit Full Cut Reset RPM*, `0x02431A`) | Which direction lengthens the cut per bounce is a guide inference; wrong direction → limiter feel/overrev margin different from intended. | OPEN |
+| **FILM** (G-02: *Transient Fuel Film Target*, `0x03D0A6`) | Fuel-film difference/decay is inferred; wrong role → tip-in lean spike or stumble. | OPEN |
+| **PEDAL** (D-62: *Accelerator Pedal Scaling*, `0x062AA6`) | Shapes pedal before Requested Torque maps (role inferred); editing also changes the second pedal channel → throttle response / pedal plausibility. | OPEN |
+| **EGRREQ** (U-03: *EGR Target Rate Reduction Multiplier*, `0x035156`) | "When the request is active is not known"; shares the EGR-rate code with EGRVSS. | OPEN (groundwork: EGR-rate model located) |
+| **EGRVSS** (D-17: *EGR Enable Vehicle Speed Minimum*, `0x035286`) | Speed-signal role inferred; EGR-permitted logic (`FUN_0010922C`) already traced; sits next to the EGR-delete / timing question. | OPEN (groundwork: EGR-permitted function located) |
+
+**DYNAMIC (needs live logging; read-only SSM is enough — see `LIVE_LOGGING_PROTOCOLS.md`):**
+
+| Cluster (plan items) | If wrong | Plan status |
+|---|---|---|
+| **START** (12 items: D-21, D-22, D-25–D-33, D-55; start-type fueling, three start-type states) | Hard start, flooding or stall on cold / restart / stall-restart; fuel and split-injection tables keyed to a start type that does not match the scenario. | OPEN (static pre-step decides the start-type index first) |
+| **OCV** (D-01–D-08; oil-control-valve current scaling for cam timing) | Wrong current scale ⇒ cam timing error, rough idle, cam target not reached; the plan's hypothesis is `x/26214.4` (2.5 A full scale) for the table values, while the SSM byte is documented ×0.032 A (see `LIVE_LOGGING_PROTOCOLS.md` §4). | OPEN |
+| **TGV** (D-18, D-19; tumble generator valve *Opening/Closing* drive duty) | Wrong-way duty → valve moves against its stop; hesitation, wrong base-timing/fuel regime if TGV state disagrees with the maps. | OPEN |
+
+## 4. Not ranked here (provisional)
+
+The remaining plan clusters were judged lower-danger for a first flash and are left unranked: CAM (8: 1x/2x cam
+blends), TIPIN, CAT, DASHPOT, AXISSRC, CRUISE_MAX/SEL/TAP, DFC_AC, AC, ALT, VDC/VDCFLAG, GKWH, ATCVT,
+IDLELEARN, CAN370, CAN280. CAM and the state-machine items TIPIN / DASHPOT / CAT are in the static-cluster
+validation set and will be re-ranked in `CAMPAIGN.md` as they resolve.
+
+## 5. How to read this against the 99% flash-safety bar
+
+1. **Do not edit any Tier 1 or Tier 2 table until its cluster is CONFIRMED** (with evidence reproduced in two
+   disassemblers and encoded in `tools/verify_findings.py`, per the plan's evidence standard). Edits to a
+   UNDECIDABLE-STATIC cluster wait for the DYNAMIC step.
+2. **Stock round-trip first (L0/L1):** read, checksum-verify, code-identity diff, flash the *unmodified* image
+   and read it back. That is the only mitigation for the brick risk above.
+3. **Edit one variable at a time, A/B/A** (plan §1), starting with the tuning-relevant items already best
+   understood (BASETIMING with EGR Enable cleared is the most valuable, and also the most dangerous; do it only
+   after §1 item 2 is closed).
+4. Abort limits for any logging run are fixed in advance in `LIVE_LOGGING_PROTOCOLS.md`.
