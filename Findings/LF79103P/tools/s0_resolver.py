@@ -234,7 +234,7 @@ class Code:
             self._calls = None
             self.__dict__.pop('_pred', None)
             self.__dict__.pop('_es', None)
-            new = {c.routine for c in self.calls() if c.routine is not None} - seeds
+            new = ({c.routine for c in self.calls() if c.routine is not None} | self.jump_targets()) - seeds
             new = {a for a in new if any(lo <= a < hi for lo, hi in ranges)}
             if not new:
                 break
@@ -344,6 +344,23 @@ class Code:
                     del out[r]
                 else:
                     out[r] = out[r][:3] + (out[r][3] or o[3], out[r][4])
+        return out
+
+    def jump_targets(self):
+        """Constant targets of JMP @Rn / BRAF Rn (tail jumps, thunks), from the same block dataflow as call
+        targets. Decoding continues there in the next round; the jump itself still ends its path."""
+        out = set()
+        self.__dict__.pop('_pred', None)
+        for i, a in enumerate(self.order):
+            x = self.insns[a]
+            if x.kind != 'xfer' or x.text not in ('jmp', 'braf') or x.reg is None:
+                continue
+            s = self.block_start(i)
+            regs = self._simulate(s, i, self.entry_state(s))
+            v = regs.get(x.reg)
+            if v is None:
+                continue
+            out.add(v[0] if x.text == 'jmp' else (a + 4 + v[0]) & 0xFFFFFFFF)
         return out
 
     def calls(self):
