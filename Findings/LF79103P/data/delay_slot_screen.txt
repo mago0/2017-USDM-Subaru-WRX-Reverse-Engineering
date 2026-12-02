@@ -51,7 +51,7 @@ BLOCKED  FUN_000A4FA2: bra @0x0A5016 -> delay-slot mov.l @(disp,PC) @0x0A5018 (w
 BLOCKED  FUN_000A747E: bsr @0x0A75F6 -> delay-slot mov.l @(disp,PC) @0x0A75F8 (word D280)
 BLOCKED  FUN_000A80E2: bsr @0x0A810C -> delay-slot mov.l @(disp,PC) @0x0A810E (word D23C)
 BLOCKED  FUN_000A86F0: bra @0x0A8AE6 -> delay-slot mov.l @(disp,PC) @0x0A8AE8 (word D552)
-BLOCKED  FUN_000A9F38: bra @0x0A9FD2 -> delay-slot mov.l @(disp,PC) @0x0A9FD4 (word D48C)
+BLOCKED  FUN_000A9E44: bra @0x0A9FD2 -> delay-slot mov.l @(disp,PC) @0x0A9FD4 (word D48C)
 BLOCKED  FUN_000AAE3C: bra @0x0AAEDE -> delay-slot mov.l @(disp,PC) @0x0AAEE0 (word D289)
 BLOCKED  FUN_000AB454: bra @0x0AB6FE -> delay-slot mov.l @(disp,PC) @0x0AB700 (word D6A6)
 BLOCKED  FUN_000AC258: bra @0x0AC342 -> delay-slot mov.l @(disp,PC) @0x0AC344 (word D582)
@@ -135,4 +135,4 @@ BLOCKED  FUN_001EFBD0: rts @0x1F08AC -> delay-slot mov.w @(disp,PC) @0x1F08AE (w
 BLOCKED  FUN_001EFBD0: rts @0x1F08BC -> delay-slot mov.l @(disp,PC) @0x1F08BE (word DF70)
 PREF?    FUN_001F8A78 @0x1F8C54
 BLOCKED  FUN_001FEFF8: bsr @0x1FF00E -> delay-slot mov.l @(disp,PC) @0x1FF010 (word D205)
-screened=7293 blocked=94 pref_sites=1 fschg/frchg_sites=2
+screened=7201 blocked=94 pref_sites=1 fschg/frchg_sites=2

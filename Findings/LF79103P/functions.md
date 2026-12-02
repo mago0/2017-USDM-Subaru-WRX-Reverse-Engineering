@@ -1,6 +1,6 @@
 # LF79103P — Functions
 
-The image contains **7,293 catalogued functions** (10,528 from the upstream pass, plus 1 added, minus 2,427 + 188 + 621 false entries removed) (`0x000074`–`0x1FF028`). The full list, each with how
+The image contains **7,201 catalogued functions** (10,528 from the upstream pass, plus 1 added, minus 2,427 + 188 + 621 + 92 false entries removed) (`0x000074`–`0x1FF028`). The full list, each with how
 many times it is referenced, is in `data/functions.csv` (address, ref_count). Function boundaries and
 reference counts were taken from the upstream Ghidra pass (`2017_WRX_ROM_DUMP_DISASSEMBLED.txt`) and
 spot-checked against our own Capstone disassembly; the ones documented below were disassembled directly
@@ -18,7 +18,11 @@ A second pass on WS2's list (`data/s0_false_entries.csv`) removed 188 more: 179 
 confirmed by recursive-descent reachability in both decoders, `emu/ghidra_scripts/LF79Reach.java` and
 `tools/flow_reach.py`). A third pass (2026-12-02) re-ran the literal-pool rule to a fixpoint on the cleaned list and removed 621 more
 (`data/functions_removed_round3.csv`, six passes). 150 flagged entries remain: 47 have a pointer or `bsr` reaching
-them, and 103 form chains where the loading function is itself flagged; they are kept as ambiguous. Before these
+them, and 103 form chains where the loading function is itself flagged; they are kept as ambiguous. A fourth pass on a fresh Ghidra import (7,293 seeds) removed 92 more
+(`data/functions_removed_round4.csv`): 79 former chain cases now confirmed, and 13 entries with apparent references
+whose loading instruction is reached by flow in both decoders (the references are coincidental constants or halves of
+RAM-pointer tables). Kept as ambiguous: 23 chained entries and 2 whose loader is in no function (`0x9E2F8`,
+`0x9E324`). Before these
 passes, about 950 further entries looked the same but were kept because the loading function is itself flagged or something
 appears to reference them. The 387 further prologue candidates created by `emu/ghidra_scripts/LF79AddFunctions.java` are not
 added here.
