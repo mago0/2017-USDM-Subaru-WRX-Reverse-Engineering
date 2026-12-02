@@ -36,6 +36,7 @@ Self-tests (run both after any change to the harness; the wrapper exits non-zero
 | `specs/selftest_boot_full.spec` | Full boot to the OS idle loop `0x1E1950` with a minimal peripheral model (`iostub`, `iocounter`): initialised-data copy done, engine state `FFF893FB` = 1 (537,079 instructions) |
 | `specs/selftest_task_loop.spec` | Boot, then 30 passes of the task lists `FUN_0008AB2C` and `FUN_0008A0F4` (OS task entry; `entryframe` supplies the r13/r14/PR frame the OS pushes) without a stack fault; key-on values for the aggregator and pulse |
 | `specs/stimulus_crank.spec` | Engine-state stimulus: ignition (`FFF8A83C` bit0) and a starter pulse (`FFF8A837` bit0) pinned before each task entry drive `FFF893FB` 4 -> 1 -> 2 (crank) through the real state machine |
+| `specs/stimulus_run.spec` | Adds an engine-speed byte (`FFF8D432`): the crank counter `FFF8D552` runs up, `FFF8D554` bit7 sets, `FFF893FB` reaches 3 (run). Fuel pulse still 0 (float `C71C` inputs not stimulated); `FFF99846` never written in the run |
 
 Evidence specs (each case carries its own assertions):
 
