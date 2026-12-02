@@ -13,6 +13,7 @@ import tempfile
 import traceback
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # leave no __pycache__ in Findings/ (WS2's s0_ci.sh hygiene stage)
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # .../tools
 
 from write_pipeline import cvn as cvnmod  # noqa: E402
@@ -343,6 +344,16 @@ class _Fixed:
         return Verdict(self.status, "test", self.name)
 
 
+class _FixedV:
+    name = "fixed-verdict-test-resolver"
+
+    def __init__(self, v):
+        self.v = v
+
+    def verdict(self, entry):
+        return self.v
+
+
 def test_resolver_hook():
     ed = edits({"table": TEST_TABLE, "value": 10.01})
     r = run(stock(), ed, tmap())
@@ -437,13 +448,14 @@ def test_s0_ghidra_policy():
         v = res.verdict(e)
         if v.status != VERIFIED:
             continue
-        if "ghidra" in v.decoders.split("+"):
+        if v.ghidra_checked:
             with_g = with_g or e
         else:
             without_g = without_g or e
     assert with_g is not None
     ed = lambda e: edits({"table": e.name, "units": "raw", "cells": {"0": e.read_raw(stock())[0]}})  # noqa: E731
     r = run(stock(), ed(with_g), tmap(), resolver=res, policy=POLICY_REQUIRE_GHIDRA)
+    assert r.report["edits"][0]["resolver"]["evidence"] in ("static+ghidra", "")
     assert "ghidra" in r.report["edits"][0]["resolver"]["decoders"]
     if without_g is not None:  # e.g. emulator-only evidence; may disappear as WS2 progresses
         run(stock(), ed(without_g), tmap(), resolver=res, policy=POLICY_REQUIRE_VERIFIED)
@@ -465,6 +477,20 @@ def test_emulator_only_evidence():
     assert v.emulator_only and not v.ghidra_checked and "emulator-only" in v.evidence_note()
     assert Verdict(VERIFIED, "", "t", "own+ghidra+emulator").evidence_note() == ""
     assert "without a Ghidra" in Verdict(VERIFIED, "", "t", "own+capstone-auto").evidence_note()
+    # WS2's evidence column (s0-m8+) takes precedence over the decoders column
+    marked = Verdict(VERIFIED, "", "t", "own+capstone-hand+ghidra", "emulator-only")
+    assert marked.emulator_only and not marked.ghidra_checked
+    assert Verdict(VERIFIED, "", "t", "own+ghidra", "static+ghidra").ghidra_checked
+    assert not Verdict(VERIFIED, "", "t", "own+ghidra", "something-new").ghidra_checked  # unknown class: not enough
+    expect_abort(lambda: run(stock(), edits({"table": TEST_TABLE, "units": "raw", "value": 1000}), tmap(),
+                             resolver=_FixedV(marked), policy=POLICY_REQUIRE_GHIDRA), "emulator-only evidence")
+    res_ev = _s0()
+    if any(r.get("evidence") for r in res_ev.rows.values()):
+        counts = {}
+        for r in res_ev.rows.values():
+            if r["verdict"] == VERIFIED:
+                counts[r.get("evidence", "")] = counts.get(r.get("evidence", ""), 0) + 1
+        assert set(counts) <= {"static+ghidra", "emulator-only"}, counts
     if emu is None:
         print("    no emulator-only VERIFIED table in s0_verdicts.csv; live-data part skipped")
         return
@@ -591,7 +617,7 @@ def test_tier_policy_raises_policy():
     res = _s0()
     without_g = next((e for e in tmap().entries
                       if e.editable_reason() is None and e.layout == "plain"
-                      and res.verdict(e).status == VERIFIED and "ghidra" not in res.verdict(e).decoders.split("+")
+                      and res.verdict(e).status == VERIFIED and not res.verdict(e).ghidra_checked
                       and not _protected(e)), None)
     target = without_g or tmap().by_name[TEST_TABLE]
     ed = edits({"table": target.name, "units": "raw", "cells": {"0": target.read_raw(stock())[0]}})
@@ -678,6 +704,63 @@ def _protected(e) -> bool:
         return False
     except im.PipelineAbort:
         return True
+
+
+def test_s0_freshness_parser():
+    """The s0_ci.sh output parser used by tests/test_s0_freshness.py (the run itself is a separate stage)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import test_s0_freshness as fr
+    v, d = fr.CONSUMED
+    assert fr.check(f"PASS {v} is current\nPASS {d} is current\n") == []
+    stale = fr.check(f"FAIL {v} is stale (re-run with --update, review, commit)\nPASS {d} is current\n")
+    assert len(stale) == 1 and "stale" in stale[0]
+    assert len(fr.check("S0 CI: 1 failure(s)\n")) == 2
+
+
+def test_shared_axis_copy_refused():
+    """S0 note ALSO_READ_WITH_AXIS: a second axis copy is read with the table; axis edits are refused (the
+    copy would not change), data edits proceed with a report note. Uses the live note when WS2 has one,
+    else a copy of the S0 outputs under build/ with the note injected."""
+    import csv as _csv
+    res = _s0()
+    hit = next((e for e in tmap().entries if e.layout == "plain" and e.editable_reason() is None
+                and res.shared_axis_notes(e)), None)
+    if hit is None:
+        d = BUILD_DIR / "wp-test-s0-axis"
+        d.mkdir(parents=True, exist_ok=True)
+        _, ax, _, _ = _axis_case()
+        hit = tmap().by_name[ax.name.rsplit(" [axis", 1)[0]]
+        with open(DEFAULT_S0_VERDICTS, newline="") as f:
+            rows = list(_csv.DictReader(f))
+        for r in rows:
+            if int(r["storageaddress"], 16) == hit.address and r["name"] == hit.name:
+                r["notes"] = ";".join(x for x in (r["notes"], "ALSO_READ_WITH_AXIS:0x0 (test)") if x)
+        with open(d / "s0_verdicts.csv", "w", newline="") as f:
+            w = _csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+        shutil.copy(DEFAULT_S0_VERDICTS.with_name("s0_descriptors.csv"), d / "s0_descriptors.csv")
+        res = S0CsvResolver(d / "s0_verdicts.csv", im.STOCK_SHA256)
+    note = res.shared_axis_notes(hit)
+    assert note and note[0].startswith("ALSO_READ_WITH_AXIS")
+    vals = None
+    axis = "x" if hit.row.get("axis_x_address") else "y"  # 2D tables carry their axis as y in the defs
+    try:
+        addr, n = tmap().axis_ref(hit, axis)
+        st = res.axis_type(addr, n)
+        if st:
+            fake = TableEntry("ax", "", "2D", st, addr, 0, n, "x", "", "", "", "big", {})
+            vals = fake.read_raw(stock())
+    except im.PipelineAbort:
+        pass
+    assert vals, "stock axis values should be readable"
+    expect_abort(lambda: run(stock(), edits({"table": hit.name, "axis": axis, "units": "raw",
+                                             "values": vals or [0]}), tmap(), resolver=res),
+                 "axis edit refused", "ALSO_READ_WITH_AXIS", "leave that copy unchanged")
+    r = run(stock(), edits({"table": hit.name, "units": "raw", "cells": {"0": hit.read_raw(stock())[0]}}),
+            tmap(), resolver=res)
+    assert "axis edits refused" in r.report["edits"][0]["shared_axis_note"]
+    assert r.output == stock()
 
 
 # --- output path policy and CLI ------------------------------------------------------

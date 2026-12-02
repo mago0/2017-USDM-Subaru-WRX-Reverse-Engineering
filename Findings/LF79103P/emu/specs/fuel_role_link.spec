@@ -7,6 +7,8 @@
 # In FUN_000E24FC, C720 = 0 unless FFF893FB is 2 (C720 = param_7 * 10) or 3 (running: B6E6 path when
 # FFF8AE1B == 1, B6E4 when 0, B6E8 when 2, another input when 3). With zero or filled RAM the
 # float factor C71C is 0, so the full one-call run gives 0; the links are therefore shown per stage.
+# Float stages run with the ECU's FPSCR (round to zero, DN) via LF79Emu's FPU fix-up: the pulse is C750 - 1 in every
+# case (an earlier round-to-nearest run gave 0x27FF / 0x4FFF for the last two).
 
 case e2398    # C71C = 256.0: B6DE = 1.25 * B5D0
 pc 0xE2398
@@ -85,7 +87,7 @@ watch 0xFFF8C770 0xFFF8C774
 expectend RETURNED
 expect 0xFFF8C720 4 0x2000
 expect 0xFFF8C750 4 0x27FF
-expect 0xFFF8C772 2 0x27FF
+expect 0xFFF8C772 2 0x27FE
 end
 
 case run_b6e6_4000    # running state, mode 1: C720 = B6E6; split p8 = 160 poked at E2DEC entry (C750 = 1.25 * C720)
@@ -105,6 +107,6 @@ watch 0xFFF8C770 0xFFF8C774
 expectend RETURNED
 expect 0xFFF8C720 4 0x4000
 expect 0xFFF8C750 4 0x4FFF
-expect 0xFFF8C772 2 0x4FFF
+expect 0xFFF8C772 2 0x4FFE
 end
 

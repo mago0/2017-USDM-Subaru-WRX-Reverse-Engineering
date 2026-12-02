@@ -26,15 +26,24 @@ class Verdict:
     detail: str = ""
     source: str = ""
     decoders: str = ""  # S0 evidence, e.g. "own+capstone-hand+ghidra"; empty when not VERIFIED
+    evidence: str = ""  # S0 evidence class (s0-m8+): "static+ghidra" | "emulator-only"; "" if absent
 
     @property
     def ghidra_checked(self) -> bool:
+        """Static chain cross-checked in Ghidra. WS2's evidence column decides when present (only
+        "static+ghidra" counts); older verdict files fall back to the decoders column."""
+        if self.evidence:
+            return self.evidence == "static+ghidra"
         return "ghidra" in self.decoders.split("+")
 
     @property
     def emulator_only(self) -> bool:
         """VERIFIED on emulator evidence without a Ghidra cross-check of the static chain."""
-        return self.status == VERIFIED and "emulator" in self.decoders.split("+") and not self.ghidra_checked
+        if self.status != VERIFIED:
+            return False
+        if self.evidence:
+            return self.evidence == "emulator-only"
+        return "emulator" in self.decoders.split("+") and not self.ghidra_checked
 
     def evidence_note(self) -> str:
         """Report note for a VERIFIED table that require-verified accepts but require-verified-ghidra would not."""
@@ -43,8 +52,8 @@ class Verdict:
         if self.emulator_only:
             return ("S0 VERIFIED on emulator-only evidence (no Ghidra cross-check): accepted by require-verified, "
                     "not by require-verified-ghidra")
-        return (f"S0 VERIFIED without a Ghidra cross-check (decoders {self.decoders or 'none'!r}): accepted by "
-                "require-verified, not by require-verified-ghidra")
+        return (f"S0 VERIFIED without a Ghidra cross-check (evidence {self.evidence or 'n/a'!r}, decoders "
+                f"{self.decoders or 'none'!r}): accepted by require-verified, not by require-verified-ghidra")
 
 
 class NullResolver:
@@ -70,7 +79,8 @@ def gate(verdict: Verdict, policy: str) -> str | None:
     if policy in (POLICY_REQUIRE_VERIFIED, POLICY_REQUIRE_GHIDRA) and verdict.status != VERIFIED:
         return f"policy {policy} needs VERIFIED, got {verdict.status}: {verdict.detail}"
     if policy == POLICY_REQUIRE_GHIDRA and (verdict.emulator_only or not verdict.ghidra_checked):
-        what = "emulator-only evidence" if verdict.emulator_only else f"decoders {verdict.decoders or 'none'!r}"
+        what = ("emulator-only evidence" if verdict.emulator_only else
+                f"evidence {verdict.evidence or 'n/a'!r}, decoders {verdict.decoders or 'none'!r}")
         return f"policy {policy} needs a Ghidra cross-check, got {what}"
     return None
 
@@ -114,6 +124,14 @@ class S0CsvResolver:
                         if d.get(ax) and d.get(n) and d.get(t) and int(d[ax], 16):
                             self.axes.setdefault(int(d[ax], 16), set()).add((int(d[n]), d[t]))
 
+    def shared_axis_notes(self, entry) -> list[str]:
+        """WS2 notes `ALSO_READ_WITH_AXIS:<addr> [(identical values)]`: the table is also read with a second
+        copy of its axis that the definition does not name, so an axis edit would not reach that copy."""
+        r = self.rows.get((entry.address, entry.name))
+        if r is None:
+            return []
+        return [n.strip() for n in r.get("notes", "").split(";") if n.strip().startswith("ALSO_READ_WITH_AXIS")]
+
     def axis_type(self, addr: int, n: int) -> str | None:
         """Storage type of an axis at addr with n points, when every S0 descriptor agrees; else None."""
         seen = self.axes.get(addr, set())
@@ -131,4 +149,5 @@ class S0CsvResolver:
             status = UNRESOLVED
         detail = "; ".join(x for x in (r.get("reasons", ""), r.get("decoders", ""),
                                        f"descriptors {r['descriptors']}" if r.get("descriptors") else "") if x)
-        return Verdict(status, detail, self.name, r.get("decoders", "") if status == VERIFIED else "")
+        return Verdict(status, detail, self.name, r.get("decoders", "") if status == VERIFIED else "",
+                       r.get("evidence", "") if status == VERIFIED else "")

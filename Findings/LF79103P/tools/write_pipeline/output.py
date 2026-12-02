@@ -88,6 +88,8 @@ def render_markdown(rep: dict) -> str:
                   + f", policy {e.get('policy_applied', '')}", ""]
         if e.get("evidence_note"):
             lines += [f"> **Note:** {e['evidence_note']}", ""]
+        if e.get("shared_axis_note"):
+            lines += [f"> **Note:** {e['shared_axis_note']}", ""]
         lines += ["| cell | addr | old raw | new raw | old eng | new eng | rounding err |",
                   "|---|---|---|---|---|---|---|"]
         for cl in e["cells"]:

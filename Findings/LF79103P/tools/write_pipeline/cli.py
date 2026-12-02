@@ -49,6 +49,8 @@ def cmd_apply(a) -> int:
     for e in r["edits"]:
         if e.get("evidence_note"):
             print(f"NOTE {e['table']}: {e['evidence_note']}")
+        if e.get("shared_axis_note"):
+            print(f"NOTE {e['table']}: {e['shared_axis_note']}")
     c = r["cvn"]
     print(f"CVN {c['stock']['cvn']} -> {c['output']['cvn']} (ECU-computed, not stored; changed={c['cvn_changed']})")
     for k, v in paths.items():

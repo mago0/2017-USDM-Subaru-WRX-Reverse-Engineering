@@ -126,7 +126,12 @@ shape is refused.
   its storage type comes from the S0 descriptors, which must all agree on type and length;
 - the edited axis must stay strictly monotonic in the stock direction (the lookup routines bisect it);
 - the report lists every table that uses the same axis address (axes can be shared), so one axis edit is
-  visible as a change to all of them.
+  visible as a change to all of them;
+- **refused when S0 notes `ALSO_READ_WITH_AXIS:<addr>`** for the table (today: Accelerator Pedal Scaling
+  `0x62AA6`, second copy `0x62AE6`, identical values). The firmware also reads the table with a second axis
+  copy the definition does not name, so editing the definition's axis would leave that copy unchanged and
+  the two readers would disagree. The abort message names the copy; data edits of such a table still
+  proceed, with a `shared_axis_note` in the report (JSON, Markdown, CLI `NOTE`).
 
 ### Scaling
 
@@ -184,9 +189,12 @@ Policies (`--policy`):
 | `require-verified-ghidra` | `VERIFIED` **and** `ghidra` is in the S0 `decoders` column | Tier 1/2 tables of `FLASH_DANGER_RANKING.md` (WS2 recommendation) |
 | `warn` | anything but `MISMATCH` (verdict recorded) | inspection only |
 
-**Evidence note.** A VERIFIED table whose S0 `decoders` lack `ghidra` (for example emulator-only evidence,
-`own+capstone-hand+emulator`) passes `require-verified` but never `require-verified-ghidra`; the report
-records an `evidence_note` for that edit (JSON, Markdown, and a `NOTE` line from the CLI).
+**Evidence note.** WS2's `evidence` column (s0-m8 and later: `static+ghidra` or `emulator-only`) decides
+what counts as Ghidra-checked; only `static+ghidra` satisfies `require-verified-ghidra`, and any other or
+unknown value does not. Older verdict files without the column fall back to `ghidra` in `decoders`. A
+VERIFIED table that is not Ghidra-checked (s0-m10: 6 emulator-only Vehicle Speed Limit tables, `0x62B06`-`0x62B42`)
+passes `require-verified` with an `evidence_note` in the report (JSON, Markdown, and a `NOTE` line from the
+CLI) and is refused by `require-verified-ghidra`.
 
 **Tier 1/2 tables** (`data/danger_tiers.csv`, see below) always get `require-verified-ghidra` in the CLI,
 whatever `--policy` says; the report records `policy_applied` and `danger_tier` for each edit.
@@ -242,6 +250,11 @@ Override: `--allow-keep-stock 0xADDR`, one **byte address** per flag, repeated f
 - The report records every override (`keep_stock.overrides_used`: address, table, old/new byte, cells),
   per edit and in the Markdown report.
 
+Protections with no calibration cell cannot be listed or selected here: §2.1 notes the key-authentication
+(immobilizer-like) fuel cut (`FFF8ABFD` bit3, logic in `FUN_000E4EA8` / `FUN_0009D418`) as keep-stock code.
+The tool is not extended for code-only protections; code bytes are never in an edit whitelist, so no edit
+can change them.
+
 An override is a recorded owner decision, not a safety proof: the cell still needs its own CONFIRMED
 cluster per §5. The library function `pipeline.run()` does not enforce keep-stock cells unless given
 `keep_stock=` (in-process callers such as the harness proof generator are unaffected).
@@ -252,8 +265,16 @@ cluster per §5. The library function `pipeline.run()` does not enforce keep-sto
 Findings/LF79103P/tools/write_pipeline/run_tests.sh
 ```
 
-Plain-assert tests (`tests/test_write_pipeline.py`; pytest can also collect them) plus
-`verify_findings.py` (must stay at 0 failures). Covered: stock checksum round-trip (`0xDE0B`); no-edit
+Plain-assert tests (`tests/test_write_pipeline.py`; pytest can also collect them), the S0 freshness stage
+(`tests/test_s0_freshness.py`) and `verify_findings.py` (must stay at 0 failures). Run under devbox.
+
+**S0 freshness stage.** WS1 does not re-implement the resolver. `test_s0_freshness.py` runs WS2's own
+`tools/s0_ci.sh` (fast mode, about 5 minutes), which regenerates the S0 outputs under `build/s0_ci` and
+compares them with the committed files; WS1 fails if `data/s0_verdicts.csv` or `data/s0_descriptors.csv`
+(the two files it consumes) is reported stale or not reported. Other `s0_ci.sh` failures are printed as
+`INFO` (WS2's to fix). It skips with a message when `s0_ci.sh` is absent, when Capstone is not importable
+(outside devbox), or with `WP_SKIP_S0_CI=1`. The run leaves no bytecode in `Findings/`
+(`PYTHONDONTWRITEBYTECODE=1`), which `s0_ci.sh` checks. Covered: stock checksum round-trip (`0xDE0B`); no-edit
 output byte-identical to stock; full-table stock rewrite byte-identical; one-cell edit changes only that
 cell and the correction word and sums to `0x5AA5`; out-of-whitelist and neighbor-byte changes abort;
 bit switch changes one bit, a neighbor-bit change in the same byte aborts, two tables sharing a byte
@@ -273,9 +294,11 @@ policy and recorded, unused or blanket overrides refused. The stock file hash is
 - **EGR permit gate selector `0x37C0B` bit 6** (listed in §2.1 and `failsafe_protected_cells.csv`) has no
   table in the definitions, so the pipeline cannot address it; no definition is invented for it here. It is
   in `keep_stock_cells.csv`, so a future table that covers it is refused by default.
+- Code-only keep-stock protections (key-authentication fuel cut `FFF8ABFD` bit3) are not expressible as cells;
+  documented under the §2.1 table in `FLASH_DANGER_RANKING.md`, not enforced by this tool.
 - Live check of the CVN model (stock mode 09 read, `CVN_NOTE.md`), parked for Matt (L0).
 
-## Limitations (v1.6)
+## Limitations (v1.8)
 
 - Axis edits only in raw units and only for S0 VERIFIED tables. Masked / `skipCells` tables only in the
   dtcpair shape.
