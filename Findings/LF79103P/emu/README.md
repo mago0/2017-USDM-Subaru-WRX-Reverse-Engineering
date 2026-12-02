@@ -42,6 +42,8 @@ Evidence specs (each case carries its own assertions):
 | `specs/failsafe_u06.spec` | FAILSAFE / U-06 | 24 assertions pass: `FFF893A0` (bit0, bit1, all) changes no write of the base-timing caller (330 bytes); `FFF8926A` bit7, `FFF892DA` bit1 and bit2 each set the applied limit to 0x7A00; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only, never bit2, with all inputs 0xFF |
 | `specs/cam_1x2x_flag.spec` | CAM / D-09..D-16 (flag writer) | 27 assertions pass: `FUN_00120034` writes `FFF8AE6E` bit7 at `0x120C46` from latch `FUN_0012A5EC`; set by `FFF8BAA8` >= lookup `0x69BD4` (stock 1 everywhere) or `FFF8AE6F` bit2/bit4; held while `FFF88DEE` >= `0xD999`; cleared after 2 consecutive calls below |
 | `specs/fuel_role_d34.spec` | FUEL_ROLE / D-34 | 17 assertions pass: aggregator total `FFF8B5D0` moves by exactly the warm-up delta; `FFF8C770` = clamp(`FFF8C750` - 1, 0x232, 0xFFFF), logger `FFF8C772` is its low half |
+| `specs/scale255_d23_d24.spec` | SCALE255 / D-23, D-24 | 14 assertions pass: open/closed RPM-mult blend in `FUN_000D8054` = ((65536 - w) * closed >> 16) + (w * open >> 16), stock cells 255 give 254 at every w; linear with a patched cell (227 at w = 0x8000, 199 at w = 0) |
+| `specs/cam_blends_d09_d16.spec` | CAM / D-09..D-16 (blends, flag) | 20 assertions pass: parent `0x16203C` (not catalogued); `FFF8AE6E` bit7 switches intake and exhaust outputs; A/B weight linear u16/65535 (endpoints and quarter points exact); TGV weight `FFF8BA80` is the intake `param_9` |
 
 Two-disassembler check: export Ghidra's SLEIGH decode of byte ranges and compare it with Capstone
 (boundaries, mnemonics, registers, PC-relative literal addresses):
@@ -55,8 +57,15 @@ devbox run -- python3 Findings/LF79103P/tools/cross_decode.py build/ghidra.tsv 1
 |---|---|---|---|
 | `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40` | EGR task, EGR model and detector, base-timing selector and caller (first part) | 4,363 | 0 |
 | `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` | DTC/fail-safe evaluator, rev-limit selector, base-timing caller (rest) | 3,668 | 0 |
+| `120034-120e44`, `12a564-12a674`, `1af974-1af9e0`, `d40b4-d43bc`, `d63a4-d6b24`, `e24fc-e2738`, `e2dec-e3008`, `e3b48-e3c70` | CAM flag writer and latch, fuel aggregator and final hop | 3,437 | 0 (9 KNOWN-SZ) |
+| `d7abc-d8040`, `d8054-d8590` | SCALE255 cranking fuel, logical extents (functions.csv splits `D8054` at `0xD828C`) | 1,151 | 0 |
+| `161fc8-163378`, `164518-164dec`, `168370-1688ac` | CAM parent (real start `0x16203C`), intake and exhaust blends | 3,623 | 0 (20 KNOWN-SZ) |
 
-Ghidra's `fmov.s` is treated as Capstone's `fmov` (same encodings when FPSCR.SZ = 0).
+Ghidra's `fmov.s` is treated as Capstone's `fmov` (same encodings when FPSCR.SZ = 0). KNOWN-SZ: the
+32-bit `FMOV @(disp12,Rn)` forms are `fmov.s` (disp x4) when FPSCR.SZ = 0 and `fmov.d` (disp x8) when
+SZ = 1; Capstone always decodes `fmov.d`. `main` clears SZ and PR (mask `0xFFE7FFFF` at `0xCFC`, applied at
+`0xCA8`-`0xCB0`; emulated from SZ = PR = 1 at reset: FPSCR `0x00240001` at `0xCB2`), so Ghidra's reading is
+the one the firmware executes.
 
 `import` creates the project, adds blocks `RAM` (`0xFFF80000`-`0xFFF9FFFF`) and `IO`
 (`0xFFFE0000`-`0xFFFFFFFF`, volatile), and disassembles from every start in `data/functions.csv`
