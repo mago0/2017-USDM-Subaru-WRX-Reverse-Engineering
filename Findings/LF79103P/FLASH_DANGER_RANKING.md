@@ -101,3 +101,12 @@ validation set and will be re-ranked in `CAMPAIGN.md` as they resolve.
    understood (BASETIMING with EGR Enable cleared is the most valuable, and also the most dangerous; do it only
    after §1 item 2 is closed).
 4. Abort limits for any logging run are fixed in advance in `LIVE_LOGGING_PROTOCOLS.md`.
+
+### FLASH-VALIDATION SEQUENCE (canonical, defined by Matt 2026-12-02)
+
+The mandatory stock round-trip gate before ANY modified flash:
+  1. Unmarry the Cobb Accessport (this loads the stock image back into the ECU).
+  2. Read the ECU image.
+  3. Analyze the read locally and confirm it matches the expected stock image (hash, size, markers, checksum) before anything else.
+  4. Only after steps 1-3 pass, perform the write of the modified tune.
+Steps 1-3 (the stock round-trip) MUST pass before any tune write; this is the prerequisite gate. It stands alongside the no-brick principle: never brick the ECU, because it is a car Matt drives every few days.

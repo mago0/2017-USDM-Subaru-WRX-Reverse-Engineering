@@ -504,6 +504,12 @@ Not part of the current static round. Protocols for START / OCV / TGV are writte
 | `HW` | 1 | U-07 | LIVE | L0–L2 | **NOT STARTED** | LIVE; brick risk lives here (see `FLASH_DANGER_RANKING.md` §0). |
 
 ## 6. Scope and decisions
+- **Mandatory stock round-trip gate before any modified flash** *(Owner decision 2026-12-02)*:
+  unmarry the Cobb Accessport to restore stock, read the ECU image, and verify its hash, size, markers and checksum
+  locally before any modified tune write. Steps 1-3 must pass first; never brick the ECU.
+  See **FLASH-VALIDATION SEQUENCE (canonical, defined by Matt 2026-12-02)** in
+  [FLASH_DANGER_RANKING.md §5](FLASH_DANGER_RANKING.md#5-how-to-read-this-against-the-99-flash-safety-bar),
+  mirrored at the L0 stock round-trip step in [LIVE_LOGGING_PROTOCOLS.md](LIVE_LOGGING_PROTOCOLS.md#l0-stock-round-trip-prerequisite).
 
 - **S1 calibration region widened to `0x10000`–`0x66000`** (from `0x30000`): all four Base Timing maps
   (`0x1000C`–`0x1042C`), the open-loop fueling maps and most knock tables (647 tuning-relevant tables) sit below

@@ -58,6 +58,20 @@ needs Matt's sign-off before use. Danger ranking of these clusters: `FLASH_DANGE
 | Fuel rail pressure (OBD PID 0x23, stock; L09/L10 patched) outside baseline | Abort |
 | Laptop/adapter glitch (lost samples > 1 s) | Abort the arm and discard it |
 
+### L0 stock round-trip prerequisite
+
+The canonical gate is defined in [FLASH_DANGER_RANKING.md §5](FLASH_DANGER_RANKING.md#5-how-to-read-this-against-the-99-flash-safety-bar)
+and mirrored below. This is a prerequisite for later modified flashes, not authorization to flash during these read-only logging sessions.
+
+#### FLASH-VALIDATION SEQUENCE (canonical, defined by Matt 2026-12-02)
+
+The mandatory stock round-trip gate before ANY modified flash:
+  1. Unmarry the Cobb Accessport (this loads the stock image back into the ECU).
+  2. Read the ECU image.
+  3. Analyze the read locally and confirm it matches the expected stock image (hash, size, markers, checksum) before anything else.
+  4. Only after steps 1-3 pass, perform the write of the modified tune.
+Steps 1-3 (the stock round-trip) MUST pass before any tune write; this is the prerequisite gate. It stands alongside the no-brick principle: never brick the ECU, because it is a car Matt drives every few days.
+
 ## 1. Parameters used
 
 From the Jengacat logger definitions and the defs guide (`A02`): conversions are the SSM value `x`. The first column
