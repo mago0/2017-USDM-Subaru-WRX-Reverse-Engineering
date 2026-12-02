@@ -34,7 +34,7 @@ Self-tests (run both after any change to the harness; the wrapper exits non-zero
 | `specs/selftest_egr_active.spec` | `FUN_0010A4D4` against its static trace: on at rate >= 19, stays on down to 16, permit gates the output only (15 assertions) |
 | `specs/selftest_reset.spec` | Reset `0xE8` reaches `main` `0xCA0` with zeroed RAM/IO and no stubs (117,119 instructions) |
 | `specs/selftest_boot_full.spec` | Full boot to the OS idle loop `0x1E1950` with a minimal peripheral model (`iostub`, `iocounter`): initialised-data copy done, engine state `FFF893FB` = 1 (537,079 instructions) |
-| `specs/selftest_task_loop.spec` | Boot, then 30 passes of the task lists `FUN_0008AB2C` and `FUN_0008A0F4` (OS task entry; `entryframe` supplies the r13/r14/PR frame the OS pushes) without a stack fault; key-on values for the aggregator and pulse |
+| `specs/selftest_task_loop.spec` | Boot, then 30 passes of `FUN_0008AB2C` and `FUN_00089DB8` (whose tail is `0x8A0F4`) without a stack fault; no ignition input, so the engine state goes to 4 |
 | `specs/stimulus_crank.spec` | Engine-state stimulus: ignition (`FFF8A83C` bit0) and a starter pulse (`FFF8A837` bit0) pinned before each task entry drive `FFF893FB` 4 -> 1 -> 2 (crank) through the real state machine |
 | `specs/stimulus_run.spec` | Adds an engine-speed byte (`FFF8D432`): the crank counter `FFF8D552` runs up, `FFF8D554` bit7 sets, `FFF893FB` reaches 3 (run). Fuel pulse still 0 (float `C71C` inputs not stimulated); `FFF99846` never written in the run |
 | `specs/stimulus_whole_chain.spec` | All 16 OS task bodies after boot with ignition/starter/speed and `C71C`-input stimulus: state 3, per-cylinder fuel `C720` non-zero, split output `C750` follows it; pulse `C770` held at 0 by the immobilizer-like cut `FFF8ABFD` bit3 (out of scope); `FFF99846` not written |
@@ -71,6 +71,7 @@ Search tools (results are leads, read the store site before citing it):
 | `LF79LookupObserver.java` | `script` | Emulates every function (RAM 0 and 0xFF) and logs each call into a lookup routine: call site, r4 descriptor, routine, data pointers; output `data/harness_lookup_observations.csv`, feeding `data/indirect_descriptor_refs.csv` (S0 contract, `S0_DESCRIPTOR_RESOLVER.md` section 7) |
 | `LF79ReadHunt.java` | `script` | Emulates every function in three input variants and reports every load from target ROM ranges (pc, return address); answers "which code reads this data" |
 | `LF79SiteObserver.java` | `script` | Emulates every function (RAM 0 and 0xFF) and records, at listed sites, the next PC (call target) and r4-r7 after stepping the site; output `data/harness_site_observations.csv` (S0 TARGET_UNKNOWN / ARRAY_MEMBER sites) |
+| `LF79Reach.java` + `tools/flow_reach.py` | `script` / Python | Recursive-descent reachability from a containing function on SLEIGH and on Capstone (same rules): confirms that a catalogued entry is a code label inside another function |
 | `LF79FalseEntries.java` | `script` | Lists `functions.csv` entries that a flow-decoded PC-relative load reads as a literal (pool words mistaken for function starts); used for the 2026-12-02 clean-up |
 | `LF79Decompile.java`, `LF79FuncBounds.java` | `script` | Decompiled C / Ghidra body bounds for given addresses |
 
@@ -124,14 +125,19 @@ Ghidra's `superh.sinc` computes `mov.w`/`mov.l @(disp,PC)` and `mova` addresses 
 `inst_start + 4` in every position, including a branch delay slot. `LF79DelaySlots.java` classifies
 every pair flagged by `tools/delay_slot_screen.py` and writes `data/delay_slot_resolution.csv`.
 
-Result on the stock image: 134 flagged pairs (100 functions); none is a delayed branch in code.
+Result on the stock image (re-run 2026-12-02 on the cleaned `functions.csv`, 7,914 entries; the screen sweeps
+every byte between catalogued starts, so the 134 flagged pairs are unchanged, now in 95 functions): none is a
+delayed branch in code.
 
 | Verdict | Count | Meaning |
 |---|---|---|
-| `POOL` | 74 | A PC-relative load elsewhere reads the flagged word as a literal |
+| `POOL` | 88 | A PC-relative load elsewhere reads the flagged word as a literal |
 | `SH2A_32BIT_TAIL` | 28 | The "branch" is the second word of a 32-bit SH-2A instruction; all 28 follow a `0x3nm9` bit-manipulation word (`bld.b`/`bset.b`/... `#imm3,@(disp12,Rn)`), which `delay_slot_screen.py` does not skip |
-| `PTR_TABLE` | 31 | The "branch" is half of an entry in a run of 3 or more ROM/RAM/IO pointers |
+| `PTR_TABLE` | 17 | The "branch" is half of an entry in a run of 3 or more ROM/RAM/IO pointers |
 | `MANUAL` | 1 | `0x006278` (in `FUN_00004098`): reviewed by hand, data. The words `0x01000000 0x000B9958 0x00204060 0x80A0C0E0` are a constant table, not code |
+
+(First run, on the 10,528-entry list: POOL 74, PTR_TABLE 31; pairs move from PTR_TABLE to POOL as the cleaned
+seeds let Ghidra decode more loads.)
 
 Because no real site exists, the two candidate rules (slot-relative and branch-destination-relative)
 cannot be told apart from a real delay-slot load in this image. On the flagged pairs, the

@@ -6,7 +6,7 @@
 # float C71C (FUN_000E245C over FFF8B3EC, FFF8B956, FFF8ACCD, FFF8AC3C, FFF814A6, FFF8AC0A), which these
 # stimuli leave at 0. FFF99846 is watched over the whole run (bit1 search).
 case ignition_starter_speed_to_run
-pc 0x8A0F4
+pc 0x899E8
 boot
 bootuntil 0x1E1950
 iostub 0xFFFE6030 0x03
@@ -24,10 +24,8 @@ pin 0xFFF8A83C 1 0x01
 pin 0xFFF8A837 1 0x00 0 12
 pin 0xFFF8A837 1 0x01 12 1000
 pin 0xFFF8D432 1 0x80 16 100000
-call 0x899E8
 call 0x89DB8
 call 0x8AB2C
-call 0x8A0F4
 repeat 60
 maxsteps 60000000
 watch 0xFFF893FB 0xFFF893FC

@@ -124,6 +124,14 @@ class S0CsvResolver:
                         if d.get(ax) and d.get(n) and d.get(t) and int(d[ax], 16):
                             self.axes.setdefault(int(d[ax], 16), set()).add((int(d[n]), d[t]))
 
+    def shared_axis_notes(self, entry) -> list[str]:
+        """WS2 notes `ALSO_READ_WITH_AXIS:<addr> [(identical values)]`: the table is also read with a second
+        copy of its axis that the definition does not name, so an axis edit would not reach that copy."""
+        r = self.rows.get((entry.address, entry.name))
+        if r is None:
+            return []
+        return [n.strip() for n in r.get("notes", "").split(";") if n.strip().startswith("ALSO_READ_WITH_AXIS")]
+
     def axis_type(self, addr: int, n: int) -> str | None:
         """Storage type of an axis at addr with n points, when every S0 descriptor agrees; else None."""
         seen = self.axes.get(addr, set())

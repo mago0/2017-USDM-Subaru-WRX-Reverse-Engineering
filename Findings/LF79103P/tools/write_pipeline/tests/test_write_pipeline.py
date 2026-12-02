@@ -717,6 +717,52 @@ def test_s0_freshness_parser():
     assert len(fr.check("S0 CI: 1 failure(s)\n")) == 2
 
 
+def test_shared_axis_copy_refused():
+    """S0 note ALSO_READ_WITH_AXIS: a second axis copy is read with the table; axis edits are refused (the
+    copy would not change), data edits proceed with a report note. Uses the live note when WS2 has one,
+    else a copy of the S0 outputs under build/ with the note injected."""
+    import csv as _csv
+    res = _s0()
+    hit = next((e for e in tmap().entries if e.layout == "plain" and e.editable_reason() is None
+                and res.shared_axis_notes(e)), None)
+    if hit is None:
+        d = BUILD_DIR / "wp-test-s0-axis"
+        d.mkdir(parents=True, exist_ok=True)
+        _, ax, _, _ = _axis_case()
+        hit = tmap().by_name[ax.name.rsplit(" [axis", 1)[0]]
+        with open(DEFAULT_S0_VERDICTS, newline="") as f:
+            rows = list(_csv.DictReader(f))
+        for r in rows:
+            if int(r["storageaddress"], 16) == hit.address and r["name"] == hit.name:
+                r["notes"] = ";".join(x for x in (r["notes"], "ALSO_READ_WITH_AXIS:0x0 (test)") if x)
+        with open(d / "s0_verdicts.csv", "w", newline="") as f:
+            w = _csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+        shutil.copy(DEFAULT_S0_VERDICTS.with_name("s0_descriptors.csv"), d / "s0_descriptors.csv")
+        res = S0CsvResolver(d / "s0_verdicts.csv", im.STOCK_SHA256)
+    note = res.shared_axis_notes(hit)
+    assert note and note[0].startswith("ALSO_READ_WITH_AXIS")
+    vals = None
+    axis = "x" if hit.row.get("axis_x_address") else "y"  # 2D tables carry their axis as y in the defs
+    try:
+        addr, n = tmap().axis_ref(hit, axis)
+        st = res.axis_type(addr, n)
+        if st:
+            fake = TableEntry("ax", "", "2D", st, addr, 0, n, "x", "", "", "", "big", {})
+            vals = fake.read_raw(stock())
+    except im.PipelineAbort:
+        pass
+    assert vals, "stock axis values should be readable"
+    expect_abort(lambda: run(stock(), edits({"table": hit.name, "axis": axis, "units": "raw",
+                                             "values": vals or [0]}), tmap(), resolver=res),
+                 "axis edit refused", "ALSO_READ_WITH_AXIS", "leave that copy unchanged")
+    r = run(stock(), edits({"table": hit.name, "units": "raw", "cells": {"0": hit.read_raw(stock())[0]}}),
+            tmap(), resolver=res)
+    assert "axis edits refused" in r.report["edits"][0]["shared_axis_note"]
+    assert r.output == stock()
+
+
 # --- output path policy and CLI ------------------------------------------------------
 
 def test_output_path_policy():
