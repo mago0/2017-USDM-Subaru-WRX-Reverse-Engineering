@@ -1,11 +1,12 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 12:50 AM ET.** Reflects branch `ecu-findings-lf79103p` through commit `a280462`
-> (Ghidra emulator harness + two-tool cross-decode of BASETIMING and FAILSAFE; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
+> **Status as of 2026-12-02 1:00 AM ET.** Reflects branch `ecu-findings-lf79103p` through commit `9c60bbe`
+> (two-tool cross-decode + emulator evidence for SCALE255 and CAM; CAM flag writer and FUEL_ROLE final hop found; see §3)
+> plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
-> **Static-cluster validation: IN PROGRESS.** **BASETIMING and FAILSAFE now meet the plan's standard** (Ghidra SLEIGH +
-> Capstone cross-decode with 0 mismatches, `verify_findings.py` assertions with 0 failures, plus emulator evidence specs).
-> All other rows are still **single tool (Capstone)**. Work is split into four workstreams (§7.2). **This file is updated after every significant
+> **Static-cluster validation: IN PROGRESS.** **BASETIMING, FAILSAFE, SCALE255 and CAM now meet the plan's standard**
+> (Ghidra SLEIGH + Capstone cross-decode with 0 mismatches, `verify_findings.py` assertions with 0 failures, plus emulator
+> evidence specs); FUEL_ROLE is two-tool for the parts traced. All other rows are still **single tool (Capstone)**. Work is split into four workstreams (§7.2). **This file is updated after every significant
 > validation result** (see §9); an out-of-date header or table row is a bug.
 
 ## 1. Current state
@@ -44,14 +45,19 @@
   (34 emulator assertions) and FAILSAFE (24) evidence; ROM-wide delay-slot resolution (no real delay-slot PC-relative load
   exists; the harness halts if it ever executes one). **Tool pair decision:** radare2 cannot decode this image as an
   independent SH-2A decoder, so the two-disassembler standard is met by **Ghidra SLEIGH + Capstone**.
-- **In flight:** Ghidra two-tool cross-check of the remaining clusters and the pointer-relative writer traces (CAM `FFF8AE6E` bit7 setter,
-  EGRREQ `FFF8B05E` bit5 setter, `FFF99846` bit1, `FFF892DB` / `FFF8938A` gates) — owned by the harness worker;
+- **Landed — harness round 2 (`f802e80`, `9c60bbe`):** ROM-wide Ghidra decompiler scan (`LF79DecompScan.java`) found the
+  CAM 1×/2× flag writer (`FFF8AE6E` bit7, `bst.b` at `0x120C46`, latch `FUN_0012A5EC`) and the FUEL_ROLE final hop
+  (`FFF8C772` = low half of `FFF8C770`); SCALE255 and CAM cross-decoded and emulated (§4.1). New: the CAM parent starts at
+  `0x16203C`, which is not in `data/functions.csv`; `FUN_000D8054` runs past its catalogued end `0xD828C` to `0xD8590`;
+  Capstone mis-decodes the 32-bit `FMOV @(disp12,Rn)` forms as `fmov.d` because it ignores FPSCR.SZ (firmware runs SZ = 0).
+- **In flight:** Ghidra two-tool cross-check of the remaining clusters and the remaining writer traces (EGRREQ `FFF8B05E`
+  bit5 setter, `FFF99846` bit1, `FFF892DB` / `FFF8938A` gates; FUEL_ROLE `FFF8B5D0` → `FFF8C720` link) — owned by the harness worker;
   remaining static clusters (CAT, TIPIN, DASHPOT, DAM, MONITOR, PEDALLIM, and the unstarted S1/S2 set).
-- **Gating for a first flash:** several clusters now have Capstone verdicts, but **none yet meets the plan's
-  two-disassembler + `verify_findings.py` standard**. Per `FLASH_DANGER_RANKING.md` §5, Tier 1 and Tier 2 tables are
-  not to be edited until their clusters are CONFIRMED to that standard; the stock round-trip (L0/L1) comes first.
-  SCALE255's &lt;1% worst-case error is a candidate to lower that item's flash-danger rank once the second tool agrees
-  (`FLASH_DANGER_RANKING.md` not edited in this commit).
+- **Gating for a first flash:** BASETIMING, FAILSAFE, SCALE255 and CAM meet the plan's two-disassembler +
+  `verify_findings.py` standard; the other clusters do not yet. Per `FLASH_DANGER_RANKING.md` §5, Tier 1 and Tier 2
+  tables are not to be edited until their clusters are CONFIRMED to that standard; the stock round-trip (L0/L1) comes
+  first. SCALE255's structural result now holds in both tools, and `FLASH_DANGER_RANKING.md` notes that its rank can be
+  lowered (the /255-vs-/256 attribution stays open).
 
 ## 2. Documents
 
@@ -80,6 +86,8 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | (this commit) | §4 / §4.1: SCALE255 and CAM to two-tool + emulator; CAM flag writer found; FUEL_ROLE final hop found (link to the aggregator still open); `FLASH_DANGER_RANKING.md` SCALE255 note |
+| 2026-12-02 | `f802e80`, `9c60bbe` | `LF79DecompScan.java` / `LF79Decompile.java` / `LF79FuncBounds.java`; `call` / `poke` directives; `cam_1x2x_flag` (27), `fuel_role_d34` (17), `scale255_d23_d24` (14), `cam_blends_d09_d16` (20) assertions; cross-decode 8,211 more instructions, 0 mismatches (29 KNOWN-SZ); 13 `verify_findings.py` assertions |
 | 2026-12-02 | (this commit) | §4 BASETIMING / FAILSAFE rows updated to two-tool + emulator; tool-pair and delay-slot results recorded (§1, `OPEN_QUESTIONS_PLAN.md` §1.1); §7.2 workstreams and branches |
 | 2026-12-02 | `25ed6ed`–`a280462` | Ghidra headless harness (`emu/`), `LF79Emu.java` driver + self-tests, BASETIMING (34) and FAILSAFE (24) emulator assertions, `cross_decode.py` (8,031 instructions, 0 mismatches), `verify_findings.py` assertions, `data/delay_slot_resolution.csv` |
 | 2026-12-01 | `748368e` | §4 / §4.1: static-validation rounds 1–2 (Capstone-only). BASETIMING forcing CONFIRMED (medium-high, 3 caveats); FAILSAFE `0xD09BC` not driven by `FFF893A0` REFUTED and `FFF892DA.2` dead; FUEL_ROLE final hop UNDECIDABLE-STATIC; SCALE255 REFUTED as all-/255 (split undecidable); EGRVSS CONFIRMED. New undefined items in §7. |
@@ -114,11 +122,11 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 
 | Cluster | Items | IDs | Phase | Status | Confidence | Evidence / notes |
 |---|---|---|---|---|---|---|
-| `CAM` | 8 | D-09 … D-16 | S2 | **IN PROGRESS** | High (blends) / open (flag writer) | A/B and TGV blends are linear u16/65535 weights (`FUN_00164518` / `FUN_00168370`, TGV weight `FFF8BA80`). 1×/2× is a **discrete** flag `FFF8AE6E` bit7 (tested at `0x1623AC`), not a blend. Flag writer / pedal threshold still open (only readers found; handed to harness). Slew-limit consts `0x4431E`–`0x44338` are cam-rate limits. **Single tool (Capstone), Ghidra cross-check pending.** |
+| `CAM` | 8 | D-09 … D-16 | S2 | **IN PROGRESS** | High (blends) / open (flag writer) | A/B and TGV blends are linear u16/65535 weights (`FUN_00164518` / `FUN_00168370`, TGV weight `FFF8BA80`). 1×/2× is a **discrete** flag `FFF8AE6E` bit7 (tested at `0x1623AC`), not a blend. Flag writer / pedal threshold still open (only readers found; handed to harness). Slew-limit consts `0x4431E`–`0x44338` are cam-rate limits. **Two-tool + emulator (2026-12-02):** parent really starts at `0x16203C` (not catalogued); cross-decode `161fc8-163378`, `164518-164dec`, `168370-1688ac` (3,623 instructions, 0 mismatches, 20 KNOWN-SZ); `emu/specs/cam_blends_d09_d16.spec` 20 assertions: bit7 is a `movrt` boolean that switches intake and exhaust outputs; A/B weight linear u16/65535 (exact endpoints and quarter points); `FFF8BA80` is the intake `param_9` weight, which decodes as a **/65536** blend (complement forced to `0xFFFF` at w = 0), not /65535. **Flag writer FOUND:** `FUN_00120034` `bst.b #7,@(7,r10)` at `0x120C46` from latch `FUN_0012A5EC` (`emu/specs/cam_1x2x_flag.spec`, 27 assertions; §4.1). 6 `verify_findings.py` CAM assertions. Meets the standard for blends, flag and writer; physical identity of the latch inputs open. |
 | `EGRVSS` | 1 | D-17 | S1 | **CONFIRMED** | High (compare) / Medium (speed mapping) | Compare is in `FUN_0010A02C` @`0x10A30A`–`0x10A336` (not `FUN_0010922C` as the plan guessed): vehicle-speed byte `FFF99835` (SSM slot 0x10) `cmp/ge` vs `0x035286` (2 km/h stock); hysteresis byte `0x035287` (value 1, undefined) lowers the threshold when `FFF8522C` is set. **Single tool (Capstone), Ghidra cross-check pending.** Does not yet meet the two-disassembler + `verify_findings.py` standard. |
 | `CAT` | 1 | D-20 | S3 | **IN PROGRESS** | — |  |
-| `SCALE255` | 2 | D-23, D-24 | S1 | **REFUTED** / **UNDECIDABLE-STATIC** | High (structure) / Low (which table) | "All three cranking multipliers are ×1.0 at raw 255" is **REFUTED**. `FUN_000D8054` / `FUN_000D7ABC` divide RPM-mult × start-type coolant-mult by **255·256** (consts `0x2E808080` @`0xD84DC`, `0x2B808080` @`0xD7F6C`). Neutral inputs give ≈0.992–0.996 (&lt;1%). Open/closed blend tops out at 254. Which table is /255 vs /256 is **UNDECIDABLE-STATIC** (commutative multiply; needs a live injector-pulse measurement). **Single tool (Capstone), Ghidra cross-check pending.** |
-| `FUEL_ROLE` | 1 | D-34 | S1 | **UNDECIDABLE-STATIC** | Medium (aggregator) | `FUN_000D40B4` is an **additive** max-then-sum aggregator (not a multiplier); r7 = warm-up enrichment `FFF8B69C` (call `0xD605C`). Chain: `DFCFC` / `E2398` → `E01EC` / `E1B74` / `E1504` / `E1618` → per-cylinder `D63A4` / `D6F6C` (`FFF8C760`–`FFF8C76C`). The hop to injector pulse width `FFF8C772` (L24) and the warm-up Y-axis identity need the decompiler (handed to harness). **Single tool (Capstone), Ghidra cross-check pending.** |
+| `SCALE255` | 2 | D-23, D-24 | S1 | **REFUTED** / **UNDECIDABLE-STATIC** | High (structure) / Low (which table) | "All three cranking multipliers are ×1.0 at raw 255" is **REFUTED**. `FUN_000D8054` / `FUN_000D7ABC` divide RPM-mult × start-type coolant-mult by **255·256** (consts `0x2E808080` @`0xD84DC`, `0x2B808080` @`0xD7F6C`). Neutral inputs give ≈0.992–0.996 (&lt;1%). Open/closed blend tops out at 254. Which table is /255 vs /256 is **UNDECIDABLE-STATIC** (commutative multiply; needs a live injector-pulse measurement). **Two-tool + emulator (2026-12-02):** cross-decode of the logical extents `d7abc-d8040`, `d8054-d8590` (1,151 instructions, 0 mismatches; `functions.csv` splits `FUN_000D8054` at `0xD828C`). The decompiled product has **six** factors (primary; seven incl. a constant 256 in the secondary) under a single 255 in the scale, so the REFUTED verdict holds in both tools. The blended tables are `0x12A52` (TGV Closed, desc `0x65F1C`, weight 65536 − w) and `0x12AE2` (TGV Open, desc `0x65F30`, weight w); `emu/specs/scale255_d23_d24.spec` 14 assertions (tops out at 254 for every w; linear with a patched cell). 3 `verify_findings.py` assertions. Which byte is /255 stays UNDECIDABLE-STATIC. |
+| `FUEL_ROLE` | 1 | D-34 | S1 | **UNDECIDABLE-STATIC** | Medium (aggregator) | `FUN_000D40B4` is an **additive** max-then-sum aggregator (not a multiplier); r7 = warm-up enrichment `FFF8B69C` (call `0xD605C`). Chain: `DFCFC` / `E2398` → `E01EC` / `E1B74` / `E1504` / `E1618` → per-cylinder `D63A4` / `D6F6C` (`FFF8C760`–`FFF8C76C`). **Final hop FOUND (2026-12-02):** `FUN_000D6F6C` → `FUN_000E24FC` → `FFF8C720` → `FUN_000E2DEC` (×1.25, split share) → `FFF8C750` → `FUN_000D63A4`/`FUN_000E3B48` → `FFF8C770` (u32, store in the slot of `bra` `0xE3C3A`) = clamp(`C750` − 1, `0x232`, `0xFFFF`); logger `FFF8C772` is its low half. Aggregator total is u16 `FFF8B5D0` (store `0xD43B2`) and moves by exactly the warm-up delta. Still open: `FFF8B5D0` → `FFF8C720` (needs an engine-running RAM state) and the warm-up Y axis. Two-tool cross-decode of the traced functions (0 mismatches, 9 KNOWN-SZ); `emu/specs/fuel_role_d34.spec` 17 assertions. |
 | `TIPIN` | 1 | D-35 | S3 | **IN PROGRESS** | — |  |
 | `AXISSRC` | 1 | D-56 | S1 | **NOT STARTED** | — |  |
 | `DASHPOT` | 2 | D-57, D-58 | S3 | **IN PROGRESS** | — |  |
@@ -139,6 +147,27 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### CAM / D-09 … D-16 — blends CONFIRMED; 1×/2× flag CONFIRMED discrete; flag writer FOUND — 2026-12-02, commits `f802e80`, `9c60bbe`
+- Hypothesis: A/B and TGV blends are linear u16/65535 weights; 1×/2× is the discrete flag `FFF8AE6E` bit7; find its writer.
+- Evidence: the cam-target parent starts at `0x16203C` (`movmu.l r8,@-r15`, GBR `0xFFF890EC`); that start is missing from `data/functions.csv`, so no decompiled caller of `FUN_00164518`/`FUN_00168370` existed. `0x1623AC`–`0x1623B2` loads `0xFFF8AE6E`, tests `#0x80` and passes `movrt r1` as a boolean. With RAM at 0x10, setting bit7 changes intake outputs `FFF8BFFE`/`C000`/`C002` (`0xF0E7` → `0xF347`) and exhaust `FFF8BFB2`–`B6` (`0x0007` → `0x0036`). Intake A/B weight (`param_15`): output pairs split one total exactly (−3,865 = −2,899 + −966 at w = 0x4000; −1,932 + −1,933 at 0x8000; 0/full at the endpoints). `FFF8BA80` arrives as intake `param_9`, whose blend decodes as `w/65536` and `(0x10000 − w)/65536` with the complement forced to `0xFFFF` at w = 0. Writer: the ROM-wide decompiler scan shows `FUN_00120034` storing bit7 with `bst.b #7,@(7,r10)` at `0x120C46` (`r10` = `0xFFF8AE67`) from latch `FUN_0012A5EC`: set when lookup(desc `0x69BD4`, `FFF88DC6`) ≤ `FFF8BAA8` (stock lookup is 1 everywhere) or `FFF8AE6F` bit2 or bit4; held while `FFF88DEE` ≥ `0xD999` (85.0% of u16 full scale); cleared after `FFF88DEE` is below that on two consecutive calls (counter `FFF859D0`, latch `FFF859D2`). Bit6 has a twin (`FUN_0012A564`, desc `0x69BC8`, store `0x120C02`).
+- Two-disassembler check: Ghidra/Capstone 0 mismatches over the parent, blends, writer and latch (20 + 9 KNOWN-SZ: 32-bit `FMOV @(disp12,Rn)`, SZ = 0); `verify_findings.py`: `CAM:` assertions (6).
+- Emulator: `emu/specs/cam_blends_d09_d16.spec` (20), `emu/specs/cam_1x2x_flag.spec` (27).
+- Confidence: High (blends, flag, writer address and latch logic); Low on the physical identity of `FFF88DEE`, `FFF88DC6`, `FFF8BAA8` (no logger definitions in this repo); the "~90% pedal" threshold is `0xD999` on `FFF88DEE` if that word is pedal.
+- What is missing: identity of the three latch inputs; undefined 4-point table `0x69BD4` (axis `0x3EFEA`, data `0x3F00A`).
+
+#### SCALE255 / D-23, D-24 — REFUTED ("all three are /255") CONFIRMED two-tool; UNDECIDABLE-STATIC (which byte) — 2026-12-02, commit `9c60bbe`
+- Hypothesis: raw 255 = ×1.0 in all three cranking multipliers.
+- Evidence: Ghidra decompile of `FUN_000D8054` (logical extent `0xD8054`–`0xD8590`; `functions.csv` splits it at `0xD828C`): the product branch (`param_2` == 2) multiplies six factors (two u8 arguments, a clamped u16 ≥ 0x100, blend byte `FFF8CBF9`, a lookup, one more u8) and scales by `0x2E808080` = 1/(255·2^26); `FUN_000D7ABC` multiplies seven (incl. constant 256) by `0x2B808080` = 1/(255·2^32). One 255 in each denominator: at most one byte factor can be a true /255. The RPM-mult blend is `((65536 − w)·T_closed >> 16) + (w·T_open >> 16)` with `T_closed` = `0x12A52` (desc `0x65F1C`) and `T_open` = `0x12AE2` (desc `0x65F30`); with both cells 255 it gives 254 at every w (emulated).
+- Two-disassembler check: Ghidra/Capstone 1,151 instructions, 0 mismatches; `verify_findings.py`: `SCALE255:` assertions (3).
+- Emulator: `emu/specs/scale255_d23_d24.spec` (14): 254 at w = 0, 0x8000, 0xFFFF; patched cell 200 gives 227 at w = 0x8000 and 199 at w = 0 (`0x12A52` carries 65536 − w).
+- Confidence: High on the structural refutation and on the blend; Low on per-table /255 vs /256 attribution (commutative product).
+- What is missing: a live injector-pulse measurement at known neutral inputs to attribute the single /255.
+
+#### FUEL_ROLE / D-34 — final hop FOUND; aggregator → pulse link still UNDECIDABLE without an engine-running state — 2026-12-02, commit `f802e80`
+- Evidence: see the §4 row. Decompiler scan: `FUN_000D63A4` passes `0xFFF8C770`/`C774`/`C778`/`C77C` as output pointers and `FUN_000D6F6C` passes `0xFFF8C750`–`C76C`; emulation: `FFF8C770` = clamp(`FFF8C750` − 1, 562, 65535), so the logged u16 `FFF8C772` is the whole value; aggregator total `FFF8B5D0` += exactly the injected warm-up delta. With zero or uniformly filled RAM every fuel output is 0, so the `B5D0` → `C720` step was not exercised.
+- Two-disassembler check: 0 mismatches (9 KNOWN-SZ in `FUN_000E2DEC`); `verify_findings.py`: `FUEL_ROLE:` assertions (3). Emulator: `emu/specs/fuel_role_d34.spec` (17).
+- What is missing: an engine-running RAM snapshot (or a live log) to drive `B5D0` → `C720`, and the warm-up Y axis.
 
 #### BASETIMING / D-60 — CONFIRMED (forcing) — 2026-12-01, commit `748368e`
 - Hypothesis: clearing EGR Enable (`0x037C0A` bit 5) forces the EGR-off variants of the base-timing maps.
