@@ -149,6 +149,18 @@ check(words(0x1E25A8, "3e792000"), "BASETIMING gate: 0x1E25A8 bst.b #7,@(0,r14) 
 check(words(0x8BA20, "31691000") and words(0x8BA70, "31690000"),
       "BASETIMING gate: 0x8BA20 bset.b #6 / 0x8BA70 bclr.b #6 on FFF892DB (FUN_0008B9C4)")
 
+# Integrity checks run by the firmware (emu/specs/checksum_proof.spec, emu/gen_checksum_proof.py)
+check(words(0xC54, "d60d3261900005005555"), "CHECKSUM: 0xC54 boot marker check: mov.l ->0x6000; movu.w @r6,r2; movi20 #0x5555,r5")
+check(u32(0xC8C) == 0x6000 and u32(0xC90) == 0x1FFFF2 and u32(0xC94) == 0x6C and u32(0xC98) == 0x6010 and u32(0xC9C) == 0xFFF99819,
+      "CHECKSUM: boot check literals 0x6000 (0x5555), 0x1FFFF2 (0xAAAA), 0x006C == 0x6010, flag FFF99819")
+check(words(0xC7A, "d20832190000006bd20632191000006b"), "CHECKSUM: 0xC7C bclr.b #1 (pass) / 0xC84 bset.b #1 (fail) on FFF99819")
+check(u16(0x6000) == 0x5555 and u16(0x1FFFF2) == 0xAAAA and u16(0x6C) == u16(0x6010), "CHECKSUM: stock markers hold")
+check(words(0x3582, "a002e6006245362c34528bfb067b"), "CHECKSUM: 0x3582 word-sum loop r6 += @r4+ while r4 < r5; rtv/n r6")
+check(words(0x31D0, "0501200004006000b1d30009660d05005aa536508b0d"),
+      "CHECKSUM: 0x31D0 RoutineControl: sum(0x6000, 0x200000) via bsr 0x3582; extu.w; == 0x5AA5")
+check(u16(0x1FFFE0) == 0x5AA5 and u16(0x1FFFE2) == 0x5AA5 and u32(0xA4DB4) == 0x1FFFE0 and u32(0xA4DB8) == 0x1FFFE2,
+      "CHECKSUM: background check FUN_000A4C0C loads expected-sum words 0x1FFFE0/0x1FFFE2 (both 0x5AA5)")
+
 # FPSCR mode set by main (tools/cross_decode.py KNOWN-SZ class)
 check(u32(0xCFC) == 0xFFE7FFFF, "FPSCR: main masks FPSCR with 0xFFE7FFFF (clears SZ and PR) at 0xCA8-0xCB0")
 
