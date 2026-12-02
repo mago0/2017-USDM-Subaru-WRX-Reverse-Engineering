@@ -125,14 +125,19 @@ Ghidra's `superh.sinc` computes `mov.w`/`mov.l @(disp,PC)` and `mova` addresses 
 `inst_start + 4` in every position, including a branch delay slot. `LF79DelaySlots.java` classifies
 every pair flagged by `tools/delay_slot_screen.py` and writes `data/delay_slot_resolution.csv`.
 
-Result on the stock image: 134 flagged pairs (100 functions); none is a delayed branch in code.
+Result on the stock image (re-run 2026-12-02 on the cleaned `functions.csv`, 7,914 entries; the screen sweeps
+every byte between catalogued starts, so the 134 flagged pairs are unchanged, now in 95 functions): none is a
+delayed branch in code.
 
 | Verdict | Count | Meaning |
 |---|---|---|
-| `POOL` | 74 | A PC-relative load elsewhere reads the flagged word as a literal |
+| `POOL` | 88 | A PC-relative load elsewhere reads the flagged word as a literal |
 | `SH2A_32BIT_TAIL` | 28 | The "branch" is the second word of a 32-bit SH-2A instruction; all 28 follow a `0x3nm9` bit-manipulation word (`bld.b`/`bset.b`/... `#imm3,@(disp12,Rn)`), which `delay_slot_screen.py` does not skip |
-| `PTR_TABLE` | 31 | The "branch" is half of an entry in a run of 3 or more ROM/RAM/IO pointers |
+| `PTR_TABLE` | 17 | The "branch" is half of an entry in a run of 3 or more ROM/RAM/IO pointers |
 | `MANUAL` | 1 | `0x006278` (in `FUN_00004098`): reviewed by hand, data. The words `0x01000000 0x000B9958 0x00204060 0x80A0C0E0` are a constant table, not code |
+
+(First run, on the 10,528-entry list: POOL 74, PTR_TABLE 31; pairs move from PTR_TABLE to POOL as the cleaned
+seeds let Ghidra decode more loads.)
 
 Because no real site exists, the two candidate rules (slot-relative and branch-destination-relative)
 cannot be told apart from a real delay-slot load in this image. On the flagged pairs, the

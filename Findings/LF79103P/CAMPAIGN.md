@@ -577,3 +577,5 @@ The RCAN pass additionally marks each row *machine-checked* (against the manual)
    UNDECIDABLE-STATIC and say exactly what is missing.
 3. If a result changes the danger ranking, edit `FLASH_DANGER_RANKING.md` in the same commit.
 4. Keep the table of documents (§2) in step with files added to `Findings/LF79103P/`.
+5. Any change to `data/functions.csv` hands off to WS2 to regenerate the S0 outputs (say so in the commit message).
+   Integration stays red until WS2 has regenerated them from the changed list.
