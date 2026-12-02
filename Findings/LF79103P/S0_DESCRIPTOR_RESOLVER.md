@@ -821,3 +821,44 @@ signatures; there are 0 disagreements.
   Routine bodies, Ghidra vs Capstone: 0 mismatches.
 - The other 57 rest on emulator rows only.
 - Test T14 covers this round.
+
+### Round 4 (2026-12-02): emulator-only rows
+
+- T8 and T11 pass on the integration tip.
+- Of the 57 VERIFIED tables that rested only on harness rows, **52 now have a static chain and are Ghidra
+  cross-checked**. This includes the six Idle Base Air tables `0x2C0FA`-`0x2C23A`, the cam targets, the cranking-fuel
+  decays, D-31…D-33 and MAF Sensor Scaling.
+
+**What changed:**
+
+- **Exact general-register effects in the decoder** for FPU instructions (`0xF` group: only `@Rm+`/`@-Rn` touch a
+  general register), for 32-bit `FMOV.S @(disp12)`, and for `STS/STC x,Rn`, `MOVT`, `LDS/LDC Rm,x`, `LDS.L/LDC.L @Rm+`
+  and `STS.L/STC.L x,@-Rn`. The old conservative fallback treated these as clobbering callee-saved registers. Example:
+  `sts fpscr,r2` erased the call target in r6 at `0x79D60`.
+- **Per-function fixpoint** (`s0_endpoints.Sym.function_fixpoint`). The stack-aware dataflow is iterated to a fixpoint
+  over all blocks of a function, with no depth limit, so loops are handled exactly. A block that can also be entered
+  from outside the function starts empty. The resolver uses it for calls whose target or r4 is still unknown; this
+  recovers spilled function pointers such as `mov.l @(24,r15),r1` = `0x1AF974`.
+- **Function regions.** A listed entry in `functions.csv` that no call targets, and that earlier code branches into, is
+  treated as a label inside the earlier function. Example: `0xD8294` and the entries `0xD828C`/`0xD8290` lie inside
+  the function at `0xD8054`.
+- **`evidence` column** in `data/s0_verdicts.csv`:
+  - `static+ghidra`: a static chain, Ghidra cross-checked;
+  - `static`: a static chain, not yet cross-checked (T11 requires none);
+  - `emulator-only`: VERIFIED only through harness rows.
+
+  WS1 can treat `emulator-only` as not Ghidra-verified. Its `require-verified-ghidra` policy already refuses those
+  rows, because their `decoders` field has no `ghidra`.
+
+**Result** (resolver `s0-m8`):
+
+- 1,537 VERIFIED: 1,532 `static+ghidra` and 5 `emulator-only`.
+- 0 MISMATCH.
+- 2 UNRESOLVED (`0x45E6A`).
+- Own decoder vs Ghidra: 18,704 instructions, 0 disagreements. Routine bodies, Ghidra vs Capstone: 85 routines, 8,561
+  instructions, 0 mismatches.
+
+The five `emulator-only` tables are the Vehicle Speed Limit array members (`0x62B06`, `0x62B12`, `0x62B1E`,
+`0x62B2A` and `0x62B42` = U-02). They are reached through a descriptor array with a computed index: the index comes
+from `FFF8AE6B` bit 7 and `FFF8AE8B`, which is runtime state. A static resolver cannot pick the array element without
+guessing, so they stay `emulator-only` by design.

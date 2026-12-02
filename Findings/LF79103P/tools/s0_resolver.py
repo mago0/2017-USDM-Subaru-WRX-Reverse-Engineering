@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import s0_decode as dec            # noqa: E402
 from s0_routines import NOT_LOOKUP, load_routines  # noqa: E402
 
-VERSION = 's0-m7'
+VERSION = 's0-m8'
 # References: own decoder (s0_decode.py). Routine signatures: 'hand' (human review of a Capstone window) or
 # 'auto' (s0_propose.py, Capstone dataflow). Ghidra cross-decode of sites and routines is milestone M5.
 DECODERS = {'hand': 'own+capstone-hand', 'auto': 'own+capstone-auto', 'own': 'own'}
@@ -593,6 +593,11 @@ class Resolver:
             ins = code.insns[c.call]
             s = code.block_start(i)
             regs = sym.simulate(s, i, sym.entry(s))
+            fix = sym.fix_state_before(i)
+            if fix is not None:                     # the per-function fixpoint wins where it knows more
+                for k_, v_ in fix.items():
+                    if v_ is not None and v_[0] == 'c' and regs.get(k_) is None:
+                        regs[k_] = v_
             if c.routine is None and ins.reg is not None:
                 t = regs.get(ins.reg)
                 if t is not None and t[0] == 'c' and isinstance(t[1], int) and t[1] < CODE_HI:
@@ -1030,6 +1035,15 @@ class Resolver:
         else:
             unres.append('NO_REFERENCE')
 
+    def evidence_class(self, v):
+        """'static+ghidra' (static chain, Ghidra cross-checked), 'static' (static chain, not cross-checked),
+        'emulator-only' (VERIFIED only through harness rows: no static reference); '' when not VERIFIED."""
+        if v.verdict != 'VERIFIED':
+            return ''
+        if v.ghidra:
+            return 'static+ghidra'
+        return 'static' if self.evidence_sites(v) else 'emulator-only'
+
     def evidence_sites(self, v):
         """Instruction addresses a VERIFIED verdict depends on (S0_DESCRIPTOR_RESOLVER.md section 8): for each
         direct call, the r4 and call-target loads, the call block up to the delay slot; for 1D, the reads and the
@@ -1085,7 +1099,7 @@ def write_reports(res, outdir):
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['storageaddress', 'name', 'type', 'storagetype', 'verdict', 'reasons', 'descriptors',
                     'call_sites', 'routines', 'cell_type_rom', 'data_lo', 'data_hi', 'decoders', 'notes',
-                    'rom_sha256', 'resolver'])
+                    'rom_sha256', 'resolver', 'evidence'])
         for v in sorted(vs, key=lambda v: (v.storageaddress, v.name)):
             w.writerow([_h(v.storageaddress), v.name, v.type, v.storagetype, v.verdict, ';'.join(v.reasons),
                         ' '.join(map(_h, v.descriptors)), ' '.join(map(_h, v.calls)),
@@ -1094,7 +1108,7 @@ def write_reports(res, outdir):
                         (DECODERS[v.review] + ('+ghidra' if v.ghidra else '') +
                          ('+emulator' if any(n.startswith('PROVENANCE:') for n in v.notes) else ''))
                         if v.verdict == 'VERIFIED' else '', ';'.join(v.notes),
-                        res.rom.sha256, VERSION])
+                        res.rom.sha256, VERSION, res.evidence_class(v)])
     with open(os.path.join(outdir, 's0_descriptors.csv'), 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['descriptor', 'layout', 'kind', 'nx', 'ny', 'x_axis', 'y_axis', 'data', 'routines',
