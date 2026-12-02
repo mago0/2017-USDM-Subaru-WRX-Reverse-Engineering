@@ -13,7 +13,7 @@ from .resolver import NullResolver, POLICIES, POLICY_REQUIRE_GHIDRA, POLICY_WARN
 from .tablemap import TableMap, TableEntry
 
 LABEL = "NOT VALIDATED FOR FLASHING"
-TOOL_VERSION = "write_pipeline v1.7"
+TOOL_VERSION = "write_pipeline v1.8"
 EDIT_SCHEMA = "lf79-write-pipeline-edits/1"
 REPORT_SCHEMA = "lf79-write-pipeline-report/1"
 
@@ -108,6 +108,12 @@ def _axis_entry(table: TableEntry, axis: str, spec: dict, tmap: TableMap, resolv
     v = resolver.verdict(table)
     if v.status != "VERIFIED":
         raise im.PipelineAbort(f"{table.name}: axis edits need an S0 VERIFIED table, got {v.status}")
+    shared = resolver.shared_axis_notes(table) if hasattr(resolver, "shared_axis_notes") else []
+    if shared:
+        raise im.PipelineAbort(
+            f"{table.name}: axis edit refused - S0 reports the table is also read with another axis copy "
+            f"({'; '.join(shared)}); an edit of the definition's axis would leave that copy unchanged, so the "
+            "readers would disagree")
     addr, npts = tmap.axis_ref(table, axis)
     st = resolver.axis_type(addr, npts)
     if st is None:
@@ -116,6 +122,14 @@ def _axis_entry(table: TableEntry, axis: str, spec: dict, tmap: TableMap, resolv
     row = {"_parent": table}
     return TableEntry(f"{table.name} [axis {axis}]", table.category, "2D", st, addr, 0, npts, "x",
                       "raw axis", "", "", "big", row)
+
+
+def _shared_axis_note(resolver, table: TableEntry) -> str:
+    notes = resolver.shared_axis_notes(table) if hasattr(resolver, "shared_axis_notes") else []
+    if not notes:
+        return ""
+    return ("axis edits refused for this table: S0 reports a second axis copy read with it ("
+            + "; ".join(notes) + "); data edits are not affected")
 
 
 def _require_monotonic_axis(entry: TableEntry, old: list[int], new: list[int]) -> None:
@@ -279,6 +293,7 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
                          "decoders": verdict.decoders, "evidence": verdict.evidence},
             "policy_applied": applied, "danger_tier": tier_note, "keep_stock_overrides": edit_overrides,
             "evidence_note": verdict.evidence_note(),
+            "shared_axis_note": _shared_axis_note(resolver, tier_entry),
             "cells": cells,
         })
 

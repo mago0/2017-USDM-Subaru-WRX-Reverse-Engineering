@@ -126,7 +126,12 @@ shape is refused.
   its storage type comes from the S0 descriptors, which must all agree on type and length;
 - the edited axis must stay strictly monotonic in the stock direction (the lookup routines bisect it);
 - the report lists every table that uses the same axis address (axes can be shared), so one axis edit is
-  visible as a change to all of them.
+  visible as a change to all of them;
+- **refused when S0 notes `ALSO_READ_WITH_AXIS:<addr>`** for the table (today: Accelerator Pedal Scaling
+  `0x62AA6`, second copy `0x62AE6`, identical values). The firmware also reads the table with a second axis
+  copy the definition does not name, so editing the definition's axis would leave that copy unchanged and
+  the two readers would disagree. The abort message names the copy; data edits of such a table still
+  proceed, with a `shared_axis_note` in the report (JSON, Markdown, CLI `NOTE`).
 
 ### Scaling
 
@@ -293,7 +298,7 @@ policy and recorded, unused or blanket overrides refused. The stock file hash is
   documented under the §2.1 table in `FLASH_DANGER_RANKING.md`, not enforced by this tool.
 - Live check of the CVN model (stock mode 09 read, `CVN_NOTE.md`), parked for Matt (L0).
 
-## Limitations (v1.7)
+## Limitations (v1.8)
 
 - Axis edits only in raw units and only for S0 VERIFIED tables. Masked / `skipCells` tables only in the
   dtcpair shape.
