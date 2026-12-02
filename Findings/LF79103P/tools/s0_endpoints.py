@@ -155,6 +155,12 @@ class Sym:
                 if r != 'pr':
                     regs[r] = v
             return True
+        if hi == 0xF and n == 15 and lo == 0xB:                       # FMOV.S FRm,@-R15 (FPSCR.SZ = 0)
+            self.push(regs, 4, None)
+            return True
+        if hi == 0xF and m == 15 and lo == 0x9:                       # FMOV.S @R15+,FRn
+            self.pop(regs, 4)
+            return True
         if hi == 0x4 and n == 15 and (w & 0xF) in (0x2, 0x3):          # STS.L / STC.L x,@-R15
             self.push(regs, 4, None)
             return True

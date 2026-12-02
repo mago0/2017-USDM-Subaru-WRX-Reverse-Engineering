@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import s0_decode as dec            # noqa: E402
 from s0_routines import NOT_LOOKUP, load_routines  # noqa: E402
 
-VERSION = 's0-m5'
+VERSION = 's0-m6'
 # References: own decoder (s0_decode.py). Routine signatures: 'hand' (human review of a Capstone window) or
 # 'auto' (s0_propose.py, Capstone dataflow). Ghidra cross-decode of sites and routines is milestone M5.
 DECODERS = {'hand': 'own+capstone-hand', 'auto': 'own+capstone-auto', 'own': 'own'}
@@ -67,6 +67,7 @@ class CallRef:
     in_slot: bool = False     # r4 was set in the delay slot
     provenance: str = 'direct'  # 'direct' (own decoder) or 'harness:<method>' (indirect_descriptor_refs.csv)
     target_site: int | None = None  # instruction that produced the call target register (JSR @Rn)
+    via_stack: bool = False   # target or r4 recovered through the stack-aware dataflow (s0_endpoints.Sym)
 
 
 @dataclass
@@ -110,6 +111,7 @@ class Verdict:
     notes: list = field(default_factory=list)
     review: str = ''
     ghidra: bool = False
+    read_addrs: list = field(default_factory=list)   # 1D / switch / DTC-pair bytes whose reads are the evidence
 
 
 # ---------------------------------------------------------------- ROM access
@@ -335,57 +337,106 @@ class Code:
             return CallRef(call.addr, routine, None, None, 'unknown', t_abi, target_site=t_site)
         return CallRef(call.addr, routine, r4[0], r4[1], r4[2], r4[3] or t_abi, r4[4], target_site=t_site)
 
-    def accesses(self, lo=CAL[0], hi=CAL[1], limit=48):
-        """Memory reads through a register that holds a constant in [lo, hi), followed forward from each
-        constant load along the fall-through path (copies, ADD #imm, delay slots; r0-r7 dropped at calls;
-        conditional branches fall through; stops after an unconditional transfer and its slot, or after
-        `limit` instructions).
-        Returns eff_addr -> [(site, width, op, bit, load_site)]."""
+    def accesses(self, lo=CAL[0], hi=CAL[1], budget=512):
+        """Memory reads through a register that holds a constant in [lo, hi). From each constant load, a bounded
+        depth-first walk over real control-flow paths: fall-through, both successors of conditional branches and
+        the target of BRA (delay slots executed); copies, ADD #imm and @Rm+ tracked; r0-r7 dropped at calls; a path
+        ends at RTS/JMP/BRAF or when `budget` instructions have been visited from that load. Indexed reads
+        @(R0,Rm) use R0 when it holds a constant on the path. Returns eff_addr -> [(site, width, op, bit, load)]."""
         out = {}
+        self._gbr_out = {}
+        self._preds()
+        idx = getattr(self, '_idx', None)
+        if idx is None:
+            idx = self._idx = {a: i for i, a in enumerate(self.order)}
         for k0, a0 in enumerate(self.order):
             ins = self.insns[a0]
             if ins.kind != 'const' or not (lo <= ins.value < hi):
                 continue
-            regs = {ins.dst: ins.value}
-            k, stop = k0 + 1, None
-            while k < len(self.order) and k - k0 <= limit and regs:
-                x = self.insns[self.order[k]]
-                if x.gbr is not None and x.gbr[0] == 'set' and x.gbr[1] in regs:
-                    self._gbr_scan(k, regs[x.gbr[1]], out)
-                postinc = None
-                if x.mem is not None and x.mem[0] in regs:
-                    base, disp, width, op, bit = x.mem
-                    out.setdefault(regs[base] + disp, []).append((x.addr, width, op.rstrip('+'), bit, a0))
-                    if op.endswith('+'):
-                        postinc = (base, regs[base] + width)
-                if x.kind == 'const':
-                    regs.pop(x.dst, None)
-                elif x.kind == 'add':
-                    if x.dst in regs:
-                        regs[x.dst] += x.imm
-                elif x.kind == 'mov':
-                    if x.src in regs:
-                        regs[x.dst] = regs[x.src]
-                    else:
-                        regs.pop(x.dst, None)
-                elif x.kind == 'clobber_all':
-                    regs.clear()
-                elif x.kind == 'opaque':
-                    for r in x.clob:
-                        regs.pop(r, None)
-                if postinc and not (x.text and len(x.text) == 4 and int(x.text, 16) >> 8 & 0xF == postinc[0]):
-                    regs[postinc[0]] = postinc[1]      # @Rm+ advances Rm (unless Rm is also the destination)
-                if stop is not None and k >= stop:
-                    break
-                if x.kind == 'call':
-                    for r in range(8):
-                        regs.pop(r, None)
-                elif x.kind == 'xfer' and not x.text.startswith('bcc'):
-                    stop = k + 1 if x.slot else k    # unconditional: the path ends (after the slot)
-                    if stop == k:
+            seen, steps = set(), 0
+            work = [(k0 + 1, {ins.dst: ins.value}, {})]
+            found = set()
+            while work and steps < budget:
+                k, regs, small = work.pop()
+                while k < len(self.order) and regs and steps < budget:
+                    key = (k, tuple(sorted(regs.items())))   # R0 not in the key: shared paths walked once
+                    if key in seen:
                         break
-                k += 1
+                    seen.add(key)
+                    steps += 1
+                    x = self.insns[self.order[k]]
+                    nxt = self._read_step(x, regs, small, found, a0)
+                    if x.kind == 'xfer':
+                        slot_k = k + 1 if x.slot else None
+                        if slot_k is not None and slot_k < len(self.order):
+                            self._read_step(self.insns[self.order[slot_k]], regs, small, found, a0)
+                        tgt = idx.get(x.target) if x.target is not None else None
+                        if x.text.startswith('bcc'):
+                            if tgt is not None:
+                                work.append((tgt, dict(regs), dict(small)))
+                            k = (slot_k or k) + 1          # fall-through
+                            if k < len(self.order) and self.order[k - 1] + self.insns[self.order[k - 1]].size \
+                                    != self.order[k]:
+                                break
+                            continue
+                        if tgt is not None and x.text.startswith('bra'):
+                            k = tgt
+                            continue
+                        break                              # RTS / JMP / BRAF / unknown target
+                    k = nxt if nxt is not None else k + 1
+                    if k < len(self.order) and self.order[k - 1] + self.insns[self.order[k - 1]].size \
+                            != self.order[k]:
+                        break                              # gap: never walk into a literal pool
+            for f in found:
+                out.setdefault(f[0], []).append(f[1:])
+        for ea, lst in self._gbr_out.items():
+            out.setdefault(ea, []).extend(lst)
+        for ea in out:
+            out[ea] = sorted(set(out[ea]))
         return out
+
+    def _read_step(self, x, regs, small, found, a0):
+        """Apply one instruction for accesses(): record reads, update tracked registers. Returns None."""
+        if x.mem is not None and x.mem[0] in regs:
+            base, disp, width, op, bit = x.mem
+            found.add(((regs[base] + disp) & 0xFFFFFFFF, x.addr, width, op.rstrip('+'), bit, a0))
+            if op.endswith('+') and not (x.ld_dst == base):
+                regs[base] += width
+                return None
+        if x.kind == 'opaque' and x.word is not None and x.size == 2 and (x.word >> 12) == 0 and \
+                (x.word & 0xF) in (0xC, 0xD, 0xE):                               # MOV.x @(R0,Rm),Rn
+            m_ = (x.word >> 4) & 0xF
+            r0 = regs.get(0, small.get(0))
+            if m_ in regs and r0 is not None:
+                found.add(((regs[m_] + r0) & 0xFFFFFFFF, x.addr, 1 << ((x.word & 0xF) - 0xC), 'ld', None, a0))
+        if x.gbr is not None and x.gbr[0] == 'set' and x.gbr[1] in regs:
+            self._gbr_scan(self._idx[x.addr], regs[x.gbr[1]], self._gbr_out)
+        if x.kind == 'const':
+            regs.pop(x.dst, None)
+            small[x.dst] = x.value
+        elif x.kind == 'add':
+            if x.dst in regs:
+                regs[x.dst] += x.imm
+            if x.dst in small:
+                small[x.dst] = (small[x.dst] + x.imm) & 0xFFFFFFFF
+        elif x.kind == 'mov':
+            for d in (regs, small):
+                if x.src in d:
+                    d[x.dst] = d[x.src]
+                else:
+                    d.pop(x.dst, None)
+        elif x.kind == 'clobber_all':
+            regs.clear()
+            small.clear()
+        elif x.kind == 'opaque':
+            for r_ in x.clob or ():
+                regs.pop(r_, None)
+                small.pop(r_, None)
+        elif x.kind == 'call':
+            for r_ in range(8):
+                regs.pop(r_, None)
+            small.clear()
+        return None
 
     def _gbr_scan(self, k, value, out):
         """GBR = value set by the LDC at order[k]. Only if that LDC is in the entry block of its function
@@ -484,9 +535,36 @@ class Resolver:
             self.cand_by_data.setdefault(d.data, []).append(d)
         self.const = self.code.const_loads()
         self.acc = self.code.accesses()
+        self._stack_fallback()
         self._resolve_descriptors()
         self._ingest_harness(harness_csv)
         self._extents()
+
+    def _stack_fallback(self):
+        """Calls whose target or r4 is not a register constant: evaluate them with the stack-aware symbolic
+        dataflow of s0_endpoints (spilled function pointers / descriptors). Only values every merged path agrees on
+        are constants there, so nothing is guessed."""
+        from s0_endpoints import Sym
+        code = self.code
+        sym = Sym(code)
+        idx = {a: i for i, a in enumerate(code.order)}
+        for c in code.calls():
+            if c.routine is not None and c.r4 is not None:
+                continue
+            i = idx[c.call]
+            ins = code.insns[c.call]
+            s = code.block_start(i)
+            regs = sym.simulate(s, i, sym.entry(s))
+            if c.routine is None and ins.reg is not None:
+                t = regs.get(ins.reg)
+                if t is not None and t[0] == 'c' and isinstance(t[1], int) and t[1] < CODE_HI:
+                    c.routine, c.via_stack = t[1], True
+            if c.r4 is None:
+                if ins.slot and i + 1 < len(code.order):
+                    sym.step(regs, code.insns[code.order[i + 1]])
+                v = regs.get(4)
+                if v is not None and v[0] == 'c' and isinstance(v[1], int):
+                    c.r4, c.how, c.via_stack = v[1], 'stack-dataflow', True
 
     # descriptors reached by a call to a known lookup routine
     def _resolve_descriptors(self):
@@ -645,7 +723,9 @@ class Resolver:
         if a in self.harness_bad:
             bad.append('HARNESS_DISAGREES')
             v.notes.append('HARNESS:' + ' | '.join(self.harness_bad[a]))
-        if t in ('2D', '3D'):
+        if is_dtc_pair(row):
+            self._verdict_dtc_pair(row, a, v, bad, unres)
+        elif t in ('2D', '3D'):
             self._verdict_table(row, a, v, bad, unres)
         else:
             self._verdict_scalar(row, a, v, bad, unres)
@@ -803,8 +883,72 @@ class Resolver:
                 bad.append('OVERLAP')
                 break
 
+    def read_bases(self, a):
+        """Constant base values the code used for its reads of address a (from each read's base load)."""
+        out = set()
+        for site, width, op, bit, load in self.acc.get(a, []):
+            ins = self.code.insns.get(load)
+            if ins is not None and ins.kind == 'const' and op != 'gbr':
+                out.add(ins.value)
+        return out
+
+    def bitmap_extent(self, base):
+        """Largest offset read from base by reads whose own base load was base (the observed bitmap extent)."""
+        offs = [ea - base for ea, lst in self.acc.items() if 0 <= ea - base < 0x400
+                for x in lst if self.code.insns.get(x[4]) is not None and self.code.insns[x[4]].kind == 'const'
+                and self.code.insns[x[4]].value == base]
+        return max(offs) if offs else None
+
+    def dtc_bitmaps(self, stride):
+        """(enable base, fail-safe base) pairs: constant-loaded addresses the code reads at offset 0 whose
+        difference is the definitions' stride (the code's own pairing of the two bitmaps)."""
+        if not hasattr(self, '_dtc_bm'):
+            self._dtc_bm = {}
+        if stride not in self._dtc_bm:
+            bases = {x for x in self.const if x in self.acc and CAL[0] <= x < CAL[1]}
+            self._dtc_bm[stride] = sorted((e, e + stride) for e in bases if e + stride in bases)
+        return self._dtc_bm[stride]
+
+    def _verdict_dtc_pair(self, row, a, v, bad, unres):
+        """DTC switch pair (definitions: 3D uint8 2x1, single-byte mask, skipCells): one bit in the DTC-enable
+        bitmap at a and the same bit in the fail-safe bitmap at a + skipCells + 1. VERIFIED when the code loads
+        two bitmap bases exactly one stride apart (both read at offset 0), a and its pair lie inside the extents
+        the code reads from those bases, and both bytes are read by the code."""
+        stride = int(row['skipCells']) + 1
+        mask = int(row['mask'], 16)
+        b = a + stride
+        v.data_extent = (a, a + 1)
+        v.review = 'own'
+        v.read_addrs = [a, b]
+        if mask == 0 or mask & (mask - 1):
+            bad.append('MASK')
+        cover = []
+        for e, f in self.dtc_bitmaps(stride):
+            if e <= a and f <= b:
+                ext_e, ext_f = self.bitmap_extent(e), self.bitmap_extent(f)
+                if ext_e is not None and ext_f is not None and a - e <= ext_e and b - f <= ext_f:
+                    cover.append((e, f, ext_e, ext_f))
+        if not cover:
+            unres.append('OUTSIDE_OBSERVED_EXTENT')    # no pair of bitmap bases whose read extents cover a and b
+            return
+        if len(cover) > 1:
+            bad.append('DESC_CONFLICT')                # two candidate bitmap pairs: ambiguous
+        e, f, ext_e, ext_f = cover[0]
+        v.descriptors = [e, f]
+        ea, fa = self.acc.get(a, []), self.acc.get(b, [])
+        v.calls = sorted({x[0] for x in ea + fa})
+        bit = mask.bit_length() - 1
+        tested = sorted({'enable' if x in ea else 'fail-safe' for x in ea + fa if x[2] == 'bit' and x[3] == bit})
+        v.notes.append('DTC_PAIR:enable %#x+%d (extent %s), fail-safe %#x+%d (extent %s), mask %#04x' % (
+            e, a - e, ext_e, f, b - f, ext_f, mask))
+        if tested:
+            v.notes.append('BIT_TESTED:' + ','.join(tested))
+        if not ea or not fa:
+            unres.append('NO_ACCESS_FOUND')
+
     def _verdict_scalar(self, row, a, v, bad, unres):
         """1D / BitwiseSwitch (section 6.3): a direct read at exactly the address with the storage width."""
+        v.read_addrs = [a]
         st = row['storagetype']
         want = 1 if st == 'bit' else WIDTH.get(st)
         acc = self.acc.get(a, [])
@@ -846,13 +990,20 @@ class Resolver:
             for k in range(s, min(i + 2, len(code.order))):
                 out.add(code.order[k])
             out |= {x for x in (c.r4_site, c.target_site) if x is not None}
-        if v.type not in ('2D', '3D'):
-            for site, _, _, _, load in self.acc.get(v.storageaddress, []):
+        for ra in v.read_addrs:
+            for site, _, _, _, load in self.acc.get(ra, []):
                 out |= {site, load}
         return out
 
     def verdicts(self):
         return [self.verdict(r) for r in self.defs]
+
+
+def is_dtc_pair(row):
+    """DTC enable / fail-safe switch pair as the definitions encode it."""
+    return (row['type'] == '3D' and row['storagetype'] == 'uint8' and (row.get('sizex') or '').strip() == '2'
+            and (row.get('sizey') or '').strip() == '1' and len((row.get('mask') or '').strip()) == 2
+            and (row.get('skipCells') or '').strip().isdigit())
 
 
 def _hex_or_int(s):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T12).
+"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T13).
 
 Usage (repo root):  python3 Findings/LF79103P/tools/test_s0_resolver.py
 Environment: ROM (default 2017_WRX_FA20DIT_6MTread_image.bin). Exits non-zero on any failure.
@@ -171,7 +171,8 @@ def main():
           'T7 EGR Enable 0x37C0A VERIFIED: byte bit ops, bit 5 at 0x109248 and bit 6 at 0x77A84 (%s)' % v.notes)
     for addr, width in ((0x1071E, 'ld1'), (0x107CC, 'ldu2')):
         v = verdict_at(res, addr)
-        check(v.verdict == 'VERIFIED' and ('ACCESS:' + width) in ';'.join(v.notes),
+        acc_note = next((n for n in v.notes if n.startswith('ACCESS:')), '')
+        check(v.verdict == 'VERIFIED' and width in acc_note.split(':', 1)[1].split(','),
               'T7 1D %#x VERIFIED by a %s read at the address (%s)' % (addr, width, v.notes))
     v = verdict_at(res, 0x35286)
     check(v.verdict == 'VERIFIED' and 0x10A310 in v.calls,
@@ -276,6 +277,22 @@ def main():
         ok = False
         print('     pipeline error: %s' % e)
     check(ok, 'T12 pipeline.run of the WS1 example edit with S0CsvResolver and policy require-verified')
+
+    # T13 - DTC switch pairs (plan item U-06): enable bit in the 0x4CA70 bitmap + fail-safe bit in the 0x632F0 bitmap
+    for addr, name in ((0x4CA82, 'P0400'), (0x4CAC8, 'P0403')):
+        v = next(x for x in vs if x.storageaddress == addr and '(%s)' % name in x.name)
+        check(v.verdict == 'VERIFIED' and v.descriptors == [0x4CA70, 0x632F0] and v.ghidra,
+              'T13 %s %#x VERIFIED: bitmaps 0x4CA70 / 0x632F0 (stride 0x16880), Ghidra cross-checked (%s)' % (
+                  name, addr, ';'.join(v.notes)))
+    dtc = [x for x in vs if any(n.startswith('DTC_PAIR:') for n in x.notes)]
+    check(len(dtc) == 228 and all(x.verdict == 'VERIFIED' for x in dtc), 'T13 all 228 DTC switch pairs VERIFIED')
+    base = next(r for r in res.defs if r['name'].startswith('(P0400)'))
+    bad_mask = dict(base, mask='03')
+    v = res.verdict(bad_mask)
+    check(v.verdict == 'MISMATCH' and 'MASK' in v.reasons, 'T13 negative: two-bit mask -> MISMATCH MASK (%s)' % v.reasons)
+    v = res.verdict(dict(base, skipCells='92279'))
+    check(v.verdict != 'VERIFIED', 'T13 negative: stride that matches no pair of bitmap bases -> not VERIFIED (%s %s)'
+          % (v.verdict, v.reasons))
 
     check(sha(ROM_PATH) == sha_before and os.stat(ROM_PATH).st_mtime_ns == mtime_before,
           'T0 image unchanged after the run (SHA-256 and mtime)')
