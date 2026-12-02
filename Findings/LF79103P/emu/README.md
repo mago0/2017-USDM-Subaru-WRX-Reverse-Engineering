@@ -71,6 +71,7 @@ Search tools (results are leads, read the store site before citing it):
 | `LF79LookupObserver.java` | `script` | Emulates every function (RAM 0 and 0xFF) and logs each call into a lookup routine: call site, r4 descriptor, routine, data pointers; output `data/harness_lookup_observations.csv`, feeding `data/indirect_descriptor_refs.csv` (S0 contract, `S0_DESCRIPTOR_RESOLVER.md` section 7) |
 | `LF79ReadHunt.java` | `script` | Emulates every function in three input variants and reports every load from target ROM ranges (pc, return address); answers "which code reads this data" |
 | `LF79SiteObserver.java` | `script` | Emulates every function (RAM 0 and 0xFF) and records, at listed sites, the next PC (call target) and r4-r7 after stepping the site; output `data/harness_site_observations.csv` (S0 TARGET_UNKNOWN / ARRAY_MEMBER sites) |
+| `LF79FalseEntries.java` | `script` | Lists `functions.csv` entries that a flow-decoded PC-relative load reads as a literal (pool words mistaken for function starts); used for the 2026-12-02 clean-up |
 | `LF79Decompile.java`, `LF79FuncBounds.java` | `script` | Decompiled C / Ghidra body bounds for given addresses |
 
 Emulation fidelity notes (Ghidra SuperH spec): branch-delay-slot PC-relative loads are gated (none exist in

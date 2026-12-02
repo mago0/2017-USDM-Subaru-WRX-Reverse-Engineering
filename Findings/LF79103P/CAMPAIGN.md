@@ -60,7 +60,7 @@
   (response `0x71` / `0x7F 0x31 0x22`); `0xC52D2` applies the same sum to a downloaded range. In emulation, stock and the
   WS1 pipeline's `no_edit` and `one_cell_test_edit` outputs pass all three; the edit without its correction word fails both
   sums (`emu/specs/checksum_proof.spec`, 38 assertions; images built in memory, no `.bin` written). The rule the pipeline
-  implements matches the firmware's own checks. Not covered: the CVN (`FUN_00078C04` looks like it, seed `0xE6F8456C`) and
+  implements matches the firmware's own checks. Not covered: the CVN (computed by `FUN_00078C0C`, see `CVN_NOTE.md`; `0x78C04` is a literal-pool word) and
   any check run only by the bootloader during reflash.
 - **Landed — WS3 dependencies (`2b502d9`):** the EGR-enable permit `FUN_0010A02C` is fully mapped (§4.1); the only
   reader of `FFF893A0` bit0 leads to the cam flags (`FFF8919E` bit0 forces `FFF8AE69` bit3 off). The "second fault-latched
@@ -107,6 +107,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | this commit | `functions.csv`: 2,427 literal-pool words removed (10,529 → 8,102; list `data/functions_removed_literal_pool.csv`), incl. WS2's `0xD828C`/`0xD8290`/`0xD8294`. Earlier harness citations of pool words corrected (`0x8FF5C`, `0x8A5A4`, `0x9D7D4`, `0x78C04`); two spec entries moved to real starts (`0xAFD74` → `0xAFB10`, `0xDDE18` → `0xDDE20`) |
 | 2026-12-02 | `5cd4be3` | Vector table `0x1F0000` parsed: 489 entries (indexes 0–488); from `0x1F07A4` the bytes are handler trampolines, not entries. 44 non-default vectors → 44 handlers, each run after boot: none writes `FFF99846` (earlier run had included 23 non-entries) |
 | 2026-12-02 | `eea4c01` | Self-check behind task `0x1E26E0`: `0xB8B94` is a periodic CPU self-test (register file + FPU), not a fault dump. The 'reset' was a Ghidra SuperH spec bug: `mov.l r15,@-r15` stores the decremented value in SLEIGH (hardware stores the original); `LF79Emu.java` now corrects `mov.x Rn,@-Rn`. Its FPU check (code `0x66`) needs round-to-zero / DN arithmetic that SLEIGH does not model, so it reports a fail only in emulation; the result feeds a debounced fault monitor (`FUN_00189D8C`), not a reset. Flash-safety: independent of calibration (`cpu_selftest.spec`, 3 `verify_findings.py` assertions) |
 | 2026-12-02 | (this commit) | WS2 S0 round 4: 52 of 57 emulator-only tables now static + Ghidra cross-checked (exact FPU/system-register effects in the decoder, per-function fixpoint dataflow, function regions over false `functions.csv` entries); `evidence` column (`static+ghidra` / `emulator-only`) in `data/s0_verdicts.csv`; 1,532 static+ghidra, 5 emulator-only (U-02 array members) |
@@ -191,7 +192,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 #### WS3 cut candidate — `FFF8ABFD` bit3 is an immobilizer-like authentication cut — 2026-12-02, commit `71b6285`
 - `FUN_0009D418` increments attempt counters `FFF80BEC`/`FFF80BED` while state `FFF80BEA` == 0 and `FFF8D42C` > 7; after 5
   failures the wait timer `FFF8A00C` goes from `0x6A4` to 5000. `FFF80BEA` is set to 1/2 by `FUN_0009F800`/`FUN_0009F9C6`
-  and zeroed by `FUN_0009D7D4`… The cut flag `FFF8ABFD` bit3 (`FUN_000E4EA8`) uses copies of these (`FFF806C2`-`C4`) and
+  and zeroed elsewhere (`0x9D7D4`, named in an earlier version of this entry, is a literal-pool word, not a function)… The cut flag `FFF8ABFD` bit3 (`FUN_000E4EA8`) uses copies of these (`FFF806C2`-`C4`) and
   CAN-alias bits. Read as an immobilizer / key-authentication cut, not a DTC fail-safe. It is security logic: documented
   only as protection-carrying, keep stock; no further analysis of it is planned. Whether the counters persist across key
   cycles is not established. Cross-decode of `9d418-9da88` and the cut functions: 0 mismatches.
@@ -221,8 +222,8 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
   ≤ `FFF818FC`. Source: Ghidra decompile (ROM bits folded to constants) and `emu/specs/egr_permit.spec` (24 cases,
   48 assertions; one knockout per gate except the `FFF889F6` window and the lookup gate). **Correction:** `0x37C0B` bit6 is not
   a second EGR enable; it only adds the `FFF8ABB6` gate.
-- `FFF893A0`: writers are the evaluator `FUN_0008E7EA` (bits 0, 1) and `FUN_0008FF5C` (bit1; decompiles poorly, likely a
-  mis-split part of the evaluator). Bit1 readers: `FUN_000D4510` (`D8B70`, `D9018`, `D94C0` and three more) and
+- `FFF893A0`: writers are the evaluator `FUN_0008E7EA` (bits 0, 1) only (the earlier 'second bit1 writer `FUN_0008FF5C`' was a literal-pool word decoded as code;
+  `0x8FF5C` was removed from `functions.csv` on 2026-12-02). Bit1 readers: `FUN_000D4510` (`D8B70`, `D9018`, `D94C0` and three more) and
   `FUN_000D49D0` (three calls). Bit0 has one reader: `FUN_00120E44` → `FUN_00128DE4` (arg 3), output to `FFF8919E` bit0
   (`bst.b` at `0x12133A`), which is 1 whenever bit0 is set and otherwise 0 only if `FFF88E0E` > `0x6666` and three other
   conditions hold. `FFF8919E` bit0 forces cam flag `FFF8AE69` bit3 to 0 (`FUN_00129AE0`), feeds `FFF8AE6C` bits 7/6
@@ -240,7 +241,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 - What is missing: input identities (logger definitions), and the link from bit5 to `FUN_00109ADC` / `FFF85212`.
 
 #### BASETIMING caveats 2 and 3 — gate writers FOUND; `FFF99846` bit1 setter NOT FOUND — 2026-12-02, commit `2d80d82`
-- Caveat 3 (task gates): `FFF8938A` bit7 is set by `bst.b #7,@(0,r14)` at `0x1E25A8` (`FUN_001E2564`, emulated); `FFF892DB` bit6 is set/cleared in `FUN_0008B9C4` (`bset.b #6` `0x8BA20`, `bclr.b #6` `0x8BA70`) and written by `FUN_0008A5A4` / `FUN_0008AEAC` (decompiled; these two jump through a RAM-held pointer and were not emulated). Conditions not yet analysed.
+- Caveat 3 (task gates): `FFF8938A` bit7 is set by `bst.b #7,@(0,r14)` at `0x1E25A8` (`FUN_001E2564`, emulated); `FFF892DB` bit6 is set/cleared in `FUN_0008B9C4` (`bset.b #6` `0x8BA20`, `bclr.b #6` `0x8BA70`) (`0x8A5A4`, also named here earlier, is a literal-pool word, removed from `functions.csv`; `FUN_0008AEAC` decompiled but not emulated). Conditions not yet analysed.
 - Caveat 2 (`FFF99846` bit1, the EGR-Enable bypass): no setter found. Ruled out: (a) every store the decompiler folds to that address in 10,845 functions, including 387 created from uncatalogued prologues: only clears (`FUN_000BE27C` whole byte, `FUN_000C0016` bit0, `FUN_001D0E32` bit1, `FUN_001D0E60` bit3, `FUN_001D1308` bit7); (b) the address, or a block base covering it, passed as a value: only the boot RAM test `FUN_000004C0` → `FUN_00000500(0xFFF99800, 0xFFF9DD70)`, which leaves it 0; (c) `LF79WriteHunt.java` over all 10,847 functions with RAM 0 and 0xFF: no store sets the bit (the CAM writer at `0x120C46` is found by the same run as a positive control); (d) reset → `main` + 5,000,000 instructions: never set. `FUN_001D0E32` consumes bit1 as a one-shot request (writes `FFF892E0` = `0x8106` or `0x10`, gated by `FFF88DBD` bit0 in the A-DMAC alias region), which suggests a request-driven writer (e.g. a diagnostic write by address or an interrupt path the harness does not run).
 - Confidence: High that no constant-address or catalogued-code setter exists; the bit may be set only by request data or never in stock.
 - What is missing: interrupt/dispatch emulation and the diagnostic write handlers; a live log of `FFF99846`.
