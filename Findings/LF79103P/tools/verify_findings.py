@@ -87,5 +87,23 @@ load = [u16(0x105BE + 2 * i) for i in range(16)]
 check([round(r * 0.1953125) for r in rpm] == list(range(400, 8801, 400)), "Base Timing RPM axis 0x10592 = 400..8800 step 400")
 check(all(x < y for x, y in zip(load, load[1:])), "Base Timing load axis 0x105BE strictly increasing")
 
+# 4. Validation assertions (CAMPAIGN.md section 4.1). Instruction bytes that the emulator evidence
+#    (emu/specs/*.spec) depends on; decodes agree in Ghidra SLEIGH and Capstone (tools/cross_decode.py).
+def words(a, hexstr):
+    return b[a:a + len(hexstr) // 2].hex() == hexstr
+
+# BASETIMING / D-60 (emu/specs/basetiming_d60.spec)
+check(words(0x10A33C, "ee01"), "BASETIMING: 0x10A33C mov #1,r14 (permitted = 1)")
+check(words(0x10A33E, "3cf140a7"), "BASETIMING: 0x10A33E mov.b @(167,r15),r12 (model arg n22 = FFF99846 bit1)")
+check(words(0x10A348, "a0a8") and 0x10A348 + 4 + 2 * 0xA8 == 0x10A49C, "BASETIMING: 0x10A348 bra 0x10A49C (bypass keeps r14 = 1)")
+check(words(0x10A3BE, "3cf1405b"), "BASETIMING: 0x10A3BE mov.b @(91,r15),r12 (model arg n3 = EGR Enable)")
+check(words(0x10A3C4, "8d69") and 0x10A3C4 + 4 + 2 * 0x69 == 0x10A49A, "BASETIMING: 0x10A3C4 bt/s 0x10A49A (n3 == 0 -> permitted = 0)")
+check(words(0x10A49A, "ee00"), "BASETIMING: 0x10A49A mov #0,r14 (permitted = 0)")
+check(words(0x108F10, "3b092000"), "BASETIMING: 0x108F10 bst.b #0,@(0,r11) (permit -> FFF8ADCF bit0)")
+check(words(0x109150, "3e792000"), "BASETIMING: 0x109150 bst.b #7,@(0,r14) (EGR active -> FFF8ADD1 bit7)")
+check(words(0xD2A36, "0680add1"), "BASETIMING: 0xD2A36 movi20 #0xFFF8ADD1,r6 (base-timing caller reads EGR active)")
+check(b[0x350C0] == 6 and b[0x350C1] == 38, "BASETIMING: EGR active hysteresis 0x350C0 = 6, threshold 0x350C1 = 38")
+check(b[0x34931] == 0x80, "BASETIMING: model gate constant 0x34931 = 0x80 (compared at 0x10A3A6)")
+
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)

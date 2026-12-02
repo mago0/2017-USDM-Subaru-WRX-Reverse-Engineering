@@ -15,6 +15,7 @@
 //   maxsteps <n>               instruction limit (default 200000)
 //   watch <lo> <hi>            only report writes in [lo, hi) (repeatable; default: every write)
 //   dump <addr> <size>         report bytes after the run
+//   trace <lo> <hi>            report every executed PC in [lo, hi), in order, with r0 and T after it
 //   expect <addr> <size> <v>   assert memory after the run (big-endian)
 //   expectreg <name> <v>       assert a register after the run
 //   expectend <REASON>         assert the end reason starts with REASON (e.g. RETURNED)
@@ -58,7 +59,8 @@ public class LF79Emu extends GhidraScript {
         List<String[]> regs = new ArrayList<>(), mems = new ArrayList<>(), stackArgs = new ArrayList<>();
         Map<Long, Long> stubs = new LinkedHashMap<>();   // value null = leave r0
         Set<Long> follow = new HashSet<>(), stopAt = new HashSet<>();
-        List<long[]> watch = new ArrayList<>(), dumps = new ArrayList<>(), expects = new ArrayList<>();
+        List<long[]> watch = new ArrayList<>(), dumps = new ArrayList<>(), expects = new ArrayList<>(),
+            trace = new ArrayList<>();
         List<String[]> expectRegs = new ArrayList<>();
         String expectEnd;
     }
@@ -86,6 +88,7 @@ public class LF79Emu extends GhidraScript {
                 case "maxsteps": c.maxSteps = (int) num(t[1]); break;
                 case "watch": c.watch.add(new long[] {num(t[1]), num(t[2])}); break;
                 case "dump": c.dumps.add(new long[] {num(t[1]), num(t[2])}); break;
+                case "trace": c.trace.add(new long[] {num(t[1]), num(t[2])}); break;
                 case "expect": c.expects.add(new long[] {num(t[1]), num(t[2]), num(t[3])}); break;
                 case "expectreg": c.expectRegs.add(new String[] {t[1], t[2]}); break;
                 case "expectend": c.expectEnd = t[1]; break;
@@ -174,7 +177,7 @@ public class LF79Emu extends GhidraScript {
         emu.writeRegister(emu.getPCRegister(), BigInteger.valueOf(c.pc));
         armed[0] = true;
 
-        List<String> stubbed = new ArrayList<>();
+        List<String> stubbed = new ArrayList<>(), traced = new ArrayList<>();
         String reason = "MAXSTEPS";
         int steps = 0;
         boolean lastWasCall = false;
@@ -207,6 +210,11 @@ public class LF79Emu extends GhidraScript {
                 break;
             }
             steps++;
+            for (long[] r : c.trace) if (pc >= r[0] && pc < r[1]) {
+                traced.add(String.format("0x%06X %-28s r0=0x%X T=%d", pc, ins != null ? ins.toString() : String.format(".word 0x%04X", x),
+                    emu.readRegister("r0"), emu.readRegister("sr").longValue() & 1));
+                break;
+            }
             // decode-level call detection works even where the listing has no instruction
             lastWasCall = ft != null ? ft.isCall()
                 : ((x >> 12) == 0xB || (x & 0xF0FF) == 0x400B || (x & 0xF0FF) == 0x0003 || (x & 0xF0FF) == 0x404B);
@@ -228,6 +236,10 @@ public class LF79Emu extends GhidraScript {
         for (Map.Entry<Long, Integer> e : ioReads.entrySet()) out.println(String.format("  0x%08X x%d", e.getKey(), e.getValue()));
         out.println("stubbed (" + stubbed.size() + "):");
         for (String s : stubbed) out.println("  " + s);
+        if (!c.trace.isEmpty()) {
+            out.println("trace (" + traced.size() + "):");
+            for (String s : traced) out.println("  " + s);
+        }
         for (long[] d : c.dumps) {
             byte[] b = emu.readMemory(toAddr(d[0]), (int) d[1]);
             StringBuilder sb = new StringBuilder(String.format("dump 0x%08X:", d[0]));

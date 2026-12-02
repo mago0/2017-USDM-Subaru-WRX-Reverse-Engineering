@@ -34,6 +34,23 @@ Self-tests (run both after any change to the harness; the wrapper exits non-zero
 | `specs/selftest_egr_active.spec` | `FUN_0010A4D4` against its static trace: on at rate >= 19, stays on down to 16, permit gates the output only (15 assertions) |
 | `specs/selftest_reset.spec` | Reset `0xE8` reaches `main` `0xCA0` with zeroed RAM/IO and no stubs (117,119 instructions) |
 
+Evidence specs (each case carries its own assertions):
+
+| Spec | Item | Result |
+|---|---|---|
+| `specs/basetiming_d60.spec` | BASETIMING / D-60 | 34 assertions pass: cal `0x37C0A` bit5 -> model arg n3 only; n3 = 0 forces permit 0 when every other gate passes; `FFF99846` bit1 bypass gives permit 1 with EGR Enable cleared (task and model level); permit -> detector enable r4; `FFF8ADD1` bit7 -> selector r6 and selected set `FFF8428A`/`FFF8428C` |
+
+Two-disassembler check: export Ghidra's SLEIGH decode of byte ranges and compare it with Capstone
+(boundaries, mnemonics, registers, PC-relative literal addresses):
+
+```sh
+devbox run -- Findings/LF79103P/emu/run_headless.sh script LF79Listing.java /tmp/ghidra.tsv 10a02c-10a52a
+devbox run -- python3 Findings/LF79103P/tools/cross_decode.py /tmp/ghidra.tsv 10a02c-10a52a
+```
+
+Ranges `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40` (EGR task, EGR model and detector, base-timing
+selector and caller): 4,363 instructions, 0 mismatches (Ghidra's `fmov.s` is treated as Capstone's `fmov`).
+
 `import` creates the project, adds blocks `RAM` (`0xFFF80000`-`0xFFF9FFFF`) and `IO`
 (`0xFFFE0000`-`0xFFFFFFFF`, volatile), and disassembles from every start in `data/functions.csv`
 (no auto-analysis). Result on the stock image: 10,460 of 10,528 functions created, 588,434 instructions.
