@@ -44,7 +44,7 @@ Already confirmed in `FINDINGS.md`:
 
 | Bit | Set/clear site | Condition | Confidence |
 |---|---|---|---|
-| bit 0 | `0x08F61C` (bclr) / `0x08F626` (bset) | A loop ANDs a **DTC current-status bitmap** (`@(99..102, r4)`) against a **fail-safe mask bitmap** (`@(99..102, r5)`); if any masked fault bit is set → bit0 = 1 | Confirmed |
+| bit 0 | `0x08F61C` (bclr) / `0x08F626` (bset) | An unrolled sequence (`0x8F0CA`–`0x8F618`) tests a **DTC current-status bitmap** against a **fail-safe mask bitmap** byte by byte, offsets 0–102 (103 bytes; base registers reloaded at `0x8F384`); if any masked fault bit is set → bit0 = 1 | Confirmed |
 | bit 1 | `0x08FA2E` (bclr) / `0x08FA38` (bset) | Same pattern on bitmap byte offset 97 (bits 0–2) | Confirmed |
 | (byte) | `0x08E832` (mov.b) and `0x08E7EA` fault-clear | Whole-byte init/clear of the flag (DTC clear path, gated on mode byte `0xA5`) | Confirmed |
 

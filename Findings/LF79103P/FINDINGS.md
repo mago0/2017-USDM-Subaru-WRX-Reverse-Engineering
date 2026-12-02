@@ -46,9 +46,9 @@ in code: **33** aligned big-endian pointer literals reference it. The matching *
 | Item | Address / bit | Stock value | Meaning | Confidence |
 |---|---|---|---|---|
 | P0400 EGR Flow, Enabled | `0x4CA82` mask `0x10` (block `+0x12`) | byte `0xD9`, **bit set** | P0400 monitor armed | Confirmed |
-| P0400 EGR Flow, Fail-Safe | `0x632F2` mask `0x10` | byte `0xD0`, **bit set** | — | Confirmed |
+| P0400 EGR Flow, Fail-Safe | `0x63302` mask `0x10` | byte `0xD0`, **bit set** | — | Confirmed |
 | P0403 EGR Control Circuit, Enabled | `0x4CAC8` mask `0x04` (block `+0x58`) | byte `0xF8`, **bit clear** | P0403 already disabled in stock | Confirmed |
-| P0403 EGR Control Circuit, Fail-Safe | `0x63338` mask `0x04` | byte `0x84`, **bit set** | — | Confirmed |
+| P0403 EGR Control Circuit, Fail-Safe | `0x63348` mask `0x04` | byte `0x84`, **bit set** | — | Confirmed |
 | EGR Enable (calibration switch) | `0x037C0A` bit 5 | byte `0x20`, **set** | see section 5 | Confirmed (value); meaning section 5 |
 
 The DTC names come from the RomRaider defs. The byte positions, masks and the 0x16880 stride were checked directly.
