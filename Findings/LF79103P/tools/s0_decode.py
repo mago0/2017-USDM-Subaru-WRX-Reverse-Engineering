@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Minimal SH-2A decoder for the S0 descriptor resolver (see S0_DESCRIPTOR_RESOLVER.md section 5.2).
+
+Knows only the encodings S0 needs: instruction length, constant loads (MOVI20, MOVI20S, MOV #imm,
+MOV.L/MOV.W @(disp,PC)), ADD #imm, MOV Rm,Rn, calls (JSR, JSR/N, BSR, BSRF) and control transfers
+(branches, RTS, RTS/N, RTV/N, JMP, BRAF, RTE). Every other instruction is "opaque": it is assumed to
+clobber the registers named in its Rn and Rm fields and R0 (conservative). No Capstone here: the
+devbox Capstone 5.0.6 segfaults on some undefined SH-2A encodings, so a full-ROM Capstone sweep is
+unsafe. Read-only against the ROM.
+"""
+import struct
+
+U16 = struct.Struct('>H')
+U32 = struct.Struct('>I')
+
+def s8(v):
+    return v - 0x100 if v & 0x80 else v
+
+def s12(v):
+    return v - 0x1000 if v & 0x800 else v
+
+def s16(v):
+    return v - 0x10000 if v & 0x8000 else v
+
+def s20(v):
+    return v - 0x100000 if v & 0x80000 else v
+
+
+class Insn:
+    """One decoded instruction. kind is one of:
+    'const'  (dst=Rn, value)              MOVI20, MOVI20S, MOV #imm, MOV.L/W @(disp,PC)
+    'add'    (dst=Rn, imm)                ADD #imm,Rn
+    'mov'    (dst=Rn, src=Rm)             MOV Rm,Rn
+    'call'   (reg=Rn or target, slot)     JSR @Rn, JSR/N @Rn (no slot), BSR disp, BSRF Rn
+    'xfer'   (target or None, slot)       BRA/BT/BF/BT.S/BF.S/RTS/RTS/N/RTV/N/JMP/BRAF/RTE
+    'clobber_all'                         MOVML.L/MOVMU.L @R15+, RESBANK
+    'opaque' (clob=set of regs)
+    """
+    __slots__ = ('addr', 'size', 'kind', 'dst', 'src', 'value', 'imm', 'reg', 'target', 'slot',
+                 'clob', 'lit', 'text')
+
+    def __init__(self, addr, size, kind, **kw):
+        self.addr, self.size, self.kind = addr, size, kind
+        for k in self.__slots__[3:]:
+            setattr(self, k, kw.get(k))
+
+    def __repr__(self):
+        return '<%06x %s %s>' % (self.addr, self.kind, self.text or '')
+
+
+def length(b, a):
+    """Instruction length at a (2 or 4) by the SH-2A 32-bit first-word patterns."""
+    w = U16.unpack_from(b, a)[0]
+    if (w & 0xF00E) == 0x0000:            # MOVI20 / MOVI20S
+        return 4
+    if (w & 0xF00F) in (0x3001, 0x3009):  # MOV/MOVU/FMOV @(disp12) ; bit ops @(disp12)
+        return 4
+    return 2
+
+
+def decode(b, a):
+    w = U16.unpack_from(b, a)[0]
+    n, m = (w >> 8) & 0xF, (w >> 4) & 0xF
+    hi = w >> 12
+    if (w & 0xF00E) == 0x0000:
+        imm = s20((((w >> 4) & 0xF) << 16) | U16.unpack_from(b, a + 2)[0])
+        if w & 1:
+            v, t = (imm << 8) & 0xFFFFFFFF, 'movi20s'
+        else:
+            v, t = imm & 0xFFFFFFFF, 'movi20'
+        return Insn(a, 4, 'const', dst=n, value=v, text='%s #%#x,r%d' % (t, v, n))
+    if (w & 0xF00F) in (0x3001, 0x3009):
+        # 32-bit disp12 forms: MOV.x @(disp12,Rm),Rn writes Rn; stores and bit ops write no GPR.
+        # Rn is clobbered for every sub-op (stores over-invalidate; that is only conservative).
+        return Insn(a, 4, 'opaque', clob={n} if (w & 0xF) == 0x1 else set(), text='disp12')
+    if hi == 0xE:
+        return Insn(a, 2, 'const', dst=n, value=s8(w & 0xFF) & 0xFFFFFFFF, text='mov #%d,r%d' % (s8(w & 0xFF), n))
+    if hi == 0xD:
+        la = ((a + 4) & ~3) + (w & 0xFF) * 4
+        return Insn(a, 2, 'const', dst=n, value=U32.unpack_from(b, la)[0], lit=la,
+                    text='mov.l @(%#x),r%d' % (la, n))
+    if hi == 0x9:
+        la = a + 4 + (w & 0xFF) * 2
+        return Insn(a, 2, 'const', dst=n, value=s16(U16.unpack_from(b, la)[0]) & 0xFFFFFFFF, lit=la,
+                    text='mov.w @(%#x),r%d' % (la, n))
+    if hi == 0x7:
+        return Insn(a, 2, 'add', dst=n, imm=s8(w & 0xFF), text='add #%d,r%d' % (s8(w & 0xFF), n))
+    if (w & 0xF00F) == 0x6003:
+        return Insn(a, 2, 'mov', dst=n, src=m, text='mov r%d,r%d' % (m, n))
+    if (w & 0xF0FF) == 0x400B:
+        return Insn(a, 2, 'call', reg=n, slot=True, text='jsr @r%d' % n)
+    if (w & 0xF0FF) == 0x404B:
+        return Insn(a, 2, 'call', reg=n, slot=False, text='jsr/n @r%d' % n)
+    if hi == 0xB:
+        t = a + 4 + 2 * s12(w & 0xFFF)
+        return Insn(a, 2, 'call', target=t, slot=True, text='bsr %#x' % t)
+    if (w & 0xF0FF) == 0x0003:
+        return Insn(a, 2, 'call', reg=None, slot=True, text='bsrf r%d' % n)
+    if hi == 0xA:
+        t = a + 4 + 2 * s12(w & 0xFFF)
+        return Insn(a, 2, 'xfer', target=t, slot=True, text='bra %#x' % t)
+    if (w & 0xFF00) in (0x8900, 0x8B00, 0x8D00, 0x8F00):  # BT, BF, BT/S, BF/S
+        t = a + 4 + 2 * s8(w & 0xFF)
+        return Insn(a, 2, 'xfer', target=t, slot=(w & 0x0400) != 0, text='bcc %#x' % t)
+    if w in (0x000B, 0x002B):                            # RTS, RTE
+        return Insn(a, 2, 'xfer', slot=True, text='rts')
+    if w == 0x006B or (w & 0xF0FF) == 0x007B:            # RTS/N, RTV/N
+        return Insn(a, 2, 'xfer', slot=False, text='rts/n')
+    if (w & 0xF0FF) in (0x402B, 0x0023):                 # JMP @Rn, BRAF Rn
+        return Insn(a, 2, 'xfer', slot=True, text='jmp')
+    if (w & 0xF0FF) in (0x40E4, 0x40F4) or w == 0x005B:  # MOVMU.L/MOVML.L @R15+,Rn ; RESBANK
+        return Insn(a, 2, 'clobber_all', text='movm/resbank')
+    return Insn(a, 2, 'opaque', clob=_clobbers(w, n, m), text='%04x' % w)
+
+
+def _clobbers(w, n, m):
+    """GPRs an opaque 16-bit instruction may write. Exact where the format is simple, else
+    over-approximated (Rn, Rm and R0)."""
+    hi, lo = w >> 12, w & 0xF
+    if hi == 0x1:                     # MOV.L Rm,@(disp,Rn)
+        return set()
+    if hi in (0x2, 0x3, 0x5):         # stores/logic on Rn ; arith Rm,Rn ; MOV.L @(disp,Rm),Rn
+        return {n}
+    if hi == 0x6:                     # MOV.x @Rm+,Rn also writes Rm
+        return {n, m} if lo in (0x4, 0x5, 0x6) else {n}
+    if hi == 0xC:                     # GBR / R0-implicit forms (loads, MOVA, logic #imm)
+        return {0}
+    return {n, m, 0}
+
+
+def sweep(b, lo, hi, entries=()):
+    """Linear sweep of [lo, hi) with forced instruction boundaries at the given entry points.
+    Returns a dict addr -> Insn. An instruction that would straddle an entry point is cut to a
+    2-byte opaque word (the entry wins)."""
+    ent = sorted(e for e in set(entries) if lo <= e < hi)
+    out = {}
+    a, k = lo, 0
+    while a < hi:
+        while k < len(ent) and ent[k] <= a:
+            k += 1
+        nxt = ent[k] if k < len(ent) else hi
+        size = length(b, a)
+        if a + size > nxt:
+            out[a] = Insn(a, 2, 'opaque', clob=set(range(16)), text='cut')
+            a += 2
+            continue
+        ins = decode(b, a)
+        out[a] = ins
+        a += ins.size
+    return out
