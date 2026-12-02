@@ -70,3 +70,36 @@ expectend RETURNED
 expect 0xFFF8B3E6 2 0xFFFF
 expect 0xFFF8ABB6 1 0xFF
 end
+
+# Unit of FFF8C910 (closes the load question): speed-density air mass FUN_0012C10C (in FUN_0012B96C)
+#   C914 = VE (C91C) * [rpm_raw * cal 0x22BE2 (16000) * 2.4414062e-8 / 2] * P (C8F8, Pa) / ((0x333CC + 50) * (IAT byte + 223)) * 1000
+# rpm_raw * 16000 * 2.4414062e-8 = rpm * 0.002 m3 (2.0 L); / 2 per four-stroke cycle; R = 237 + 50 = 287 J/(kg K);
+# T in K; so C914 is air in g/min, and C910 = C914 * 1280 (FUN_0012C0B0). The same 0x22BE2 word normalises the load, so the
+# displacement cancels: load % = 100 * (g/min / rpm) / 1.293 g/rev.
+case sd_air_standard    # 101325 Pa, 25 C (byte 75 -> 298 K), VE 1.0, 2000 rpm -> 2369.45 g/min (1.1847 g/rev)
+pc 0x12C10C
+reg fr4 0x47C5E680
+reg fr5 0x3F800000
+reg r4 10240
+reg r5 75
+reg r6 1
+reg r7 0xFFF8C914
+watch 0xFFF8C914 0xFFF8C918
+expectend RETURNED
+expect 0xFFF8C914 4 0x45141746
+end
+
+case sd_chain_to_load    # 2369.45 g/min -> C910 = x 1280 -> load 91.625 % (B3E6 0x5BA0) -> warm-up Y byte 91
+pc 0x12C0B0
+reg fr4 0x45141746
+reg r4 0xFFF8C910
+call 0xC76B8
+mem 0xFFF8D424 2 10240
+watch 0xFFF8C910 0xFFF8C914
+watch 0xFFF8B3E6 0xFFF8B3E8
+watch 0xFFF8ABB6 0xFFF8ABB7
+expectend RETURNED
+expect 0xFFF8C910 4 0x002E4746
+expect 0xFFF8B3E6 2 0x5BA0
+expect 0xFFF8ABB6 1 0x5B
+end

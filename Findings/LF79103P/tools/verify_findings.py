@@ -216,6 +216,11 @@ check(words(0xC7776, "02202be2") and u16(0x22BE2) == 16000 and u32(0xC77E4) == 0
       and u32(0xC77EC) == 0x48435000 and u32(0xC77F0) == 0x3E480000 and u32(0xC77F8) == 0x43800000,
       "D-34: load = C910 / 1280 / (0x22BE2 = 16000 * 0.161625) * 200000 / (rpm * 0.1953125), x 256 (100 % = 1.293 g/rev)")
 check(u32(0x12C104) == 0x44A00000 and words(0x12C0F2, "000b2422"), "D-34: FUN_0012C0B0 stores FFF8C910 = float x 1280")
+check(words(0x12C11E, "023033cc32218000") and b[0x333CC] == 237 and u32(0x12C180) == 0x42480000 and u32(0x12C17C) == 0x435F0000,
+      "D-34: FUN_0012C10C R = byte 0x333CC (237) + 50 = 287 J/(kg K); T = IAT byte + 223 K")
+check(words(0x12C13E, "02202be232219000") and u32(0x12C184) == 0x32D1B717 and u32(0x12C188) == 0x447A0000
+      and words(0x12BB1A, "b2c9") and 0x12BB1A + 4 + 2 * 0x2C9 == 0x12C0B0,
+      "D-34: FUN_0012C10C air = VE * rpm * 0x22BE2 * 2.4414062e-8 / 2 * P / (R T) * 1000 (g/min); 0x12BB1A bsr FUN_0012C0B0 -> FFF8C910")
 
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
