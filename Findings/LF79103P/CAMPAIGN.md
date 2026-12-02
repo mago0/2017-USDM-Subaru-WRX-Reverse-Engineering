@@ -107,6 +107,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | `75a243e`, `32231fa`, `14c0da8` | Doc fixes (P0400/P0403 Fail-Safe addresses `0x63302`/`0x63348`; can_diag fail-safe compare is offsets 0–102). S0 harness requests round 2: 38 of 40 answered (`data/harness_request_verdicts.csv`, `s0_requests_round2.spec` 47 assertions), 35 rows in `indirect_descriptor_refs.csv`; P0088 limit and rail-pressure sensor max are read in delay slots; RAM `0xFFF84000`–`0xFFF88982` is initialised from ROM `0x1F09F8` by `FUN_0008A4BC`; `0x45E6A` still unreferenced |
 | 2026-12-02 | `71b6285` | FUEL_ROLE warm-up axes (`warmup_axes.spec`, 5); `BA58` = ×1.0 in stock; `C71C` writer; `FFF8ABFD` bit3 cut = key-authentication (immobilizer-like) state machine `FUN_0009D418`, recorded as keep-stock |
 | 2026-12-02 | (this commit) | WS2 S0 post-M5: 50 harness rows ingested (0 disagreements); DTC enable/fail-safe pairs verified against the code (all 228; plan item U-06); path-sensitive 1D reads, exact clobbers, stack fallback for spilled call targets; 1,500 tables VERIFIED, 0 MISMATCH; `tools/s0_ci.sh` regression runner |
 | 2026-12-02 | `5014121`, `aa3de38` + this commit | FUEL_ROLE aggregator → pulse link found (`fuel_role_link.spec`, 20); fuel-cut sources in `FUN_000E3B48` and the engine-state machine `FFF893FB` (`fuel_cut_sources.spec`, 10); §4 FUEL_ROLE row; also fills the WS2 placeholder with `5a3508c` |
