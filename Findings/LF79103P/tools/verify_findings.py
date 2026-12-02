@@ -161,6 +161,27 @@ check(words(0x31D0, "0501200004006000b1d30009660d05005aa536508b0d"),
 check(u16(0x1FFFE0) == 0x5AA5 and u16(0x1FFFE2) == 0x5AA5 and u32(0xA4DB4) == 0x1FFFE0 and u32(0xA4DB8) == 0x1FFFE2,
       "CHECKSUM: background check FUN_000A4C0C loads expected-sum words 0x1FFFE0/0x1FFFE2 (both 0x5AA5)")
 
+# EGR-enable permit and FFF893A0 bit0 path (emu/specs/egr_permit.spec, emu/specs/failsafe_bit0_path.spec)
+check(b[0x37C0B] & 0x40 != 0, "EGR permit: 0x37C0B bit6 set in stock (permit p3: adds FFF8ABB6 <= 0xFA; not a second enable)")
+check(words(0x12133A, "38092002"), "FAILSAFE bit0: 0x12133A bst.b #0,@(2,r8) stores FUN_00128DE4 output to FFF8919E bit0")
+
+# CVN / CRC-16 computed at start-up (CVN_NOTE.md, tools/write_pipeline/cvn.py); not stored in the image
+check(u32(0x1E0920) == 0x78C0C and words(0x1E072C, "d27c424b"),
+      "CVN: 0x1E072C mov.l ->0x1E0920 (=0x78C0C); jsr/n @r2 calls the CVN/CRC routine")
+check(words(0x78C0C, "4ef0") and words(0x78C16, "b026") and words(0x78C20, "b055") and words(0x78C2C, "b089") and words(0x78C3C, "b081"),
+      "CVN: FUN_00078C0C movmu.l; bsr 0x78C66 (CRC), bsr 0x78CCE (derived), 2x bsr 0x78D42 (CVN halves)")
+check(u32(0x78E4C) == 0x64F30 and u32(0x78E50) == 0x10000 and u32(0x78E58) == 0x1FFFE0 and u32(0x78E54) == 0xFFF806D0
+      and u32(0x78E5C) == 0xFFF806D2 and u32(0x78E64) == 0xFFF892E4,
+      "CVN: halves 0x10000-0x64F30 -> FFF806D0 and 0x64F30-0x1FFFE0 -> FFF806D2; combined -> FFF892E4")
+check(words(0x78D42, "61536245662d6263e5f1425c4620226b6623a00965436255326c662d6263e4f1424c4620226b662335128bf4067b"),
+      "CVN: 0x78D42 acc = rotl1(w0); acc = rotl1(w + acc) per word while r5 < end; rtv/n")
+check(u32(0x78E68) == 0x6014 and u32(0x78E6C) == 0x1FFFF2 and u32(0x78E70) == 0x6080 and u32(0x78E74) == 0xFFF8065A
+      and words(0x78C7A, "0b001021") and words(0x78C82, "d27b32e68902722232e6"),
+      "CRC: 0x78C66 CRC-16 poly 0x1021 over 0x6014-0x1FFFF1 skipping 0x6080-0x60A1 -> FFF8065A")
+check(words(0xBDB1C, "60238806") and words(0xBDB28, "d18931093000") and u32(0xBDD50) == 0xFFF8065E
+      and u32(0xBDD58) == 0xFFF806D0 and u32(0xBDD5C) == 0xFFF806D2,
+      "CVN: mode 09 InfoType 06 (0xBDB1E cmp/eq #6) serves FFF806D0/FFF806D2 when FFF8065E bit0")
+
 # FPSCR mode set by main (tools/cross_decode.py KNOWN-SZ class)
 check(u32(0xCFC) == 0xFFE7FFFF, "FPSCR: main masks FPSCR with 0xFFE7FFFF (clears SZ and PR) at 0xCA8-0xCB0")
 

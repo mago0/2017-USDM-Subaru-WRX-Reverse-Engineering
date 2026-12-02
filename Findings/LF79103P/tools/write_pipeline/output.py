@@ -11,6 +11,7 @@ LABEL_TOKEN = "NOT_VALIDATED_FOR_FLASHING"
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_STOCK = REPO_ROOT / im.STOCK_FILENAME
 DEFAULT_TABLE_MAP = REPO_ROOT / "Findings" / "LF79103P" / "LF79103P_table_map.csv"
+DEFAULT_S0_VERDICTS = REPO_ROOT / "Findings" / "LF79103P" / "data" / "s0_verdicts.csv"
 BUILD_DIR = REPO_ROOT / "build"
 
 
@@ -66,6 +67,9 @@ def render_markdown(rep: dict) -> str:
         "- Markers (output): " + ", ".join(f"{k}={'ok' if v['ok'] else 'FAIL'}"
                                            for k, v in rep["markers"]["output"].items()),
         f"- Resolver: {rep['resolver']['name']} (policy {rep['resolver']['policy']})",
+        (f"- CVN (mode 09, ECU-computed, not stored): {rep['cvn']['stock']['cvn']} -> {rep['cvn']['output']['cvn']}; "
+         f"CRC-16 {rep['cvn']['stock']['crc16']} -> {rep['cvn']['output']['crc16']}" if "cvn" in rep else
+         "- CVN: not computed"),
         "- Validation: " + "; ".join(f"{k}: {v}" for k, v in rep["validation"].items()),
         "", "## Changed ranges", "",
         "| start | end | old | new | owners |", "|---|---|---|---|---|",

@@ -21,3 +21,31 @@ site,descriptor,routine,index,data,method,evidence,commit
 0x1687e2,0x6ae70,0x1b4460,,0x46416,emulator,data/harness_lookup_observations.csv,f6359b2
 0x168816,0x6ae84,0x1b4460,,0x46496,emulator,data/harness_lookup_observations.csv,f6359b2
 0x170a32,0x6b3cc,0x1af89c,,0x4bc5c,emulator,data/harness_lookup_observations.csv,f6359b2
+0xde54c,0x669d4,0x1af974,"r14 != 0 (selector at 0xDE542)",0x16182,emulator,emu/specs/s0_requests_plan_items.spec,360a99f
+0xde55c,0x669e0,0x1af974,"r14 == 0 and r13 != 0",0x161a2,emulator,emu/specs/s0_requests_plan_items.spec,360a99f
+0xde56c,0x669ec,0x1af974,"r14 == 0 and r13 == 0 and r12 != 0",0x161c2,emulator,emu/specs/s0_requests_plan_items.spec,360a99f
+0xaff64,0x72f10,0x7408,"FFF8AE6B bit7 = 1 and FFF8AE8B != 3",0x62b42,emulator,emu/specs/s0_requests_plan_items.spec,360a99f
+0xfcc54,0x3ddee,0x75cc,"r12 == 0 (branch at 0xFCC40); r4 is the data address (implicit-axis call)",0x3ddee,emulator,data/harness_site_observations.csv,360a99f
+0xde578,0x669f8,0x1af974,,0x16788,emulator,data/harness_site_observations.csv,360a99f
+0xde534,0x66a28,0x1af974,,0x167a8,emulator,data/harness_site_observations.csv,360a99f
+0xde02a,0x66930,0x1b0be4,,0x1f00a,emulator,data/harness_site_observations.csv,360a99f
+0xde0a2,0x66958,0x1b0be4,,0x1f04a,emulator,data/harness_site_observations.csv,360a99f
+0x117280,0x69408,0x1b3f40,,0x3204a,emulator,data/harness_site_observations.csv,360a99f
+0x1172a0,0x694f4,0x1b2188,,0x3234a,emulator,data/harness_site_observations.csv,360a99f
+0x117164,0x6951c,0x1b2188,,0x327a8,emulator,data/harness_site_observations.csv,360a99f
+0x1172b0,0x69544,0x1b2188,,0x328c8,emulator,data/harness_site_observations.csv,360a99f
+0x117236,0x6941c,0x1b3f40,,0x32bf4,emulator,data/harness_site_observations.csv,360a99f
+0x117266,0x69558,0x1b2188,,0x32f34,emulator,data/harness_site_observations.csv,360a99f
+0x117256,0x69508,0x1b2188,,0x33134,emulator,data/harness_site_observations.csv,360a99f
+0xeb678,0x67774,0x1b3238,,0x385d6,emulator,data/harness_site_observations.csv,360a99f
+0xeb644,0x67788,0x1b3238,,0x38736,emulator,data/harness_site_observations.csv,360a99f
+0xeb6fa,0x6779c,0x1b3238,,0x38896,emulator,data/harness_site_observations.csv,360a99f
+0x167026,0x6ac6c,0x1af974,,0x45110,emulator,data/harness_site_observations.csv,360a99f
+0x1673dc,0x6acb4,0x1af974,,0x45110,emulator,data/harness_site_observations.csv,360a99f
+0x16701c,0x6ac78,0x1af974,,0x45118,emulator,data/harness_site_observations.csv,360a99f
+0x1673d2,0x6acc0,0x1af974,,0x45118,emulator,data/harness_site_observations.csv,360a99f
+0x16b2f0,0x6afcc,0x1af974,,0x45ffc,emulator,data/harness_site_observations.csv,360a99f
+0x16b6a2,0x6b014,0x1af974,,0x45ffc,emulator,data/harness_site_observations.csv,360a99f
+0x16b2e6,0x6afd8,0x1af974,,0x46004,emulator,data/harness_site_observations.csv,360a99f
+0x16b698,0x6b020,0x1af974,,0x46004,emulator,data/harness_site_observations.csv,360a99f
+0x10e638,0x69110,0x1b3340,,0x56a14,emulator,data/harness_site_observations.csv,360a99f

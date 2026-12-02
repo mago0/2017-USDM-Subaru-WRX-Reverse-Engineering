@@ -15,13 +15,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # .../tools
 
+from write_pipeline import cvn as cvnmod  # noqa: E402
 from write_pipeline import image as im  # noqa: E402
 from write_pipeline.cli import main as cli_main  # noqa: E402
-from write_pipeline.output import (BUILD_DIR, DEFAULT_STOCK, DEFAULT_TABLE_MAP, LABEL_TOKEN,  # noqa: E402
-                                   check_output_path)
+from write_pipeline.output import (BUILD_DIR, DEFAULT_S0_VERDICTS, DEFAULT_STOCK,  # noqa: E402
+                                   DEFAULT_TABLE_MAP, LABEL_TOKEN, check_output_path)
 from write_pipeline.pipeline import EDIT_SCHEMA, LABEL, run, static_guard  # noqa: E402
 from write_pipeline.resolver import (MISMATCH, POLICY_REQUIRE_VERIFIED, UNRESOLVED,  # noqa: E402
-                                     VERIFIED, Verdict)
+                                     VERIFIED, S0CsvResolver, Verdict)
 from write_pipeline.tablemap import TableEntry, TableMap  # noqa: E402
 
 # Harmless test edit: a 1-cell catalyst-heating time limit, 10.00 s -> 10.01 s (raw 1000 -> 1001).
@@ -237,6 +238,32 @@ def test_dtc_pair_edit_touches_one_bit_per_cell():
     assert im.fa20sum16(r.output) == 0x5AA5
 
 
+# --- CVN / CRC model (static reading of 0x78C0C; reported, never edited) ----------------
+
+def test_cvn_model_stock_values():
+    s = stock()
+    assert cvnmod.crc16(s) == cvnmod.crc16_bitwise(s) == 0x978E
+    assert cvnmod.cvn(s) == 0xAD4918CF  # pin; to be compared with a live mode 09 read of stock (L0)
+
+
+def test_cvn_half_small_vector():
+    # rotl1(0x8001) = 0x0003; rotl1(0x0002 + 0x0003) = 0x000A; rotl1((0xFFFF + 0x000A) & 0xFFFF) = 0x0012
+    assert cvnmod.cvn_half(bytes.fromhex("8001 0002 ffff"), 0, 6) == 0x0012
+
+
+def test_cvn_reported_and_changes_with_edit():
+    r0 = run(stock(), edits(), tmap(), cvn_report=True)
+    assert not r0.report["cvn"]["cvn_changed"]
+    r1 = run(stock(), edits({"table": TEST_TABLE, "value": 10.01}), tmap(), cvn_report=True)
+    c = r1.report["cvn"]
+    assert c["cvn_changed"]
+    # 0x31DD4 is in the first CVN half (0x10000-0x64F2F) and in the CRC range; the correction word
+    # 0x1FFFFE is outside both CVN halves and the CRC range, so only the high half and the CRC move.
+    assert c["output"]["cvn_hi_0x10000_0x64F30"] != c["stock"]["cvn_hi_0x10000_0x64F30"]
+    assert c["output"]["cvn_lo_0x64F30_0x1FFFE0"] == c["stock"]["cvn_lo_0x64F30_0x1FFFE0"]
+    assert c["output"]["crc16"] != c["stock"]["crc16"]
+
+
 # --- aborts --------------------------------------------------------------------------
 
 def test_out_of_whitelist_change_aborts():
@@ -326,6 +353,108 @@ def test_resolver_hook():
     run(stock(), ed, tmap(), resolver=_Fixed(VERIFIED), policy=POLICY_REQUIRE_VERIFIED)
 
 
+def _s0():
+    return S0CsvResolver(DEFAULT_S0_VERDICTS, im.STOCK_SHA256)
+
+
+def _first_plain(res, status):
+    """First plain, protected-range-clean table with this S0 verdict (robust to WS2 progress)."""
+    for e in tmap().entries:
+        if e.editable_reason() is None and e.layout == "plain" and res.verdict(e).status == status:
+            try:
+                static_guard(e)
+            except im.PipelineAbort:
+                continue
+            return e
+    raise AssertionError(f"no plain table with verdict {status}")
+
+
+def test_s0_resolver_plugin():
+    res = _s0()
+    assert sum(res.counts.values()) == len(tmap().entries)
+    assert set(res.counts) <= {VERIFIED, MISMATCH, UNRESOLVED}
+    ver, unr = _first_plain(res, VERIFIED), _first_plain(res, UNRESOLVED)
+    raw_v, raw_u = ver.read_raw(stock())[0], unr.read_raw(stock())[0]
+    ed_v = edits({"table": ver.name, "units": "raw", "cells": {"0": raw_v}})
+    ed_u = edits({"table": unr.name, "units": "raw", "cells": {"0": raw_u}})
+    # warn: both proceed, verdicts recorded
+    r = run(stock(), ed_u, tmap(), resolver=res)
+    assert r.report["edits"][0]["resolver"]["status"] == UNRESOLVED
+    assert r.report["resolver"]["verdicts"] == {unr.name: UNRESOLVED}
+    # require-verified: UNRESOLVED aborts, VERIFIED proceeds
+    expect_abort(lambda: run(stock(), ed_u, tmap(), resolver=res, policy=POLICY_REQUIRE_VERIFIED),
+                 "needs VERIFIED")
+    r = run(stock(), ed_v, tmap(), resolver=res, policy=POLICY_REQUIRE_VERIFIED)
+    assert r.report["edits"][0]["resolver"]["status"] == VERIFIED and r.output == stock()
+
+
+def test_s0_resolver_guards():
+    d = BUILD_DIR / "wp-test"
+    d.mkdir(parents=True, exist_ok=True)
+    rows = DEFAULT_S0_VERDICTS.read_text().splitlines()
+    bad = d / "s0_wrong_sha.csv"
+    bad.write_text("\n".join([rows[0]] + [r.replace(im.STOCK_SHA256, "0" * 64) for r in rows[1:3]]) + "\n")
+    expect_abort(lambda: S0CsvResolver(bad, im.STOCK_SHA256), "not produced against the stock image")
+    expect_abort(lambda: S0CsvResolver(d / "missing.csv", im.STOCK_SHA256), "not found")
+    few = d / "s0_two_rows.csv"
+    few.write_text("\n".join(rows[:3]) + "\n")
+    r = S0CsvResolver(few, im.STOCK_SHA256)
+    assert r.verdict(tmap().by_name[TEST_TABLE]).detail == "no row in the S0 verdict file"
+
+
+# --- axis edits (guarded: raw only, S0 VERIFIED parent, S0-typed axis, monotonic) ------------
+
+def _axis_case():
+    """First S0-VERIFIED plain 3D table whose x axis S0 types and that has a gap > 1 between points."""
+    from write_pipeline.pipeline import _axis_entry
+    res = _s0()
+    for e in tmap().entries:
+        if e.type != "3D" or e.editable_reason() or e.layout != "plain":
+            continue
+        if res.verdict(e).status != VERIFIED or not e.row.get("axis_x_address"):
+            continue
+        spec = {"units": "raw"}
+        try:
+            ax = _axis_entry(e, "x", spec, tmap(), res)
+        except im.PipelineAbort:
+            continue
+        vals = ax.read_raw(stock())
+        if all(b > a for a, b in zip(vals, vals[1:])):
+            for i in range(1, len(vals)):
+                if vals[i] - vals[i - 1] > 1:
+                    return e, ax, vals, i
+    raise AssertionError("no axis test case")
+
+
+def test_axis_edit_guarded():
+    res = _s0()
+    e, ax, vals, i = _axis_case()
+    same = run(stock(), edits({"table": e.name, "axis": "x", "units": "raw", "values": vals}), tmap(),
+               resolver=res, policy=POLICY_REQUIRE_VERIFIED)
+    assert same.output == stock()
+    new = list(vals)
+    new[i] -= 1  # still strictly increasing (gap > 1)
+    r = run(stock(), edits({"table": e.name, "axis": "x", "units": "raw", "cells": {str(i): new[i]}}),
+            tmap(), resolver=res, policy=POLICY_REQUIRE_VERIFIED)
+    assert ax.read_raw(r.output) == new and im.fa20sum16(r.output) == 0x5AA5
+    rng = (ax.cell_addr(i), ax.cell_addr(i) + ax.width)
+    diff = {a for a in range(im.IMAGE_SIZE) if r.output[a] != stock()[a]}
+    assert diff <= set(range(*rng)) | {im.CORRECTION_ADDR, im.CORRECTION_ADDR + 1}
+    owners = r.report["changed_ranges"][0]["owners"]
+    assert f"{e.name} [axis x]" in owners  # shared-axis users are all listed
+    bad = list(vals)
+    bad[i] = vals[i - 1]  # breaks strict monotonicity
+    expect_abort(lambda: run(stock(), edits({"table": e.name, "axis": "x", "units": "raw", "values": bad}),
+                             tmap(), resolver=res), "strictly increasing")
+    expect_abort(lambda: run(stock(), edits({"table": e.name, "axis": "x", "values": vals}), tmap(),
+                             resolver=res), "units 'raw'")
+    expect_abort(lambda: run(stock(), edits({"table": e.name, "axis": "x", "units": "raw", "values": vals}),
+                             tmap()), "need the S0 resolver")
+    unr = _first_plain(res, UNRESOLVED)
+    expect_abort(lambda: run(stock(), edits({"table": unr.name, "axis": "x", "units": "raw", "values": [0]}),
+                             tmap(), resolver=res), "VERIFIED")
+
+
 # --- output path policy and CLI ------------------------------------------------------
 
 def test_output_path_policy():
@@ -354,7 +483,19 @@ def test_cli_end_to_end():
     assert rep["label"] == LABEL and rep["checksum"]["output_sum"] == "0x5AA5"
     assert rep["output"]["file"] == f"build/wp-test/{img.name}"
     assert '"/' not in json.dumps(rep)  # no absolute (machine-local) paths in the report
+    assert rep["resolver"]["name"].startswith("S0 descriptor resolver")  # CLI default resolver
+    assert "cvn" in rep and rep["cvn"]["cvn_changed"]
     assert cli_main(["verify", str(img)]) == 0
+    ver = _first_plain(_s0(), VERIFIED)
+    ok = outdir / "verified.json"
+    ok.write_text(json.dumps(edits({"table": ver.name, "units": "raw",
+                                    "cells": {"0": ver.read_raw(stock())[0]}})))
+    assert cli_main(["apply", str(ok), "-o", str(outdir / "rv.bin"), "--policy", "require-verified"]) == 0
+    unr = outdir / "unresolved.json"
+    unr.write_text(json.dumps(edits({"table": _first_plain(_s0(), UNRESOLVED).name, "units": "raw",
+                                     "cells": {"0": _first_plain(_s0(), UNRESOLVED).read_raw(stock())[0]}})))
+    assert cli_main(["apply", str(unr), "-o", str(outdir / "ru.bin"), "--policy", "require-verified"]) == 2
+    assert cli_main(["apply", str(unr), "-o", str(outdir / "rn.bin"), "--resolver", "none"]) == 0
     assert cli_main(["apply", str(ed), "-o", str(out)]) == 2  # exists, no --force
     assert cli_main(["apply", str(ed), "-o", str(out), "--force"]) == 0
     noedit = outdir / "noedit.json"

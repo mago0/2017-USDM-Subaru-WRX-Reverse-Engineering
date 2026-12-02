@@ -12,10 +12,10 @@ import sys
 from pathlib import Path
 
 from . import image as im
-from .output import (DEFAULT_STOCK, DEFAULT_TABLE_MAP, check_output_path, display,
+from .output import (DEFAULT_S0_VERDICTS, DEFAULT_STOCK, DEFAULT_TABLE_MAP, check_output_path, display,
                      write_outputs)
 from .pipeline import LABEL, run
-from .resolver import POLICIES, POLICY_WARN
+from .resolver import POLICIES, POLICY_WARN, NullResolver, S0CsvResolver
 from .tablemap import TableMap
 
 
@@ -23,13 +23,19 @@ def cmd_apply(a) -> int:
     stock = im.load_stock(a.stock)
     out = check_output_path(Path(a.output), Path(a.stock), force=a.force)
     edits = json.loads(Path(a.edits).read_text())
-    res = run(stock, edits, TableMap(a.table_map), policy=a.policy)
+    if a.resolver == "s0":
+        resolver = S0CsvResolver(a.s0_verdicts, im.STOCK_SHA256)
+    else:
+        resolver = NullResolver()
+    res = run(stock, edits, TableMap(a.table_map), resolver=resolver, policy=a.policy, cvn_report=True)
     paths = write_outputs(res, out, Path(a.stock))
     r = res.report
     print(f"{LABEL}")
     print(f"changed bytes {r['changed_bytes']}; correction {r['checksum']['stock_word']} -> "
           f"{r['checksum']['new_word']}; sum {r['checksum']['output_sum']}; "
           f"identical_to_stock={r['identical_to_stock']}")
+    c = r["cvn"]
+    print(f"CVN {c['stock']['cvn']} -> {c['output']['cvn']} (ECU-computed, not stored; changed={c['cvn_changed']})")
     for k, v in paths.items():
         print(f"{k}: {v}")
     return 0
@@ -83,7 +89,11 @@ def main(argv=None) -> int:
     ap.add_argument("edits")
     ap.add_argument("-o", "--output", required=True)
     ap.add_argument("--force", action="store_true", help="overwrite an existing output")
-    ap.add_argument("--policy", choices=POLICIES, default=POLICY_WARN)
+    ap.add_argument("--policy", choices=POLICIES, default=POLICY_WARN,
+                    help="warn: record verdicts, abort on MISMATCH; require-verified: abort unless VERIFIED")
+    ap.add_argument("--resolver", choices=("s0", "none"), default="s0",
+                    help="s0: WS2 verdicts from --s0-verdicts (default); none: NOT_CHECKED for every table")
+    ap.add_argument("--s0-verdicts", default=str(DEFAULT_S0_VERDICTS))
     vp = sp.add_parser("verify", help="check markers + checksum of an image")
     vp.add_argument("image")
     shp = sp.add_parser("show", help="show a table's stock values")

@@ -1,6 +1,6 @@
 # LF79103P - fail-safe (limp-home) behavior
 
-Workstream WS3 (`CAMPAIGN.md` §7.1, §7.2). Branch `ws/failsafe-docs`. Status: **skeleton** (2026-12-02).
+Workstream WS3 (`CAMPAIGN.md` §7.1, §7.2). Branch `ws/failsafe-docs`. Status: **skeleton + harness results of `2b502d9`** (2026-12-02).
 
 ## 0. Purpose and scope
 
@@ -124,14 +124,14 @@ flowchart LR
     F893A01 --> C1[0xD45B6 -> FUN_000D8B70 -> FFF8B5F6]
     F893A01 --> C2[0xD8BA0 -> FFF8B5F8]
     F893A01 --> C3[0xD4D76 -> FUN_000DF2EC -> FFF8B67E-FFF8B684]
-    F893A00 --> C4[0x121304 with FFF8ADED bit7 -> FUN_00128DE4]
+    F893A00 --> C4[FUN_00120E44 -> FUN_00128DE4 -> FFF8919E bit0\n-> cam flags FFF8AE69 bit3, FFF8AE6C bits 7/6]
     F892DA0 --> Q1[readers not traced]
     F892DA3 --> Q2[readers not traced]
 ```
 
 Edges from the evaluator to `FFF8926A` / `FFF892DA` and from those flags to the selector are STATIC + EMULATOR. The
-`FFF893A0` edges are STATIC (`can_diag.md` §3). The consumer boxes C1-C4 are STATIC for the read site; their physical
-role is open (§4).
+`FFF893A0` edges are STATIC (`can_diag.md` §3). C1-C3 are STATIC for the read site. C4 is STATIC + EMULATOR
+(`emu/specs/failsafe_bit0_path.spec`). The physical role of every consumer is open or *inferred* (§4).
 
 ## 4. The shared fail-safe flag `FFF893A0`
 
@@ -139,13 +139,13 @@ Source: `can_diag.md` §3 (bit layout, setters, readers: Confirmed) and `CAMPAIG
 
 | Bit | Producer | Condition | Consumers | Stock effect | Tag |
 |---|---|---|---|---|---|
-| bit0 | Evaluator `FUN_0008E7EA`: `bclr` `0x8F61C`, `bset` `0x8F626` | A DTC is current (status bitmap `FFF81360`) and its Fail-Safe cell (`0x632F0`) is set | `0x121304` (with `FFF8ADED` bit7, then `FUN_00128DE4`); other readers not fully mapped | unknown | STATIC (producer, read site); role open |
-| bit1 | Evaluator: `bclr` `0x8FA2E`, `bset` `0x8FA38` | Status bitmap byte offset 97, bits 0-2 | `0xD45B6` → `FUN_000D8B70` → `FFF8B5F6`; sibling `0xD8BA0` → `FFF8B5F8`; `0xD4D76` → `FUN_000DF2EC` → `FFF8B67E`-`FFF8B684` | **None in stock**: each consumer only swaps a default constant (`0x1B0E8`, `0x1B0EA`, `0x1B0F4`, `0x1B0F6`, all 0) for a lookup whose table (`0x1E57C`, `0x1E59C`, ...) is also all zero | STATIC |
+| bit0 | Evaluator `FUN_0008E7EA`: `bclr` `0x8F61C`, `bset` `0x8F626` | A DTC is current (status bitmap `FFF81360`) and its Fail-Safe cell (`0x632F0`, offsets 0-102) is set | One reader: `FUN_00120E44` (read at `0x121304`) → `FUN_00128DE4` (arg 3) → `FFF8919E` bit0 (`bst.b` at `0x12133A`). `FFF8919E` bit0 is 1 whenever `FFF893A0` bit0 is set. It forces cam flag `FFF8AE69` bit3 to 0 (`FUN_00129AE0`), feeds `FFF8AE6C` bits 7/6 (`FUN_001285EC`, `FUN_0012A4D4`), sets `FFF8AEF3` (`FUN_0012CAC0`) and `FFF8D36D` bit3 | A cam (AVCS) fault mode: *inferred*, not proven | STATIC + EMULATOR (`failsafe_bit0_path.spec`, 8 assertions; cross-decode 2,290 instructions, 0 mismatches; CAMPAIGN §4.1 "WS3 dependencies", `2b502d9`) |
+| bit1 | Evaluator: `bclr` `0x8FA2E`, `bset` `0x8FA38` | Status bitmap byte offset 97, bits 0-2. A second writer `FUN_0008FF5C` (likely a mis-split part of the evaluator) also writes bit1 | Readers in `FUN_000D4510` and `FUN_000D49D0`, including `0xD45B6` → `FUN_000D8B70` → `FFF8B5F6`; sibling `0xD8BA0` → `FFF8B5F8`; `0xD4D76` → `FUN_000DF2EC` → `FFF8B67E`-`FFF8B684` | **None in stock**: each consumer only swaps a default constant (`0x1B0E8`, `0x1B0EA`, `0x1B0F4`, `0x1B0F6`, all 0) for a lookup whose table (`0x1E57C`, `0x1E59C`, ...) is also all zero | STATIC |
 | whole byte | `0x8E832` (mov.b) on the evaluator's ungated path | Cleared when the entry gate is not met | - | - | STATIC |
 
-So the producer of `FFF893A0` bits 0 and 1 is known (the evaluator). What is still open is the physical role of the
-bit0 consumers and of the outputs `FFF8B5F6` / `FFF8B5F8`. None of the `FFF893A0` consumers found so far applies a rev
-limit.
+So the producers of `FFF893A0` bits 0 and 1 are known (the evaluator), and bit0 has one consumer path, into the cam
+flags. What is still open is the physical meaning of that cam-flag path and the role of the outputs `FFF8B5F6` /
+`FFF8B5F8`. None of the `FFF893A0` consumers found applies a rev limit.
 
 Note: in the defs-derived DTC map, status offset 97 bits 0-2 are P0072, P0073 and P0071 (ambient air temperature). That
 would make bit1 an "ambient temperature sensor fault" flag, and the zero-default swaps above a sensor fallback. This
@@ -177,7 +177,7 @@ DTC names and offsets are from the defs-derived table map.
 | Throttle cap `0x1078C` | P0087, P0088, P0192, P0193 "and related" | `0x4CAD4`, `0x4CAD5` / `0x63354`, `0x63355` | 1 / 1 each | DEFS only |
 | Throttle cap `0x107AC` | P1261-P1264, P2146, P062D | as above | 1 / 1 each | DEFS only |
 | Rail fail-safe target `0x49DB4` | P062D, P2146 | as above | 1 / 1 each | DEFS only |
-| Generic fail-safe request `FFF893A0` bit0 | every DTC whose Fail-Safe cell is set (119 of 228 defs-mapped bits in stock) | whole `0x632F0` bitmap, all offsets 0-102 | per DTC | STATIC (producer; `FINDINGS.md` §6, `can_diag.md` §3); effect open (§4) |
+| Generic fail-safe request `FFF893A0` bit0 | every DTC whose Fail-Safe cell is set (119 of 228 defs-mapped bits in stock) | whole `0x632F0` bitmap, all offsets 0-102 | per DTC | STATIC (producer; `FINDINGS.md` §6, `can_diag.md` §3); effect: cam-flag path (§4), meaning *inferred* |
 | `FFF893A0` bit1 (no stock effect) | status offset 97 bits 0-2 = P0072, P0073, P0071 (*inferred*, §4) | `0x4CAD1` / `0x63351` (`0x01`-`0x04`) | 1 / 0 each | STATIC (producer); DTC identity *inferred* |
 
 ### 6.1 EGR-related DTCs
@@ -187,19 +187,19 @@ addresses below follow the `+0x16880` rule and match the stock bytes recorded th
 
 | DTC | Enabled cell | Stock | Fail-Safe cell | Stock | Fail-safe limit driven | Evidence |
 |---|---|---|---|---|---|---|
-| P0400 EGR Flow | `0x4CA82` mask `0x10` (byte `0xD9`) | 1 (armed) | `0x63302` mask `0x10` (byte `0xD0`) | 1 | None of the rev limits, throttle caps or rail targets above. Its Fail-Safe bit only feeds the generic flag `FFF893A0` bit0, whose effect is open (§4). | STATIC (`FINDINGS.md` §6: no EGR-specific action from the Fail-Safe bit, High) |
+| P0400 EGR Flow | `0x4CA82` mask `0x10` (byte `0xD9`) | 1 (armed) | `0x63302` mask `0x10` (byte `0xD0`) | 1 | None of the rev limits, throttle caps or rail targets above. Its Fail-Safe bit only feeds the generic flag `FFF893A0` bit0, which leads to the cam-flag path (§4); no EGR-specific action. | STATIC (`FINDINGS.md` §6: no EGR-specific action from the Fail-Safe bit, High) |
 | P0403 EGR Control Circuit | `0x4CAC8` mask `0x04` (byte `0xF8`) | 0 (disabled in stock) | `0x63348` mask `0x04` (byte `0x84`) | 1 | None found. With Enabled = 0 the code never sets (DEFS meaning), so its Fail-Safe bit has no input to act on (*inferred*). | STATIC (cells); effect *inferred* |
 
 Related EGR controls (not DTCs), from `CAMPAIGN.md` §4.1 BASETIMING:
 
 | Item | Address | Stock | What is known | Evidence |
 |---|---|---|---|---|
-| EGR Enable switch | `0x37C0A` bit5 | 1 | Clearing it forces the EGR-off base-timing set, with three caveats (second enable bit, a diagnostic bypass flag, task gating) | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`) |
-| Second EGR enable (undefined in defs) | `0x37C0B` bit6 | 1 (byte `0x45`) | Tested as an enable in `FUN_0010A02C` at `0x10A388` | STATIC |
+| EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 | Clearing it forces EGR permit = 0 and so the EGR-off base-timing set. Caveats: a diagnostic bypass flag `FFF99846` bit1 (writer not found) and task gating | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) |
+| Gate selector (undefined in defs; earlier called a "second EGR enable", corrected) | `0x37C0B` bit6 | 1 (byte `0x45`) | Not an enable. When set it only adds the condition `FFF8ABB6` <= `0xFA` to the permit, so clearing it makes permit easier, not harder | STATIC + EMULATOR (`egr_permit.spec`; CAMPAIGN §4.1 "WS3 dependencies") |
 | EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Speed gate inside `FUN_0010A02C` | STATIC, single tool (CAMPAIGN EGRVSS) |
 
-Not documented here, open dependencies on the harness thread (§8): the full EGR-enable permit (the AND of ~12 flag
-arguments inside `FUN_0010A02C`), the EGRREQ setter of `FFF8B05E` bit5, and the writer of `FFF99846` bit1.
+The full EGR-enable permit is mapped by the harness thread (CAMPAIGN §4.1 "WS3 dependencies", `egr_permit.spec`, 48
+assertions) and is not repeated here. It includes fault-flag inhibits: `FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1 and `FFF88A3B` bit5 must be clear for EGR to be permitted. Which DTCs set those flags is open (§8). The EGRREQ setter of `FFF8B05E` bit5 is at `0x146C04` (CAMPAIGN, `b7da21f`).
 
 EGR is an emissions control, and P0400 / P0403 are OBD emissions monitors. This section records their cells and what
 they are linked to so that edits elsewhere do not change them by accident. It is not a procedure for removing EGR or
@@ -221,7 +221,7 @@ fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_p
 | `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | DEFS | keep stock; re-check if target rail pressure is ever raised |
 | Enabled and Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146 links); DEFS (others) | keep stock (both cells) |
 | P0400 / P0403 cells (`0x4CA82`, `0x63302` mask `0x10`; `0x4CAC8`, `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, `0x37C0B` bit6 | as §6.1 | Emissions monitors and EGR permit | STATIC | keep stock |
-| All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `FFF893A0` bit0 | STATIC (`can_diag.md` §3) | keep stock until the bit0 consumers are known |
+| All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `FFF893A0` bit0 | STATIC (`can_diag.md` §3) | keep stock until the meaning of the bit0 cam-flag path (§4) is known |
 
 Proposed for `FLASH_DANGER_RANKING.md`: list the cells above as "protection-carrying, keep stock" (owner decision; not
 edited by this workstream).
@@ -230,15 +230,16 @@ edited by this workstream).
 
 | Item | Owner | Why it matters here |
 |---|---|---|
-| Physical role of `FFF893A0` bit0 consumers (`0x121304` → `FUN_00128DE4`, others) | harness thread (`ws/harness`) | Tells what the per-DTC Fail-Safe cells actually limit |
-| Plausibility state machine (not found as a distinct unit) | harness thread | WS3 item (2) |
-| EGR-enable state machine: permit AND inside `FUN_0010A02C`, ~12 flag arguments not all traced | harness thread | WS3 item (2), §6.1; see `CAMPAIGN.md` §4.1 BASETIMING |
-| EGRREQ `FFF8B05E` bit5 setter | harness thread | EGR request path (§6.1) |
-| Writer of `FFF99846` bit1 (EGR permit bypass) | harness thread | §6.1 caveat |
-| The guide's "second fault-latched cut source" | harness thread | Not identified |
+| Physical meaning of the `FFF893A0` bit0 path (`FFF8919E` bit0 → cam flags `FFF8AE69` bit3, `FFF8AE6C` bits 7/6, `FFF8AEF3`) | harness thread / LIVE | Path traced (`failsafe_bit0_path.spec`); "cam (AVCS) fault mode" is *inferred*. Tells what the per-DTC Fail-Safe cells actually limit |
+| Which DTCs set the EGR-permit fault inhibits (`FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1, `FFF88A3B` bit5) | harness thread | §6.1; links faults to "EGR not permitted" |
+| Writer of `FFF99846` bit1 (EGR permit bypass) | harness thread | Not found (CAMPAIGN `b7da21f`, routes ruled out listed there) |
+| The guide's "second fault-latched cut source" | harness thread | Not found in the harness pass of `2b502d9` |
+| Plausibility state machine | harness thread | Not found as a distinct unit (`2b502d9`) |
 | Readers of `FFF892DA` bit0 (P1261-P1264) and bit3 | harness thread / later WS3 pass | §5 |
 | Consumers of `0x1078C`, `0x107AC`, `0x49DB4`, `0x49DB2` | S0 (`ws/descriptor-resolver`) | Map the DEFS-only rows to flags |
 | Role of `FFF8B5F6` / `FFF8B5F8` | open | §4 |
+
+Resolved by the harness thread since the skeleton: the full EGR-enable permit inside `FUN_0010A02C` (`egr_permit.spec`), the EGRREQ `FFF8B05E` bit5 setter (`0x146C04`), and the `FFF893A0` bit0 consumer path (`failsafe_bit0_path.spec`). See CAMPAIGN §4.1.
 
 Open notes (not reviewed, not part of this document's claims):
 
@@ -258,3 +259,4 @@ before any session.
 | Applied fail-safe limit in normal driving | `FFF8B55E`, `FFF8B560` | `0xFFFF` |
 | Evaluator entry gate | `FFF99809` bit3, `FFF8B251` | to be observed |
 | Outputs with unknown role | `FFF8B5F6`, `FFF8B5F8` | 0 (zero tables) |
+| `FFF893A0` bit0 path in normal driving | `FFF8919E` bit0, `FFF8AE69` bit3 | `FFF8919E` bit0 = 0 with no fail-safe DTC current |
