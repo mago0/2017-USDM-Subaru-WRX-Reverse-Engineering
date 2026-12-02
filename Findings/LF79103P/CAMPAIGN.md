@@ -1,7 +1,7 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-01 ~23:00 ET.** Reflects branch `ecu-findings-lf79103p` through commit `583e677` plus the §7.1
-> next-workstreams plan (see §3 for hashes). Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
+> **Status as of 2026-12-01 ~23:00 ET.** Reflects branch `ecu-findings-lf79103p` through commit `ff43af1` (§7.1
+> next-workstreams plan). Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
 > **Static-cluster validation: IN PROGRESS — no result has landed yet** (branch tip had no validation commits when this
 > was written). **This file is updated after every significant validation result** (see §9); an out-of-date
@@ -63,7 +63,7 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-01 | `(this commit)` | §7.1 added: scoped plan for WS1 write/checksum pipeline, WS2 descriptor resolver (S0), WS3 failsafe docs; RomRaider gap analysis A/B/C; independent checksum spot-check |
+| 2026-12-01 | `ff43af1` | §7.1 added: scoped plan for WS1 write/checksum pipeline, WS2 descriptor resolver (S0), WS3 failsafe docs; RomRaider gap analysis A/B/C; independent checksum spot-check |
 | 2026-12-01 | `49c6bcf` | CAMPAIGN.md rewritten as living status doc; README index |
 | 2026-12-01 | `62452dd` | RCAN-TL1 disassembly listings (`disassembly/rcan_*.asm`) |
 | 2026-12-01 | `f2ce562` | RCAN-TL1 register transcription (first pass): `rcan_registers.md`, `rcan_scan.py`, `rcan_trace.py`, CSVs, vector-table addendum |
