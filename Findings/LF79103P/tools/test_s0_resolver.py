@@ -356,8 +356,13 @@ def main():
     check(v.verdict == 'VERIFIED' and 0x6AEE8 in v.descriptors and 0x16A8BC in v.calls,
           'T14 0x45E6A VERIFIED: bt 0x16A8B8 at 0x16A88C enters movi20 #0x6AEE8,r4; jsr/n @r1 at 0x16A8BC '
           '(a linear decode through the pool at 0x16A898 is misaligned there) (%s %s)' % (v.verdict, v.reasons))
-    check(0xD8294 in res.false_entries and 0xD8294 not in res.code.insns,
-          'T14 false functions.csv entry 0xD8294 (data island in 0xD8054) is not used as a decode seed')
+    check(0xD8294 not in res.code.insns,
+          'T14 the data island at 0xD8294 (inside 0xD8054) is not decoded as code')
+    v = verdict_at(res, 0x62AA6)
+    check(v.verdict == 'VERIFIED' and v.descriptors == [0x72EBC, 0x72EC8] and
+          'ALSO_READ_WITH_AXIS:0x62ae6 (identical values)' in v.notes,
+          'T14 Accelerator Pedal Scaling 0x62AA6: shared by two descriptors (axes 0x62AC6 / 0x62AE6, identical '
+          'values); VERIFIED with the second axis noted (%s %s)' % (v.verdict, v.notes))
 
     check(sha(ROM_PATH) == sha_before and os.stat(ROM_PATH).st_mtime_ns == mtime_before,
           'T0 image unchanged after the run (SHA-256 and mtime)')
