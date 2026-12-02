@@ -54,6 +54,7 @@ Search tools (results are leads, read the store site before citing it):
 | `LF79AddFunctions.java` | `script-rw` | Creates functions at uncatalogued prologues (`movmu.l Rm,@-r15`, `sts.l pr,@-r15`) in the code bands; stock image: 387 added (total 10,847), incl. the CAM parent `0x16203C` |
 | `LF79DecompScan.java` | `script` | Decompiles every function and reports C lines that name target addresses (about 4 minutes) |
 | `LF79WriteHunt.java` | `script` | Emulates every function in three input variants and reports stores that set target bits (about 90 s) |
+| `LF79LookupObserver.java` | `script` | Emulates every function (RAM 0 and 0xFF) and logs each call into a lookup routine: call site, r4 descriptor, routine, data pointers; output `data/harness_lookup_observations.csv`, feeding `data/indirect_descriptor_refs.csv` (S0 contract, `S0_DESCRIPTOR_RESOLVER.md` section 7) |
 | `LF79Decompile.java`, `LF79FuncBounds.java` | `script` | Decompiled C / Ghidra body bounds for given addresses |
 
 Two-disassembler check: export Ghidra's SLEIGH decode of byte ranges and compare it with Capstone
