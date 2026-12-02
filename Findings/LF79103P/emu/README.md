@@ -117,7 +117,8 @@ the one the firmware executes.
 
 `import` creates the project, adds blocks `RAM` (`0xFFF80000`-`0xFFF9FFFF`) and `IO`
 (`0xFFFE0000`-`0xFFFFFFFF`, volatile), and disassembles from every start in `data/functions.csv`
-(no auto-analysis). Result on the stock image: 10,460 of 10,528 functions created, 588,434 instructions.
+(no auto-analysis). Result on the stock image with the cleaned 7,201-entry list: 7,199 functions, 568,637
+instructions (first import, 10,528 seeds: 10,460 functions, 588,434 instructions).
 
 ## Second disassembler
 
@@ -131,19 +132,19 @@ Ghidra's `superh.sinc` computes `mov.w`/`mov.l @(disp,PC)` and `mova` addresses 
 `inst_start + 4` in every position, including a branch delay slot. `LF79DelaySlots.java` classifies
 every pair flagged by `tools/delay_slot_screen.py` and writes `data/delay_slot_resolution.csv`.
 
-Result on the stock image (re-run 2026-12-02 on the cleaned `functions.csv`, 7,293 entries; the screen sweeps
+Result on the stock image (re-run 2026-12-02 on the cleaned `functions.csv`, 7,201 entries, fresh Ghidra import; the screen sweeps
 every byte between catalogued starts, so the 134 flagged pairs are unchanged, now in 94 functions): none is a
 delayed branch in code.
 
 | Verdict | Count | Meaning |
 |---|---|---|
-| `POOL` | 88 | A PC-relative load elsewhere reads the flagged word as a literal |
+| `POOL` | 75 | A PC-relative load elsewhere reads the flagged word as a literal |
 | `SH2A_32BIT_TAIL` | 28 | The "branch" is the second word of a 32-bit SH-2A instruction; all 28 follow a `0x3nm9` bit-manipulation word (`bld.b`/`bset.b`/... `#imm3,@(disp12,Rn)`), which `delay_slot_screen.py` does not skip |
-| `PTR_TABLE` | 17 | The "branch" is half of an entry in a run of 3 or more ROM/RAM/IO pointers |
+| `PTR_TABLE` | 30 | The "branch" is half of an entry in a run of 3 or more ROM/RAM/IO pointers |
 | `MANUAL` | 1 | `0x006278` (in `FUN_00004098`): reviewed by hand, data. The words `0x01000000 0x000B9958 0x00204060 0x80A0C0E0` are a constant table, not code |
 
-(First run, on the 10,528-entry list: POOL 74, PTR_TABLE 31; pairs move from PTR_TABLE to POOL as the cleaned
-seeds let Ghidra decode more loads.)
+(Earlier runs: 10,528 entries POOL 74 / PTR_TABLE 31; 7,914 and 7,293 entries POOL 88 / PTR_TABLE 17 on the old
+project. POOL counts follow how many literal loads Ghidra decodes from the seeds; every pair stays a non-branch.)
 
 Because no real site exists, the two candidate rules (slot-relative and branch-destination-relative)
 cannot be told apart from a real delay-slot load in this image. On the flagged pairs, the
