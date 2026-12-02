@@ -1039,23 +1039,23 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x79d64,0x6a74,,0x30f64,2D,,derived(ram:0xfff8908a),ram:0xfff895b0/4,MAF Sensor Scaling
 0x1db91e,0x7574,0x1f8b84,0x31086,2D,,ram:0xfff8cd0e/2,stack,
 0x1db936,0x7574,0x1f8b90,0x310aa,2D,,ram:0xfff8cd0e/2,stack,
-0x116442,0x7398,,0x31304,2D,,param:r7 (no resolved caller of 0x11642c),pointer-arg (no resolved caller),
-0x116b78,0x7398,,0x31330,2D,,param:r4 (no resolved caller of 0x116b68),pointer-arg (no resolved caller),Wastegate Duty IAT Compensation
-0x116616,0x7398,,0x3139c,2D,,stackarg:+12 (no resolved caller of 0x11654c),pointer-arg (no resolved caller),Boost Integral Negative IAT Gain
-0x11664e,0x7398,,0x313ac,2D,,stackarg:+12 (no resolved caller of 0x11654c),pointer-arg (no resolved caller),Boost Integral Positive IAT Gain
-0x116686,0x7398,,0x313bc,2D,,stackarg:+12 (no resolved caller of 0x11654c),pointer-arg (no resolved caller),Boost Proportional IAT Gain
-0x1165dc,0x1b0200,0x69354,0x313cc,2D,,unknown,pointer-arg (no resolved caller),Boost Integral Step (Negative Error)
-0x1165ec,0x1b0200,0x69360,0x313de,2D,,unknown,pointer-arg (no resolved caller),Boost Integral Step (Positive Error)
-0x1165fc,0x1b0200,0x6936c,0x313f0,2D,,unknown,pointer-arg (no resolved caller) | stack,Boost Proportional
-0x116aac,0x7398,,0x31431,2D,,param:r4 (no resolved caller of 0x116a9c),pointer-arg (no resolved caller),Target Boost IAT Compensation
-0x1161d2,0x1b3758,0x69320,0x31456,3D,param:r4 (no resolved caller of 0x1161c0),param:r5 (no resolved caller of 0x1161c0),pointer-arg (no resolved caller),Wastegate Duty Initial
-0x1163b0,0x1b3758,0x69334,0x31632,3D,param:r4 (no resolved caller of 0x11639c),param:r5 (no resolved caller of 0x11639c),pointer-arg (no resolved caller),Wastegate Duty Maximum
-0x116bb2,0x1b3238,0x693b8,0x3180e,3D,param:r4 (no resolved caller of 0x116ba0),param:r5 (no resolved caller of 0x116ba0),pointer-arg (no resolved caller),Wastegate Duty Baro Compensation
-0x1169c4,0x1b3758,0x6938c,0x31868,3D,param:r4 (no resolved caller of 0x1169b0),param:r5 (no resolved caller of 0x1169b0),pointer-arg (no resolved caller),Target Boost
-0x1169a6,0x1b3238,0x69378,0x31ac8,3D,param:r4 (no resolved caller of 0x116994),param:r5 (no resolved caller of 0x116994),pointer-arg (no resolved caller),Target Boost Baro Compensation
-0x116a3a,0x1b0388,0x693a0,0x31b10,2D,,param:r4 (no resolved caller of 0x116a28),pointer-arg (no resolved caller),Boost Limit
-0x1165a0,0x1b0778,0x69348,0x31bb2,2D,,param:r7 (no resolved caller of 0x11654c),stack,Boost Feedback Activation Threshold
-0x116b06,0x1b0388,0x693ac,0x31bd2,2D,,param:r4 (no resolved caller of 0x116af4),pointer-arg (no resolved caller),Overboost Limit
+0x116442,0x7398,,0x31304,2D,,ram:0xfff889f3/1 via 0x115ff6,ram:0xfff8ae08/1 via 0x115ff6 | ram:0xfff8ba2e/2 via 0x115ff6,
+0x116b78,0x7398,,0x31330,2D,,ram:0xfff889f3/1 via 0x115d3e,ram:0xfff8ae07/1 via 0x115d3e,Wastegate Duty IAT Compensation
+0x116616,0x7398,,0x3139c,2D,,ram:0xfff889f3/1 via 0x115fa0,ram:0xfff8ae02/1 via 0x115fa0,Boost Integral Negative IAT Gain
+0x11664e,0x7398,,0x313ac,2D,,ram:0xfff889f3/1 via 0x115fa0,ram:0xfff8ae03/1 via 0x115fa0,Boost Integral Positive IAT Gain
+0x116686,0x7398,,0x313bc,2D,,ram:0xfff889f3/1 via 0x115fa0,ram:0xfff8ae06/1 via 0x115fa0,Boost Proportional IAT Gain
+0x1165dc,0x1b0200,0x69354,0x313cc,2D,,unknown,ram:0xfff8ba22/2 via 0x115fa0,Boost Integral Step (Negative Error)
+0x1165ec,0x1b0200,0x69360,0x313de,2D,,unknown,ram:0xfff8ba26/2 via 0x115fa0,Boost Integral Step (Positive Error)
+0x1165fc,0x1b0200,0x6936c,0x313f0,2D,,unknown,ram:0xfff8ba32/2 via 0x115fa0 | stack,Boost Proportional
+0x116aac,0x7398,,0x31431,2D,,ram:0xfff889f3/1 via 0x115dd0,ram:0xfff8ae0c/1 via 0x115dd0,Target Boost IAT Compensation
+0x1161d2,0x1b3758,0x69320,0x31456,3D,ram:0xfff8d424/2 via 0x115bf8,ram:0xfff8b4d8/2 via 0x115bf8,ram:0xfff8ba18/2 via 0x115bf8,Wastegate Duty Initial
+0x1163b0,0x1b3758,0x69334,0x31632,3D,ram:0xfff8d424/2 via 0x115db0,ram:0xfff8b4d8/2 via 0x115db0,ram:0xfff8ba2a/2 via 0x115db0,Wastegate Duty Maximum
+0x116bb2,0x1b3238,0x693b8,0x3180e,3D,ram:0xfff8d424/2 via 0x115c58,ram:0xfff889f8/2 via 0x115c58,ram:0xfff8ae05/1 via 0x115c58 | ram:0xfff8ba40/2 (derived) via 0x115c58,Wastegate Duty Baro Compensation
+0x1169c4,0x1b3758,0x6938c,0x31868,3D,ram:0xfff8d424/2 via 0x115eec,ram:0xfff8b4d8/2 via 0x115eec,ram:0xfff8ba38/2 via 0x115eec,Target Boost
+0x1169a6,0x1b3238,0x69378,0x31ac8,3D,ram:0xfff8d424/2 via 0x115c42,ram:0xfff889f8/2 via 0x115c42,ram:0xfff8ae0b/1 via 0x115c42,Target Boost Baro Compensation
+0x116a3a,0x1b0388,0x693a0,0x31b10,2D,,ram:0xfff8d424/2 via 0x115f1a,ram:0xfff8ae0e/1 via 0x115f1a,Boost Limit
+0x1165a0,0x1b0778,0x69348,0x31bb2,2D,,ram:0xfff8d424/2 via 0x115fa0,stack,Boost Feedback Activation Threshold
+0x116b06,0x1b0388,0x693ac,0x31bd2,2D,,ram:0xfff8d424/2 via 0x115f04,ram:0xfff8ae0f/1 via 0x115f04,Overboost Limit
 0x114180,0x7398,,0x31c19,2D,,ram:0xfff88e34/1 via 0x1154d0,pointer-stackptr via 0x1154d0,
 0x11418c,0x7398,,0x31c29,2D,,ram:0xfff88e34/1 via 0x1154d0,pointer-stackptr via 0x1154d0,
 0x11509a,0x7398,,0x31c7c,2D,,unknown via 0x1156fe,unknown,
@@ -1183,32 +1183,32 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x14d4e2,0x1af974,0x6a818,0x35f26,2D,,ram:0xfff8be2e/2 via 0x14b9f2,unknown,
 0x14db20,0x1b00fc,0x6a824,0x35f7e,2D,,ram:0xfff8be46/2 via 0x14e270,unknown,
 0x14a4c6,0x1af664,0x6a800,0x35fc5,2D,,ram:0xfff8d435/1 via 0x149f9a,unknown,
-0x10c6c6,0x1b2f00,0x68fe8,0x36028,3D,param:r4 (no resolved caller of 0x10c6b4),param:r5 (no resolved caller of 0x10c6b4),pointer-arg (no resolved caller),Fuel Factor Correction (RPM x Load)
-0x10ee30,0x1af974,0x6921c,0x362ae,2D,,param:r4 (no resolved caller of 0x10edfc),unknown,
-0x10ef1e,0x1af974,0x69228,0x362ae,2D,,param:r4 (no resolved caller of 0x10ef04),unknown,
-0x10e4ae,0x1b3340,0x690d4,0x362d6,3D,param:r4 (no resolved caller of 0x10e414),param:r5 (no resolved caller of 0x10e414),pointer-arg (no resolved caller),"Closed Loop Target (TGVs Closed, EGR Off)"
-0x10e37e,0x1b3340,0x690ac,0x364e6,3D,param:r4 (no resolved caller of 0x10e36c),param:r5 (no resolved caller of 0x10e36c),pointer-arg (no resolved caller),Closed Loop Learning Averaging Passes
-0x10e4c8,0x1b3340,0x690e8,0x36566,3D,param:r4 (no resolved caller of 0x10e414),param:r5 (no resolved caller of 0x10e414),pointer-arg (no resolved caller),"Closed Loop Target (TGVs Open, EGR Active)"
-0x10e4da,0x1b3340,0x690fc,0x36766,3D,param:r4 (no resolved caller of 0x10e414),param:r5 (no resolved caller of 0x10e414),pointer-arg (no resolved caller),"Closed Loop Target (TGVs Open, EGR Off)"
-0x10eb84,0x1b12a4,0x69150,0x3698e,3D,param:r4 (no resolved caller of 0x10eb54),param:r5 (no resolved caller of 0x10eb54),unknown,"Closed Loop Target Lean Limit (TGVs Closed, Other Modes)"
-0x10eba8,0x1b12a4,0x69178,0x36a8e,3D,param:r4 (no resolved caller of 0x10eb54),param:r5 (no resolved caller of 0x10eb54),pointer-arg (no resolved caller),"Closed Loop Target Lean Limit (TGVs Open, Other Modes)"
-0x10ed8a,0x1b3340,0x69208,0x36bb0,3D,param:r4 (no resolved caller of 0x10ed78),param:r5 (no resolved caller of 0x10ed78),unknown,Closed Loop Target Override
-0x10ac5e,0x1b0458,0x68f74,0x36db0,2D,,stackarg:+56 (no resolved caller of 0x10aad0),pointer-arg (no resolved caller),
-0x10acb4,0x1b0458,0x68f68,0x36dc0,2D,,stackarg:+56 (no resolved caller of 0x10aad0),pointer-arg (no resolved caller),
-0x10ebe4,0x1b1808,0x691a0,0x36e40,3D,param:r4 (no resolved caller of 0x10ebb8),param:r5 (no resolved caller of 0x10ebb8),unknown,Closed Loop Target Cold-Start Trim (TGVs Open)
-0x10ec06,0x1b3448,0x691c8,0x37070,3D,param:r6 (no resolved caller of 0x10ebb8),param:r7 (no resolved caller of 0x10ebb8),unknown,
-0x10ec80,0x1af6d8,0x691f0,0x37280,2D,,derived(rom:0x2b890 stackarg:+0) (no resolved caller of 0x10ebb8),unknown,
+0x10c6c6,0x1b2f00,0x68fe8,0x36028,3D,ram:0xfff8d426/1 via 0x10c89a,ram:0xfff8abb6/1 via 0x10c89a,ram:0xfff8ade7/1 via 0x10c89a,Fuel Factor Correction (RPM x Load)
+0x10ee30,0x1af974,0x6921c,0x362ae,2D,,ram:0xfff88dd6/2 via 0x10ced4,unknown,
+0x10ef1e,0x1af974,0x69228,0x362ae,2D,,ram:0xfff88dd6/2 via 0x10cf46,unknown,
+0x10e4ae,0x1b3340,0x690d4,0x362d6,3D,ram:0xfff8d426/1 via 0x10cae0,ram:0xfff8abb6/1 via 0x10cae0,pointer-unknown via 0x10cae0,"Closed Loop Target (TGVs Closed, EGR Off)"
+0x10e37e,0x1b3340,0x690ac,0x364e6,3D,ram:0xfff8d426/1 via 0x10c880,ram:0xfff8abb6/1 via 0x10c880,ram:0xfff8b982/2 via 0x10c880,Closed Loop Learning Averaging Passes
+0x10e4c8,0x1b3340,0x690e8,0x36566,3D,ram:0xfff8d426/1 via 0x10cae0,ram:0xfff8abb6/1 via 0x10cae0,pointer-unknown via 0x10cae0,"Closed Loop Target (TGVs Open, EGR Active)"
+0x10e4da,0x1b3340,0x690fc,0x36766,3D,ram:0xfff8d426/1 via 0x10cae0,ram:0xfff8abb6/1 via 0x10cae0,pointer-unknown via 0x10cae0,"Closed Loop Target (TGVs Open, EGR Off)"
+0x10eb84,0x1b12a4,0x69150,0x3698e,3D,ram:0xfff88dd4/2 via 0x10c97c,ram:0xfff8abb6/1 via 0x10c97c,unknown,"Closed Loop Target Lean Limit (TGVs Closed, Other Modes)"
+0x10eba8,0x1b12a4,0x69178,0x36a8e,3D,ram:0xfff88dd4/2 via 0x10c97c,ram:0xfff8abb6/1 via 0x10c97c,pointer-unknown via 0x10c97c,"Closed Loop Target Lean Limit (TGVs Open, Other Modes)"
+0x10ed8a,0x1b3340,0x69208,0x36bb0,3D,ram:0xfff8d426/1 via 0x10c994,ram:0xfff8abb6/1 via 0x10c994,unknown,Closed Loop Target Override
+0x10ac5e,0x1b0458,0x68f74,0x36db0,2D,,unknown via 0x10ce2a,pointer-unknown via 0x10ce2a,
+0x10acb4,0x1b0458,0x68f68,0x36dc0,2D,,unknown via 0x10ce2a,pointer-unknown via 0x10ce2a,
+0x10ebe4,0x1b1808,0x691a0,0x36e40,3D,ram:0xfff895b8/2 via 0x10c95c,ram:0xfff818fc/4 via 0x10c95c,unknown,Closed Loop Target Cold-Start Trim (TGVs Open)
+0x10ec06,0x1b3448,0x691c8,0x37070,3D,ram:0xfff8d56c/2 via 0x10c95c,ram:0xfff8abb6/1 via 0x10c95c,unknown,
+0x10ec80,0x1af6d8,0x691f0,0x37280,2D,,derived from unknown via 0x10c95c,unknown,
 0x10af74,0x1b3758,0x68f8c,0x372b2,3D,ram:0xfff8d56c/2 via 0x10c7e8,ram:0xfff88dea/2 via 0x10c7e8,unknown,
 0x10e8ce,0x1b55e8,0x6913c,0x37332,3D,unknown,ram:0xfff8d435/1 via 0x10c7a2,ram:0xfff85332/2,
-0x10eb74,0x1b12a4,0x69164,0x37532,3D,param:r4 (no resolved caller of 0x10eb54),param:r5 (no resolved caller of 0x10eb54),unknown,"Closed Loop Target Lean Limit (TGVs Closed, Normal Mode)"
-0x10eb98,0x1b12a4,0x6918c,0x37632,3D,param:r4 (no resolved caller of 0x10eb54),param:r5 (no resolved caller of 0x10eb54),unknown,"Closed Loop Target Lean Limit (TGVs Open, Normal Mode)"
+0x10eb74,0x1b12a4,0x69164,0x37532,3D,ram:0xfff88dd4/2 via 0x10c97c,ram:0xfff8abb6/1 via 0x10c97c,unknown,"Closed Loop Target Lean Limit (TGVs Closed, Normal Mode)"
+0x10eb98,0x1b12a4,0x6918c,0x37632,3D,ram:0xfff88dd4/2 via 0x10c97c,ram:0xfff8abb6/1 via 0x10c97c,unknown,"Closed Loop Target Lean Limit (TGVs Open, Normal Mode)"
 0x10e8e8,0x1af89c,0x69124,0x37732,2D,,ram:0xfff8d435/1 via 0x10c7a2,ram:0xfff85334/2,
 0x10e900,0x1af89c,0x69130,0x37752,2D,,ram:0xfff8d435/1 via 0x10c7a2,ram:0xfff85336/2,
-0x10ad0c,0x1b0458,0x68f80,0x37794,2D,,stackarg:+56 (no resolved caller of 0x10aad0),unknown,
-0x10b8b4,0x1af974,0x68fc4,0x377e0,2D,,unknown,pointer-arg (no resolved caller),
-0x10ebd6,0x1b1808,0x691b4,0x377f4,3D,param:r4 (no resolved caller of 0x10ebb8),param:r5 (no resolved caller of 0x10ebb8),unknown,Closed Loop Target Cold-Start Trim (TGVs Closed)
-0x10ebf6,0x1b3448,0x691dc,0x379f4,3D,param:r6 (no resolved caller of 0x10ebb8),param:r7 (no resolved caller of 0x10ebb8),unknown,
-0x10ec74,0x1af6d8,0x691fc,0x37bf4,2D,,derived(rom:0x2b890 stackarg:+0) (no resolved caller of 0x10ebb8),unknown,
+0x10ad0c,0x1b0458,0x68f80,0x37794,2D,,unknown via 0x10ce2a,unknown,
+0x10b8b4,0x1af974,0x68fc4,0x377e0,2D,,unknown,pointer-unknown via 0x10d40e,
+0x10ebd6,0x1b1808,0x691b4,0x377f4,3D,ram:0xfff895b8/2 via 0x10c95c,ram:0xfff818fc/4 via 0x10c95c,unknown,Closed Loop Target Cold-Start Trim (TGVs Closed)
+0x10ebf6,0x1b3448,0x691dc,0x379f4,3D,ram:0xfff8d56c/2 via 0x10c95c,ram:0xfff8abb6/1 via 0x10c95c,unknown,
+0x10ec74,0x1af6d8,0x691fc,0x37bf4,2D,,derived from unknown via 0x10c95c,unknown,
 0xe9920,0x1aff6c,0x67634,0x380e2,2D,,stack via 0xf0888,unknown,Minimum Ignition Timing (Coolant)
 0xebe5a,0x1aff6c,0x6785c,0x380e2,2D,,ram:0xfff88dd4/2,unknown,Minimum Ignition Timing (Coolant)
 0xee3e2,0x1b3018,0x67bfc,0x380f5,3D,ram:0xfff8d424/2 via 0xefb68,ram:0xfff9dd61/1 via 0xefb68,ram:0xfff8ad1b/1 via 0xefb68,Ignition Dwell Time
@@ -2167,29 +2167,29 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x1cd5b2,0x1aff6c,0x6cfe4,0x5649a,2D,,param:r7 (no resolved caller of 0x1cd59c),unknown,Cold Start Timing Monitor Band (Coolant)
 0x1cd602,0x1aff6c,0x6cff0,0x5649a,2D,,param:r7 (no resolved caller of 0x1cd5ec),unknown,Cold Start Timing Monitor Band (Coolant)
 0x1ccf40,0x1af974,0x6cfd8,0x564aa,2D,,param:r5 (no resolved caller of 0x1ccf20),unknown,
-0x10b274,0x1af974,0x68fa0,0x564e6,2D,,param:r6 (no resolved caller of 0x10b260),pointer-arg (no resolved caller),
-0x10b284,0x1af974,0x68fac,0x56506,2D,,param:r6 (no resolved caller of 0x10b260),pointer-arg (no resolved caller),
-0x10b52a,0x1af974,0x68fb8,0x56538,2D,,unknown,pointer-arg (no resolved caller),Closed Loop Learning Step
-0x10c632,0x1af6d8,0x68fdc,0x56557,2D,,stackarg:+36 (no resolved caller of 0x10c4c8),unknown,LTFT Coolant Scaling (Positive)
-0x10c63c,0x1af6d8,0x68fdc,0x56557,2D,,stackarg:+36 (no resolved caller of 0x10c4c8),unknown,LTFT Coolant Scaling (Positive)
-0x10c64c,0x1af6d8,0x68fd0,0x56567,2D,,stackarg:+36 (no resolved caller of 0x10c4c8),unknown,LTFT Coolant Scaling (Negative)
-0x10c656,0x1af6d8,0x68fd0,0x56567,2D,,stackarg:+36 (no resolved caller of 0x10c4c8),unknown,LTFT Coolant Scaling (Negative)
-0x10c6f0,0x1b2f00,0x68ffc,0x565ae,3D,param:r5 (no resolved caller of 0x10c6d8),param:r6 (no resolved caller of 0x10c6d8),ram:0xfff852dc/1,
-0x10c6fe,0x1b2f00,0x69010,0x565ee,3D,param:r5 (no resolved caller of 0x10c6d8),param:r6 (no resolved caller of 0x10c6d8),ram:0xfff852dc/1,
+0x10b274,0x1af974,0x68fa0,0x564e6,2D,,ram:0xfff88dd4/2 via 0x10d8b8,pointer-unknown via 0x10d8b8,
+0x10b284,0x1af974,0x68fac,0x56506,2D,,ram:0xfff88dd4/2 via 0x10d8b8,pointer-unknown via 0x10d8b8,
+0x10b52a,0x1af974,0x68fb8,0x56538,2D,,unknown,pointer-unknown via 0x10d27c,Closed Loop Learning Step
+0x10c632,0x1af6d8,0x68fdc,0x56557,2D,,unknown via 0x10d7e0,unknown,LTFT Coolant Scaling (Positive)
+0x10c63c,0x1af6d8,0x68fdc,0x56557,2D,,unknown via 0x10d7e0,unknown,LTFT Coolant Scaling (Positive)
+0x10c64c,0x1af6d8,0x68fd0,0x56567,2D,,unknown via 0x10d7e0,unknown,LTFT Coolant Scaling (Negative)
+0x10c656,0x1af6d8,0x68fd0,0x56567,2D,,unknown via 0x10d7e0,unknown,LTFT Coolant Scaling (Negative)
+0x10c6f0,0x1b2f00,0x68ffc,0x565ae,3D,ram:0xfff8d42c/1 via 0x10d12c,ram:0xfff8abb6/1 via 0x10d12c,ram:0xfff852dc/1 | unknown via return to 0x10d12c,
+0x10c6fe,0x1b2f00,0x69010,0x565ee,3D,ram:0xfff8d42c/1 via 0x10d12c,ram:0xfff8abb6/1 via 0x10d12c,ram:0xfff852dc/1 | unknown via return to 0x10d12c,
 0x10e026,0x1b2f00,0x6906c,0x56680,3D,unknown,unknown,store-base-unknown,Closed Loop Integral Gain (Positive Error)
 0x10e036,0x1b2f00,0x69080,0x566c0,3D,unknown,unknown,store-base-unknown,Closed Loop Integral Gain (Negative Error)
-0x10dedc,0x1b0200,0x69030,0x56700,2D,,stackarg:+4 (no resolved caller of 0x10dd00),ram:0xfff85316/2,"Closed Loop Integral Error Shaping (Idle, Positive Error)"
+0x10dedc,0x1b0200,0x69030,0x56700,2D,,unknown via 0x10d58e,ram:0xfff85316/2,"Closed Loop Integral Error Shaping (Idle, Positive Error)"
 0x10df00,0x1b0200,0x69024,0x56720,2D,,unknown,unknown,"Closed Loop Integral Error Shaping (Idle, Negative Error)"
-0x10df8a,0x1b0200,0x69054,0x56740,2D,,stackarg:+4 (no resolved caller of 0x10dd00),ram:0xfff85318/2,"Closed Loop Integral Error Shaping (Warm, Positive Error)"
-0x10dfb4,0x1b0200,0x69060,0x56760,2D,,stackarg:+4 (no resolved caller of 0x10dd00),ram:0xfff85318/2,"Closed Loop Integral Error Shaping (Cold, Positive Error)"
+0x10df8a,0x1b0200,0x69054,0x56740,2D,,unknown via 0x10d58e,ram:0xfff85318/2,"Closed Loop Integral Error Shaping (Warm, Positive Error)"
+0x10dfb4,0x1b0200,0x69060,0x56760,2D,,unknown via 0x10d58e,ram:0xfff85318/2,"Closed Loop Integral Error Shaping (Cold, Positive Error)"
 0x10df50,0x1b0200,0x6903c,0x56780,2D,,unknown,unknown,"Closed Loop Integral Error Shaping (Warm, Negative Error)"
 0x10df6a,0x1b0200,0x69048,0x567a0,2D,,stack,unknown,"Closed Loop Integral Error Shaping (Cold, Negative Error)"
-0x10dec0,0x1af664,0x69094,0x567c0,2D,,stackarg:+12 (no resolved caller of 0x10dd00),ram:0xfff85308/1,
-0x10e35e,0x1af974,0x690a0,0x567e4,2D,,param:r7 (no resolved caller of 0x10e330),pointer-arg (no resolved caller),
+0x10dec0,0x1af664,0x69094,0x567c0,2D,,unknown via 0x10d58e,ram:0xfff85308/1,
+0x10e35e,0x1af974,0x690a0,0x567e4,2D,,ram:0xfff88dd4/2 via 0x10c8c8,pointer-unknown via 0x10c8c8 | unknown via return to 0x10c8c8,
 0x13188e,0x1af974,0x69e20,0x567e4,2D,,unknown via 0x13323c,pointer-unknown via 0x13323c,
-0x10e494,0x1b3340,0x690c0,0x56814,3D,param:r4 (no resolved caller of 0x10e414),param:r5 (no resolved caller of 0x10e414),unknown,"Closed Loop Target (TGVs Closed, EGR Active)"
-0x10e638,0x1b3340,0x69110,0x56a14,3D,param:r4 (no resolved caller of 0x10e414),param:r5 (no resolved caller of 0x10e414),unknown,Closed Loop Target (Catalyst Monitor Active)
-0x10f072,0x1b0320,0x69234,0x56c3e,2D,,stackarg:+24 (no resolved caller of 0x10efbc),pointer-arg (no resolved caller),
+0x10e494,0x1b3340,0x690c0,0x56814,3D,ram:0xfff8d426/1 via 0x10cae0,ram:0xfff8abb6/1 via 0x10cae0,unknown,"Closed Loop Target (TGVs Closed, EGR Active)"
+0x10e638,0x1b3340,0x69110,0x56a14,3D,ram:0xfff8d426/1 via 0x10cae0,ram:0xfff8abb6/1 via 0x10cae0,unknown,Closed Loop Target (Catalyst Monitor Active)
+0x10f072,0x1b0320,0x69234,0x56c3e,2D,,unknown via 0x10d0f8,pointer-unknown via 0x10d0f8,
 0x110824,0x1af974,0x6924c,0x56cc8,2D,,param:r6 (no resolved caller of 0x1107b0),ram:0xfff853cc/2,
 0x110814,0x1af974,0x69240,0x56cd8,2D,,param:r6 (no resolved caller of 0x1107b0),ram:0xfff853ca/2,
 0x111b3e,0x75cc,,0x56cf4,2D,,stack,unknown,

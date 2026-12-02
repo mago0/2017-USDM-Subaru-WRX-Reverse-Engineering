@@ -280,6 +280,16 @@ def main():
         v = verdict_at(res, addr)
         check(res.evidence_class(v) == 'static+ghidra', 'T11 Idle Base Air %#x: static+ghidra (%s)' % (
             addr, res.evidence_class(v)))
+    # the four tables that lost and regained evidence sites across the functions.csv cleanups: each must be
+    # static+ghidra and every one of its evidence instructions must be in the Ghidra cross-check
+    xc_ok = {int(r['addr'], 16) for r in xc if r['agree'] == '1'}
+    for addr in (0x235AD, 0x64604, 0x64606, 0x625C3):
+        v = verdict_at(res, addr)
+        sites = res.evidence_sites(v)
+        missing = sorted(hex(a) for a in sites - xc_ok)
+        check(res.evidence_class(v) == 'static+ghidra' and sites and not missing,
+              'T11 %s %#x: static+ghidra, %d evidence instructions all Ghidra cross-checked (reads at %s) %s' % (
+                  v.name, addr, len(sites), ' '.join(map(hex, v.calls)), missing[:6]))
 
     # T12 - contract with the WS1 consumer (write_pipeline.resolver.S0CsvResolver reads data/s0_verdicts.csv and
     # data/s0_descriptors.csv): the S0 outputs load, give the expected verdicts, and pass WS1's example edit under
