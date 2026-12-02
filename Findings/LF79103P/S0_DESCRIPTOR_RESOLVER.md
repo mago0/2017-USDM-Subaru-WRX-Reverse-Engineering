@@ -943,3 +943,23 @@ screens. Against the 447-entry list:
 All of those addresses are already in `data/delay_slot_resolution.csv`, filed under the false entry's name, and
 classified there as literal pools or pointer tables. So the whole-ROM conclusion stands, but per-function gating and
 attribution are off. A fixed `functions.csv` corrects both.
+
+**After the harness `functions.csv` fix** (`0438473`: 2,427 literal-pool words removed, 10,529 → 8,102 entries):
+
+- The S0 outputs are regenerated, and `s0_ci.sh --ghidra` passes, both with `--update` and clean.
+- **1,539 of 1,539 VERIFIED**: 1,533 `static+ghidra`, 6 `emulator-only`. Own decoder vs Ghidra: 18,711 instructions,
+  0 disagreements.
+- `data/s0_false_entries.csv` now lists the **191** entries that remain: `inside-body` 145, `branch-into-body` 44,
+  `branch-to-entry-only` 2.
+- **New:** with the remaining junk seeds gone, a second lookup of Accelerator Pedal Scaling `0x62AA6` is decoded
+  (`0xAFD36` loads descriptor `0x72EC8`; call `0xAFD3C`). That descriptor reads the same data through another axis
+  copy, `0x62AE6`, whose values equal those of the definition's axis `0x62AC6`, probably the second pedal sensor.
+  - The verdict rule now allows several descriptors with the same kind, dims and cell type to differ in their axes,
+    when the definition's axis is among them. The others are noted as `ALSO_READ_WITH_AXIS:<addr>`, with
+    `(identical values)` when they match.
+  - **For tuning:** an edit of the definition's axis does not reach the second copy.
+  - `DESC_CONFLICT` remains for kind, dims or cell-type differences, or when no descriptor uses the definition's axis.
+  - Test T14 covers it.
+- `delay_slot_screen.py` with the new file: 34 containing functions still have a truncated per-function extent. For 2
+  of them (`0x9FBEE`: `bra` at `0x9FC86`; `0xA9E44`: `bra` at `0xA9FD2`) the corrected extent turns a PASS into one
+  hit. Both addresses are already classified `POOL` in `data/delay_slot_resolution.csv`.

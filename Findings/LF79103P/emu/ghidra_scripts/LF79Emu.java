@@ -57,6 +57,11 @@
 // branch whose slot holds a PC-relative load (mov.w/mov.l @(disp,PC), mova), the case stops with
 // GATE. Ghidra would compute that literal from the slot address; the run must not choose a rule.
 //
+// SH-2A fix-up (Ghidra superh.sinc): 'mov.{b,w,l} Rn,@-Rn' (same register) must store the value Rn had
+// before the decrement; SLEIGH decrements first and stores the new value. The firmware relies on the hardware
+// behaviour (CPU self-test 0xB8B94 saves r15 with mov.l r15,@-r15 and restores it with mov.l @r15+,r15), so
+// after such an instruction the harness rewrites the stored value with the pre-decrement register value.
+// Known remaining gap: SLEIGH float ops ignore FPSCR.RM / DN (round-to-zero, denormal flush).
 // Write attribution: a store in a branch delay slot is reported with the branch's PC, because the
 // emulator steps a delayed branch and its slot as one unit.
 // Report per case: end reason, steps, final registers, writes (pc, addr, size, value), first reads
@@ -252,7 +257,16 @@ public class LF79Emu extends GhidraScript {
             emu.writeRegister(emu.getPCRegister(), BigInteger.valueOf(0xE8));
             int bs = 0;
             while (bs < 20000000 && emu.getExecutionAddress().getOffset() != c.bootUntil) {
+                long bpc = emu.getExecutionAddress().getOffset();
+                int bx = bpc < 0x200000 ? w(bpc) : 0;
+                boolean bself = (bx & 0xF00C) == 0x2004 && (bx & 0x3) != 0x3 && ((bx >> 8) & 0xF) == ((bx >> 4) & 0xF);
+                long bpre = bself ? emu.readRegister("r" + ((bx >> 8) & 0xF)).longValue() : 0;
                 if (!emu.step(monitor)) throw new RuntimeException("boot failed: " + emu.getLastError());
+                if (bself) {
+                    int sz = 1 << (bx & 0x3);
+                    long a = emu.readRegister("r" + ((bx >> 8) & 0xF)).longValue();
+                    emu.writeMemoryValue(toAddr(a), sz, bpre & (sz == 4 ? 0xFFFFFFFFL : sz == 2 ? 0xFFFF : 0xFF));
+                }
                 bs++;
             }
             if (emu.getExecutionAddress().getOffset() != c.bootUntil)
@@ -332,9 +346,16 @@ public class LF79Emu extends GhidraScript {
             if (ins == null) ins = currentProgram.getListing().getInstructionAt(toAddr(pc));
             FlowType ft = ins != null ? ins.getFlowType() : null;
             lastPc = pc;
+            boolean selfPush = (x & 0xF00C) == 0x2004 && (x & 0x3) != 0x3 && ((x >> 8) & 0xF) == ((x >> 4) & 0xF);
+            long preVal = selfPush ? emu.readRegister("r" + ((x >> 8) & 0xF)).longValue() : 0;
             if (!emu.step(monitor)) {
                 reason = "ERROR " + emu.getLastError();
                 break;
+            }
+            if (selfPush) {
+                int sz = 1 << (x & 0x3);   // 0x2nn4 .b, 0x2nn5 .w, 0x2nn6 .l
+                long a = emu.readRegister("r" + ((x >> 8) & 0xF)).longValue();
+                emu.writeMemoryValue(toAddr(a), sz, preVal & (sz == 4 ? 0xFFFFFFFFL : sz == 2 ? 0xFFFF : 0xFF));
             }
             steps++;
             if (c.stackGuard) {

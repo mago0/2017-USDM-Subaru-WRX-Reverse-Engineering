@@ -382,8 +382,8 @@ watch 0 1
 expectcall 0x1AF974 0xd7f34 0x65e98
 end
 
-case de08e    # FUN_000DDE18 (fill 0x00, args 1): jsr @r2 at 0xDE08E -> 0x1B0BE4 with 0x6696C
-pc 0xDDE18
+case de08e    # FUN_000DDE20 (entry; 0xDDE18 in functions.csv is a literal-pool word) (args 1): jsr @r2 at 0xDE08E -> 0x1B0BE4 with 0x6696C
+pc 0xDDE20
 reg r4 1
 reg r5 1
 reg r6 1
@@ -432,7 +432,7 @@ expectreg r4 0x67E34
 end
 
 case u02_pass_b70_m30    # FFF8AE6B bit7 = 0, FFF8AE8B == 3: 0; FFF891B8 gate chain pass
-pc 0xAFD74
+pc 0xAFB10
 fill 0xFFF80000 0x1E000 0x0
 mem 0xFFF8D424 2 0xFFFF
 mem 0xFFF8AE6B 1 0
@@ -443,7 +443,7 @@ expectcall 0x7408 0xaff68 0x72ef8
 end
 
 case u02_pass_b70_m31    # FFF8AE6B bit7 = 0, FFF8AE8B == 3: 1; FFF891B8 gate chain pass
-pc 0xAFD74
+pc 0xAFB10
 fill 0xFFF80000 0x1E000 0x0
 mem 0xFFF8D424 2 0xFFFF
 mem 0xFFF8AE6B 1 0
@@ -454,7 +454,7 @@ expectcall 0x7408 0xaff68 0x72eec
 end
 
 case u02_pass_b71_m30    # FFF8AE6B bit7 = 1, FFF8AE8B == 3: 0; FFF891B8 gate chain pass
-pc 0xAFD74
+pc 0xAFB10
 fill 0xFFF80000 0x1E000 0x0
 mem 0xFFF8D424 2 0xFFFF
 mem 0xFFF8AE6B 1 128
@@ -465,7 +465,7 @@ expectcall 0x7408 0xaff68 0x72f10
 end
 
 case u02_pass_b71_m31    # FFF8AE6B bit7 = 1, FFF8AE8B == 3: 1; FFF891B8 gate chain pass
-pc 0xAFD74
+pc 0xAFB10
 fill 0xFFF80000 0x1E000 0x0
 mem 0xFFF8D424 2 0xFFFF
 mem 0xFFF8AE6B 1 128
@@ -476,7 +476,7 @@ expectcall 0x7408 0xaff68 0x72f04
 end
 
 case u02_fail_b70_m30    # FFF8AE6B bit7 = 0, FFF8AE8B == 3: 0; FFF891B8 gate chain fail
-pc 0xAFD74
+pc 0xAFB10
 fill 0xFFF80000 0x1E000 0xff
 mem 0xFFF8AE6B 1 0
 mem 0xFFF8AE8B 1 0
@@ -486,7 +486,7 @@ expectcall 0x7408 0xb008a 0x72ed4
 end
 
 case u02_fail_b70_m31    # FFF8AE6B bit7 = 0, FFF8AE8B == 3: 1; FFF891B8 gate chain fail
-pc 0xAFD74
+pc 0xAFB10
 fill 0xFFF80000 0x1E000 0xff
 mem 0xFFF8AE6B 1 0
 mem 0xFFF8AE8B 1 3
@@ -496,7 +496,7 @@ expectcall 0x7408 0xb008a 0x72ed4
 end
 
 case u02_fail_b71_m30    # FFF8AE6B bit7 = 1, FFF8AE8B == 3: 0; FFF891B8 gate chain fail
-pc 0xAFD74
+pc 0xAFB10
 fill 0xFFF80000 0x1E000 0xff
 mem 0xFFF8AE6B 1 128
 mem 0xFFF8AE8B 1 0
@@ -506,7 +506,7 @@ expectcall 0x7408 0xb008a 0x72ee0
 end
 
 case u02_fail_b71_m31    # FFF8AE6B bit7 = 1, FFF8AE8B == 3: 1; FFF891B8 gate chain fail
-pc 0xAFD74
+pc 0xAFB10
 fill 0xFFF80000 0x1E000 0xff
 mem 0xFFF8AE6B 1 128
 mem 0xFFF8AE8B 1 3

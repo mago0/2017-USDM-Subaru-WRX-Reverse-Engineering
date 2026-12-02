@@ -2,9 +2,9 @@
 # OS tasks: 10 bodies reached through the OS wrappers at 0xB8A54-0xB8B74 (byte pattern 4F22 2F96 2F86 D804
 # D904 490B: r8 = task body, jsr to the OS helper at 0x74): 0x1E23F6, 0x1E251C, 0x1E2564, 0x1E26E0, 0x1E3494,
 # 0x1E388A, 0x1E3F5C, 0x1E43A2, 0x1E446A, 0x1E46C8; plus the dispatchers in the OS table at 0x1E926C:
-# 0x1E4638, 0x1E4670, 0x1E46B8, 0x1E4732, 0x1E47D8, 0x1E47F0. 0x1E26E0 calls the register-dump routine 0xB8B94
-# (saves every CPU register; looks like a fault snapshot before a reset) under these synthetic inputs; it is
-# stubbed so the loop continues.
+# 0x1E4638, 0x1E4670, 0x1E46B8, 0x1E4732, 0x1E47D8, 0x1E47F0. 0x1E26E0 runs the CPU self-test 0xB8B94 every
+# pass (cpu_selftest.spec); its FPU check needs round-to-zero arithmetic that Ghidra's float p-code does not
+# model, so it is stubbed to return 0 (pass), as on a correct FPU.
 # Stimulus: ignition FFF8A83C, starter pulse FFF8A837, engine-speed byte FFF8D432 (state 4 -> 1 -> 2 -> 3);
 # C71C inputs FFF8B3EC, FFF8B956, FFF8ACCD, FFF8AC3C, FFF814A6, FFF8AC0A; FFF88C1E = 1; FFF846D8 = 0 (the
 # initialised-data value 1 of the split-cut request ACA8 is otherwise kept, because FFF8AE34 stays 0); FFF8AE38
@@ -29,7 +29,7 @@ iostub 0xFFFFE807 0x01
 reg r2 0
 entryframe 0 0 ret
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 pin 0xFFF8A83C 1 0x01
 pin 0xFFF8A837 1 0x00 0 48
 pin 0xFFF8A837 1 0x01 48 100000

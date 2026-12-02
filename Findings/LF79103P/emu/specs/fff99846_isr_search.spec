@@ -1,169 +1,11 @@
-# FFF99846 bit1 search: every distinct target in the live vector table (0x1F0000, entries 4..511, excluding the
-# 0xE8 catch-all; 52 values, some odd and therefore not code) run once after a full boot, entered as an interrupt
-# (entryframe = PC sentinel, SR 0 for rte). 43 return through rte; 9 end in ERROR / PC-OUTSIDE-ROM / MAXSTEPS
-# under synthetic state. FFF99846 is never written. Together with stimulus_whole_chain.spec (16 OS task bodies):
-# no task or interrupt handler run here sets FFF99846 bit1.
-case isr_9d331
-pc 0x9d331
-boot
-bootuntil 0x1E1950
-iostub 0xFFFE6030 0x03
-iostub 0xFFFFD003 0x08
-iostub 0xFFFFFF92 0x04
-iostub 0xFFFFB803 0xA0
-iostub 0xFFFFB003 0xA0
-iocounter 0xFFFFF220 4 1
-iostub 0xFFFFE802 0x01
-iostub 0xFFFFE807 0x01
-entryframe ret 0
-stackguard
-stub 0xB8B94
-maxsteps 2000000
-watch 0xFFF99846 0xFFF99847
-expectmask 0xFFF99846 1 0x02 0x00
-end
+# FFF99846 bit1 search over the interrupt handlers. Live vector table 0x1F0000 (VBR after boot): 489 entries
+# (indexes 0..488, 0x1F0000-0x1F07A3); from 0x1F07A4 the bytes are handler trampolines (mov.l @(disp,PC),r3;
+# jmp @r3), not table entries. Indexes 0/2 and the unused vectors hold the catch-all 0xE8; index 1 holds the
+# stack 0xFFFA0000. 44 non-default vectors point at 44 distinct handlers; each runs once after a full
+# boot, entered as an interrupt (entryframe = PC sentinel, SR 0 for rte), with the CPU self-test stubbed as pass.
+# FFF99846 bit1 must stay clear.
 
-case isr_9d332
-pc 0x9d332
-boot
-bootuntil 0x1E1950
-iostub 0xFFFE6030 0x03
-iostub 0xFFFFD003 0x08
-iostub 0xFFFFFF92 0x04
-iostub 0xFFFFB803 0xA0
-iostub 0xFFFFB003 0xA0
-iocounter 0xFFFFF220 4 1
-iostub 0xFFFFE802 0x01
-iostub 0xFFFFE807 0x01
-entryframe ret 0
-stackguard
-stub 0xB8B94
-maxsteps 2000000
-watch 0xFFF99846 0xFFF99847
-expectmask 0xFFF99846 1 0x02 0x00
-end
-
-case isr_9d333
-pc 0x9d333
-boot
-bootuntil 0x1E1950
-iostub 0xFFFE6030 0x03
-iostub 0xFFFFD003 0x08
-iostub 0xFFFFFF92 0x04
-iostub 0xFFFFB803 0xA0
-iostub 0xFFFFB003 0xA0
-iocounter 0xFFFFF220 4 1
-iostub 0xFFFFE802 0x01
-iostub 0xFFFFE807 0x01
-entryframe ret 0
-stackguard
-stub 0xB8B94
-maxsteps 2000000
-watch 0xFFF99846 0xFFF99847
-expectmask 0xFFF99846 1 0x02 0x00
-end
-
-case isr_9d334
-pc 0x9d334
-boot
-bootuntil 0x1E1950
-iostub 0xFFFE6030 0x03
-iostub 0xFFFFD003 0x08
-iostub 0xFFFFFF92 0x04
-iostub 0xFFFFB803 0xA0
-iostub 0xFFFFB003 0xA0
-iocounter 0xFFFFF220 4 1
-iostub 0xFFFFE802 0x01
-iostub 0xFFFFE807 0x01
-entryframe ret 0
-stackguard
-stub 0xB8B94
-maxsteps 2000000
-watch 0xFFF99846 0xFFF99847
-expectmask 0xFFF99846 1 0x02 0x00
-end
-
-case isr_9d335
-pc 0x9d335
-boot
-bootuntil 0x1E1950
-iostub 0xFFFE6030 0x03
-iostub 0xFFFFD003 0x08
-iostub 0xFFFFFF92 0x04
-iostub 0xFFFFB803 0xA0
-iostub 0xFFFFB003 0xA0
-iocounter 0xFFFFF220 4 1
-iostub 0xFFFFE802 0x01
-iostub 0xFFFFE807 0x01
-entryframe ret 0
-stackguard
-stub 0xB8B94
-maxsteps 2000000
-watch 0xFFF99846 0xFFF99847
-expectmask 0xFFF99846 1 0x02 0x00
-end
-
-case isr_9d336
-pc 0x9d336
-boot
-bootuntil 0x1E1950
-iostub 0xFFFE6030 0x03
-iostub 0xFFFFD003 0x08
-iostub 0xFFFFFF92 0x04
-iostub 0xFFFFB803 0xA0
-iostub 0xFFFFB003 0xA0
-iocounter 0xFFFFF220 4 1
-iostub 0xFFFFE802 0x01
-iostub 0xFFFFE807 0x01
-entryframe ret 0
-stackguard
-stub 0xB8B94
-maxsteps 2000000
-watch 0xFFF99846 0xFFF99847
-expectmask 0xFFF99846 1 0x02 0x00
-end
-
-case isr_9d337
-pc 0x9d337
-boot
-bootuntil 0x1E1950
-iostub 0xFFFE6030 0x03
-iostub 0xFFFFD003 0x08
-iostub 0xFFFFFF92 0x04
-iostub 0xFFFFB803 0xA0
-iostub 0xFFFFB003 0xA0
-iocounter 0xFFFFF220 4 1
-iostub 0xFFFFE802 0x01
-iostub 0xFFFFE807 0x01
-entryframe ret 0
-stackguard
-stub 0xB8B94
-maxsteps 2000000
-watch 0xFFF99846 0xFFF99847
-expectmask 0xFFF99846 1 0x02 0x00
-end
-
-case isr_9d338
-pc 0x9d338
-boot
-bootuntil 0x1E1950
-iostub 0xFFFE6030 0x03
-iostub 0xFFFFD003 0x08
-iostub 0xFFFFFF92 0x04
-iostub 0xFFFFB803 0xA0
-iostub 0xFFFFB003 0xA0
-iocounter 0xFFFFF220 4 1
-iostub 0xFFFFE802 0x01
-iostub 0xFFFFE807 0x01
-entryframe ret 0
-stackguard
-stub 0xB8B94
-maxsteps 2000000
-watch 0xFFF99846 0xFFF99847
-expectmask 0xFFF99846 1 0x02 0x00
-end
-
-case isr_1ce454
+case isr_1ce454    # vector index 140
 pc 0x1ce454
 boot
 bootuntil 0x1E1950
@@ -177,13 +19,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce46c
+case isr_1ce46c    # vector index 203
 pc 0x1ce46c
 boot
 bootuntil 0x1E1950
@@ -197,13 +39,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce484
+case isr_1ce484    # vector index 176
 pc 0x1ce484
 boot
 bootuntil 0x1E1950
@@ -217,13 +59,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce49c
+case isr_1ce49c    # vector index 177
 pc 0x1ce49c
 boot
 bootuntil 0x1E1950
@@ -237,13 +79,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce4b4
+case isr_1ce4b4    # vector index 178
 pc 0x1ce4b4
 boot
 bootuntil 0x1E1950
@@ -257,13 +99,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce4cc
+case isr_1ce4cc    # vector index 179
 pc 0x1ce4cc
 boot
 bootuntil 0x1E1950
@@ -277,13 +119,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce4e4
+case isr_1ce4e4    # vector index 249
 pc 0x1ce4e4
 boot
 bootuntil 0x1E1950
@@ -297,13 +139,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce4fc
+case isr_1ce4fc    # vector index 250
 pc 0x1ce4fc
 boot
 bootuntil 0x1E1950
@@ -317,13 +159,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce514
+case isr_1ce514    # vector index 444
 pc 0x1ce514
 boot
 bootuntil 0x1E1950
@@ -337,13 +179,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce52c
+case isr_1ce52c    # vector index 445
 pc 0x1ce52c
 boot
 bootuntil 0x1E1950
@@ -357,13 +199,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce544
+case isr_1ce544    # vector index 456
 pc 0x1ce544
 boot
 bootuntil 0x1E1950
@@ -377,13 +219,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce55c
+case isr_1ce55c    # vector index 457
 pc 0x1ce55c
 boot
 bootuntil 0x1E1950
@@ -397,13 +239,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce574
+case isr_1ce574    # vector index 459
 pc 0x1ce574
 boot
 bootuntil 0x1E1950
@@ -417,13 +259,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce58c
+case isr_1ce58c    # vector index 460
 pc 0x1ce58c
 boot
 bootuntil 0x1E1950
@@ -437,13 +279,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce5a4
+case isr_1ce5a4    # vector index 202
 pc 0x1ce5a4
 boot
 bootuntil 0x1E1950
@@ -457,13 +299,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce5d4
+case isr_1ce5d4    # vector index 218
 pc 0x1ce5d4
 boot
 bootuntil 0x1E1950
@@ -477,13 +319,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce5ec
+case isr_1ce5ec    # vector index 219
 pc 0x1ce5ec
 boot
 bootuntil 0x1E1950
@@ -497,13 +339,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce604
+case isr_1ce604    # vector index 255
 pc 0x1ce604
 boot
 bootuntil 0x1E1950
@@ -517,13 +359,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce61c
+case isr_1ce61c    # vector index 252
 pc 0x1ce61c
 boot
 bootuntil 0x1E1950
@@ -537,13 +379,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce634
+case isr_1ce634    # vector index 226
 pc 0x1ce634
 boot
 bootuntil 0x1E1950
@@ -557,13 +399,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce64c
+case isr_1ce64c    # vector index 227
 pc 0x1ce64c
 boot
 bootuntil 0x1E1950
@@ -577,13 +419,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce664
+case isr_1ce664    # vector index 263
 pc 0x1ce664
 boot
 bootuntil 0x1E1950
@@ -597,13 +439,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce67c
+case isr_1ce67c    # vector index 260
 pc 0x1ce67c
 boot
 bootuntil 0x1E1950
@@ -617,13 +459,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce694
+case isr_1ce694    # vector index 240
 pc 0x1ce694
 boot
 bootuntil 0x1E1950
@@ -637,13 +479,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce6ac
+case isr_1ce6ac    # vector index 216
 pc 0x1ce6ac
 boot
 bootuntil 0x1E1950
@@ -657,13 +499,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce6c4
+case isr_1ce6c4    # vector index 217
 pc 0x1ce6c4
 boot
 bootuntil 0x1E1950
@@ -677,13 +519,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce6dc
+case isr_1ce6dc    # vector index 254
 pc 0x1ce6dc
 boot
 bootuntil 0x1E1950
@@ -697,13 +539,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce6f4
+case isr_1ce6f4    # vector index 253
 pc 0x1ce6f4
 boot
 bootuntil 0x1E1950
@@ -717,13 +559,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce70c
+case isr_1ce70c    # vector index 116
 pc 0x1ce70c
 boot
 bootuntil 0x1E1950
@@ -737,13 +579,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce724
+case isr_1ce724    # vector index 200
 pc 0x1ce724
 boot
 bootuntil 0x1E1950
@@ -757,13 +599,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce73c
+case isr_1ce73c    # vector index 424
 pc 0x1ce73c
 boot
 bootuntil 0x1E1950
@@ -777,13 +619,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce754
+case isr_1ce754    # vector index 425
 pc 0x1ce754
 boot
 bootuntil 0x1E1950
@@ -797,13 +639,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce76c
+case isr_1ce76c    # vector index 426
 pc 0x1ce76c
 boot
 bootuntil 0x1E1950
@@ -817,13 +659,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce784
+case isr_1ce784    # vector index 427
 pc 0x1ce784
 boot
 bootuntil 0x1E1950
@@ -837,13 +679,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce79c
+case isr_1ce79c    # vector index 376
 pc 0x1ce79c
 boot
 bootuntil 0x1E1950
@@ -857,13 +699,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1ce7b4
+case isr_1ce7b4    # vector index 384
 pc 0x1ce7b4
 boot
 bootuntil 0x1E1950
@@ -877,13 +719,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1d3a3c
+case isr_1d3a3c    # vector index 153
 pc 0x1d3a3c
 boot
 bootuntil 0x1E1950
@@ -897,13 +739,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1d3ab2
+case isr_1d3ab2    # vector index 160
 pc 0x1d3ab2
 boot
 bootuntil 0x1E1950
@@ -917,13 +759,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1d3b28
+case isr_1d3b28    # vector index 161
 pc 0x1d3b28
 boot
 bootuntil 0x1E1950
@@ -937,13 +779,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1d3b9e
+case isr_1d3b9e    # vector index 152
 pc 0x1d3b9e
 boot
 bootuntil 0x1E1950
@@ -957,13 +799,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1d4240
+case isr_1d4240    # vector index 157
 pc 0x1d4240
 boot
 bootuntil 0x1E1950
@@ -977,13 +819,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1d431c
+case isr_1d431c    # vector index 156
 pc 0x1d431c
 boot
 bootuntil 0x1E1950
@@ -997,13 +839,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1dfdd4
+case isr_1dfdd4    # vector index 64
 pc 0x1dfdd4
 boot
 bootuntil 0x1E1950
@@ -1017,13 +859,13 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00
 end
 
-case isr_1dff7c
+case isr_1dff7c    # vector index 11
 pc 0x1dff7c
 boot
 bootuntil 0x1E1950
@@ -1037,7 +879,7 @@ iostub 0xFFFFE802 0x01
 iostub 0xFFFFE807 0x01
 entryframe ret 0
 stackguard
-stub 0xB8B94
+stub 0xB8B94 0
 maxsteps 2000000
 watch 0xFFF99846 0xFFF99847
 expectmask 0xFFF99846 1 0x02 0x00

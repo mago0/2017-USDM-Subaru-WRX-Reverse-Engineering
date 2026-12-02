@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import s0_decode as dec            # noqa: E402
 from s0_routines import NOT_LOOKUP, load_routines  # noqa: E402
 
-VERSION = 's0-m9'
+VERSION = 's0-m10'
 # References: own decoder (s0_decode.py). Routine signatures: 'hand' (human review of a Capstone window) or
 # 'auto' (s0_propose.py, Capstone dataflow). Ghidra cross-decode of sites and routines is milestone M5.
 DECODERS = {'hand': 'own+capstone-hand', 'auto': 'own+capstone-auto', 'own': 'own'}
@@ -861,9 +861,28 @@ class Resolver:
         if prov != ['direct']:
             v.notes.append('PROVENANCE:' + ','.join(prov))
         v.routines = sorted({r for d in descs for r in self.routine_of(d.addr)})
-        shapes = {(d.kind, d.nx, d.ny, d.x_axis, d.y_axis, self.cell_type(d.addr)) for d in descs}
+        shapes = {(d.kind, d.nx, d.ny, self.cell_type(d.addr)) for d in descs}
         if len(shapes) > 1:
             bad.append('DESC_CONFLICT')
+        # Same data read through different axis copies (e.g. two sensors sharing one output table): use the
+        # descriptor whose axes match the definition; note the others (an axis edit would not reach them).
+        ax_def, ay_def = _hex(row['axis_x_address']), _hex(row['axis_y_address'])
+        if len({(d.x_axis, d.y_axis) for d in descs}) > 1:
+            want = (ax_def, ay_def) if descs[0].kind == '3D' else (ay_def or ax_def, None)
+            match = [d for d in descs if (d.x_axis, d.y_axis) == want]
+            if not match:
+                bad.append('DESC_CONFLICT')
+            else:
+                descs = match + [d for d in descs if d not in match]
+                main_axes = self.axes(descs[0])
+                for o in descs[len(match):]:
+                    for ap, an, at in self.axes(o):
+                        if ap in (descs[0].x_axis, descs[0].y_axis) or at is None:
+                            continue
+                        vals = [self.rom.cell(ap + WIDTH[at] * k, at) for k in range(an)]
+                        same = any(vals == [self.rom.cell(q + WIDTH[u] * k, u) for k in range(m)]
+                                   for q, m, u in main_axes if m == an and u == at)
+                        v.notes.append('ALSO_READ_WITH_AXIS:%#x%s' % (ap, ' (identical values)' if same else ''))
         d = descs[0]
         ct = self.cell_type(d.addr)
         v.cell_type_rom = ct or ''
