@@ -556,3 +556,78 @@ disagreeing fixture row.
 - G-01 (`NO_REFERENCE`).
 
 The first five are in `s0_harness_requests.csv` for the harness thread.
+
+### M3 - done (2026-12-02), with D-17, D-37 and G-01 resolved
+
+**Decoder changes** (they apply to the whole resolver; no previously VERIFIED table was lost, and 9 more became
+VERIFIED):
+
+- **Recursive-descent decode.** `s0_decode.explore()` replaces the two-pass linear sweep. It decodes from the
+  `functions.csv` entries, follows fall-through, branch and BSR targets, and stops after unconditional transfers. Three
+  rounds each add the call targets resolved in the previous round. So literal pools are never decoded as code. The
+  old pass-2 sweep forced boundaries at branch targets that came from data decoded as code; at `0xD2A26` that split a
+  real `movi20`. Fall-through now also requires contiguity.
+- **MOVMU.L/MOVML.L pops** are `0x4nF4`/`0x4nF5` (the old code listed `0x40E4`). The push forms `0x4mF0`/`0x4mF1`
+  carry the register in bits 8-11.
+- **1D reads now:**
+  - continue past conditional branches (D-17 `0x35286`: byte read at `0x10A310`);
+  - follow `@Rm+` post-increment;
+  - follow GBR-relative `@(disp,GBR)` reads when `LDC Rm,GBR` with a constant is in the function's entry block. The
+    reads count until the next GBR write or the next function entry, and GBR is assumed preserved across calls; the
+    access note says `gbr`. This resolves G-01 `0x2431A`: `mov.w @(4,gbr)` at `0xC9F58` with GBR = `0x24316`.
+- **D-37 `0x3DDEE`** is VERIFIED through the implicit-axis call at `0xFCC54`, whose `r10` target recursive descent now
+  resolves.
+
+**Endpoints:** `tools/s0_endpoints.py` writes `data/s0_endpoints.csv` (also written by `s0_resolver.py report`). It has
+one row per direct lookup call, with `y_input` (3D), `x_input` and `output`. It uses a symbolic block dataflow with
+these value classes:
+
+- RAM read;
+- ROM read;
+- constant;
+- derived;
+- function parameter;
+- incoming stack argument;
+- call result.
+
+The stack is tracked relative to the SP on function entry, through pushes, pops, MOVMU/MOVML, `ADD #imm,R15`,
+`@(disp,R15)`, `@(R0,R15)` and frame-pointer copies.
+
+Parameters and stack arguments are resolved at every caller, up to two levels. The output is followed forward from the
+call through copies, extensions, arithmetic and MACL (marked `(derived)`) to stores through a constant RAM base, GBR,
+an indexed base, or a pointer parameter or stack argument (resolved at the callers), and through the function return
+into the callers. Anything else is `unknown`, `stack` or `pointer-…`. Nothing is guessed.
+
+**Anchor (T10)** - Base Timing, every hop checked by hand:
+
+- Y (RPM) = RAM `0xFFF8D424` (uint16): `movi20 #0x8D424,r11; mov.w @r11,r5` at `0xD2A8C`, in the caller.
+- X (load) = RAM `0xFFF8B3E6`: `mov.w @(6,gbr),r0` with GBR = literal `0xFFF8B3E0`.
+- Result = RAM byte `0xFFF8ABEC`: `mov.b` through stack argument +24 (`@(56,r15)` after the 32-byte `movmu.l r8`
+  prologue). The caller pushes literal `0xFFF8ABE3` + 9.
+
+**Coverage** (2,241 direct call sites):
+
+| Endpoint | Resolved (RAM / constant / derived from RAM) |
+|---|---|
+| X input | 1,041 |
+| Y input | 403 of 865 (3D calls) |
+| Output to RAM | 384 |
+
+The rest stay `unknown`, `stack`, `param` or `pointer-…`. The main reasons:
+
+- a parameter or stack argument whose caller is not resolved;
+- results combined over long arithmetic chains, or stored after more branches than the forward tracker follows (40
+  instructions, one unconditional join).
+
+The harness's dynamic observations (`data/harness_lookup_observations.csv`) are a natural cross-check and can fill
+these gaps (M5 or later).
+
+**Result** (stock definitions):
+
+| | VERIFIED | MISMATCH | UNRESOLVED |
+|---|---|---|---|
+| All 1,539 tables | 1,183 | 0 | 356 |
+| Plan items with a ROM address (105) | 101 | 0 | 4 |
+
+The four plan items left are D-31, D-32 and D-33 (`TARGET_UNKNOWN`) and U-02 (`ARRAY_MEMBER`); all four are in
+`s0_harness_requests.csv`. Tests T0-T10 give 0 failures.

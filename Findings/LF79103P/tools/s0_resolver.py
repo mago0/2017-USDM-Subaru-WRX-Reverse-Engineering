@@ -173,16 +173,22 @@ class Code:
     def __init__(self, rom):
         self.rom = rom
         entries = function_entries()
-        bounds = set(entries)
-        for _ in range(2):      # pass 2 re-sweeps with pass-1 branch/call targets as boundaries
-            self.insns = {}
-            for lo, hi in code_ranges(entries):
-                self.insns.update(dec.sweep(rom.b, lo, hi, bounds))
-            self.targets = set(entries)
-            for ins in self.insns.values():
-                if ins.target is not None:
-                    self.targets.add(ins.target)
-            bounds = set(self.targets)
+        ranges = code_ranges(entries)
+        seeds = set(entries)
+        for _ in range(3):      # recursive descent; each round adds the constant call targets it resolved
+            self.insns = dec.explore(rom.b, seeds, ranges)
+            self.order = sorted(self.insns)
+            self.targets = set(entries) | {i.target for i in self.insns.values() if i.target is not None}
+            self._calls = None
+            self.__dict__.pop('_pred', None)
+            self.__dict__.pop('_es', None)
+            new = {c.routine for c in self.calls() if c.routine is not None} - seeds
+            new = {a for a in new if any(lo <= a < hi for lo, hi in ranges)}
+            if not new:
+                break
+            seeds |= new
+            entries = sorted(set(entries) | new)
+        self._entries_extra = set(entries)
         self.order = sorted(self.insns)
         self._calls = None
 
@@ -194,6 +200,8 @@ class Code:
             if self.order[j] in self.targets:
                 return j
             p = self.insns[self.order[j - 1]]
+            if self.order[j - 1] + p.size != self.order[j]:
+                return j                                      # a gap (literal pool) precedes: block start
             if p.kind == 'xfer':
                 return j + 1 if p.slot and j == i else j
             if j >= 2:
@@ -210,7 +218,7 @@ class Code:
                 ins = self.insns[a]
                 if ins.kind == 'xfer' and ins.target is not None:
                     self._pred.setdefault(ins.target, []).append(k)
-            self._entries = set(function_entries())
+            self._entries = set(getattr(self, '_entries_extra', None) or function_entries())
             self._entries_sorted = sorted(self._entries)
         return self._pred
 
@@ -270,7 +278,7 @@ class Code:
             if p.text.startswith('bcc'):                      # BT, BF fall-through
                 s = self.block_start(j - 1)
                 sources.append(self._simulate(s, j - 1, self.entry_state(s, depth - 1)))
-        else:                                                 # plain fall-through into a target
+        elif self.order[j - 1] + p.size == self.order[j]:     # plain fall-through into a target
             s = self.block_start(j - 1)
             sources.append(self._simulate(s, j, self.entry_state(s, depth - 1)))
         if not sources:
@@ -845,6 +853,8 @@ def write_reports(res, outdir):
                 w.writerow([_h(c.call), _h(c.routine), _h(a), _h(c.r4_site), c.how, int(c.in_slot), int(c.abi),
                             c.provenance + '-implicit'])
     write_harness_requests(res, vs, os.path.join(outdir, 's0_harness_requests.csv'))
+    import s0_endpoints
+    s0_endpoints.write(res, outdir)
     return vs
 
 

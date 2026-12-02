@@ -39,9 +39,11 @@ class Insn:
     'ld' (sign-extending), 'ldu' (zero-extending), 'fld' (FPU single), 'bit' (bit op on a byte; bit = 0-7);
     a trailing '+' marks post-increment (@Rm+: the base register advances by the width). Base 16 = GBR.
     GBR writes carry gbr=('set', Rm) for LDC Rm,GBR or ('lost', None) for LDC.L @Rm+,GBR.
+    Loads into a general register also carry ld_dst (the destination); stores through a base register carry
+    st=(base, disp, width, src_reg) (base 16 = GBR). word = the first 16-bit word (for opaque semantics).
     """
     __slots__ = ('addr', 'size', 'kind', 'dst', 'src', 'value', 'imm', 'reg', 'target', 'slot',
-                 'clob', 'lit', 'text', 'mem', 'gbr')
+                 'clob', 'lit', 'text', 'mem', 'gbr', 'ld_dst', 'st', 'word')
 
     def __init__(self, addr, size, kind, **kw):
         self.addr, self.size, self.kind = addr, size, kind
@@ -79,16 +81,21 @@ def decode(b, a):
         w2 = U16.unpack_from(b, a + 2)[0]
         sub, d12 = w2 >> 12, w2 & 0xFFF
         mem = None
+        st = ld_dst = None
         if (w & 0xF) == 0x1:
-            # MOV.B/W/L, MOVU.B/W, FMOV.S @(disp12,Rm),Rn  (SH-2A manual, 32-bit forms)
+            # MOV.B/W/L, MOVU.B/W, FMOV.S @(disp12,Rm),Rn ; MOV.B/W/L Rm,@(disp12,Rn)  (SH-2A 32-bit forms)
             form = {0x4: (1, 'ld'), 0x5: (2, 'ld'), 0x6: (4, 'ld'), 0x8: (1, 'ldu'), 0x9: (2, 'ldu'),
                     0x7: (4, 'fld')}.get(sub)
             if form:
                 mem = (m, d12 * form[0], form[0], form[1], None)
+                ld_dst = n if form[1] != 'fld' else None
+            elif sub in (0x0, 0x1, 0x2):
+                st = (n, d12 << sub, 1 << sub, m)
         elif not (w & 0x0080):
             # bit ops on @(disp12,Rn): 0011nnnn0iii1001 + oooo dddd dddd dddd
             mem = (n, d12, 1, 'bit', (w >> 4) & 7)
-        return Insn(a, 4, 'opaque', clob={n} if (w & 0xF) == 0x1 else set(), text='disp12', mem=mem)
+        return Insn(a, 4, 'opaque', clob={n} if (w & 0xF) == 0x1 and st is None else set(), text='disp12',
+                    mem=mem, ld_dst=ld_dst, st=st, word=w)
     if hi == 0xE:
         return Insn(a, 2, 'const', dst=n, value=s8(w & 0xFF) & 0xFFFFFFFF, text='mov #%d,r%d' % (s8(w & 0xFF), n))
     if hi == 0xD:
@@ -128,9 +135,30 @@ def decode(b, a):
         return Insn(a, 2, 'opaque', clob=set(), gbr=('set', n), text='ldc r%d,gbr' % n)
     if (w & 0xF0FF) == 0x4017:                           # LDC.L @Rm+,GBR
         return Insn(a, 2, 'opaque', clob={n}, gbr=('lost', None), text='ldc.l @r%d+,gbr' % n)
-    if (w & 0xF0FF) in (0x40E4, 0x40F4) or w == 0x005B:  # MOVMU.L/MOVML.L @R15+,Rn ; RESBANK
+    if (w & 0xF0FF) in (0x40F4, 0x40F5) or w == 0x005B:  # MOVMU.L/MOVML.L @R15+,Rn ; RESBANK
         return Insn(a, 2, 'clobber_all', text='movm/resbank')
-    return Insn(a, 2, 'opaque', clob=_clobbers(w, n, m), text='%04x' % w, mem=_mem16(w, n, m))
+    mem = _mem16(w, n, m)
+    ld_dst = None
+    if mem is not None and mem[3] in ('ld', 'ld+'):
+        ld_dst = 0 if (w >> 12) in (0x8, 0xC) else n
+    return Insn(a, 2, 'opaque', clob=_clobbers(w, n, m), text='%04x' % w, mem=mem, ld_dst=ld_dst,
+                st=_st16(w, n, m), word=w)
+
+
+def _st16(w, n, m):
+    """(base, disp, width, src) for the 16-bit stores through a base register, else None."""
+    hi, lo = w >> 12, w & 0xF
+    if hi == 0x2 and lo in (0x0, 0x1, 0x2):                        # MOV.x Rm,@Rn
+        return (n, 0, 1 << lo, m)
+    if hi == 0x1:                                                  # MOV.L Rm,@(disp,Rn)
+        return (n, (w & 0xF) * 4, 4, m)
+    if (w & 0xFF00) in (0x8000, 0x8100):                           # MOV.B/W R0,@(disp,Rn)
+        width = 1 << ((w >> 8) & 1)
+        return (m, (w & 0xF) * width, width, 0)
+    if (w & 0xFF00) in (0xC000, 0xC100, 0xC200):                   # MOV.x R0,@(disp,GBR)
+        width = 1 << ((w >> 8) & 3)
+        return (16, (w & 0xFF) * width, width, 0)
+    return None
 
 
 def _mem16(w, n, m):
@@ -190,4 +218,34 @@ def sweep(b, lo, hi, entries=()):
         ins = decode(b, a)
         out[a] = ins
         a += ins.size
+    return out
+
+
+def explore(b, entries, ranges):
+    """Recursive-descent decode from the entry points: follow fall-through, branch targets and BSR targets;
+    stop after an unconditional transfer (and its delay slot). Literal pools are never decoded as code.
+    ranges: [(lo, hi)] that code may occupy. Returns a dict addr -> Insn. An address that would start inside an
+    already decoded instruction is skipped (first decode wins)."""
+    def ok(a):
+        return a % 2 == 0 and any(lo <= a < hi for lo, hi in ranges)
+    out, cover = {}, set()
+    work = [e for e in sorted(set(entries)) if ok(e)]
+    while work:
+        a = work.pop()
+        while ok(a) and a not in out and a not in cover:
+            ins = decode(b, a)
+            out[a] = ins
+            if ins.size == 4:
+                cover.add(a + 2)
+            nxt = a + ins.size
+            if ins.target is not None and ok(ins.target) and ins.target not in out:
+                work.append(ins.target)
+            if ins.kind == 'xfer' and not ins.text.startswith('bcc'):
+                if ins.slot and ok(nxt) and nxt not in out and nxt not in cover:
+                    slot = decode(b, nxt)
+                    out[nxt] = slot
+                    if slot.size == 4:
+                        cover.add(nxt + 2)
+                break
+            a = nxt
     return out
