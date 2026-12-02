@@ -187,6 +187,12 @@ check(words(0xE23D4, "000b2521"), "FUEL_ROLE: 0xE23D4 rts; slot mov.w r2,@r5 (FU
 check(words(0xE241C, "2621000b"), "FUEL_ROLE: 0xE241C mov.w r2,@r6 (FUN_000E2408: B6E6 = B6DE * BA58 >> 8)")
 check(words(0xE270A, "2562"), "FUEL_ROLE: 0xE270A mov.l r6,@r5 (FUN_000E24FC writes C720)")
 
+# CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
+check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
+check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),
+      "SELFTEST: check 0x66 sets FPSCR 0x00040001 (round to zero, DN) and expects signature 0xBF6AAAAB")
+check(u32(0xA4D98) == 0xB8B94 and u32(0xA4D9C) == 0xFFF89374, "SELFTEST: FUN_000A4BFE calls 0xB8B94 and stores r0 to FFF89374")
+
 # FPSCR mode set by main (tools/cross_decode.py KNOWN-SZ class)
 check(u32(0xCFC) == 0xFFE7FFFF, "FPSCR: main masks FPSCR with 0xFFE7FFFF (clears SZ and PR) at 0xCA8-0xCB0")
 
