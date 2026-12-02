@@ -330,6 +330,8 @@ class Sym:
         outside the function starts empty. Returns {block start index: state} or {} when it does not settle."""
         if not hasattr(self, '_fix'):
             self._fix = {}
+            self._fix_range = {}
+            self._fix_blocks = {}
         if entry in self._fix:
             return self._fix[entry]
         code = self.code
@@ -338,17 +340,10 @@ class Sym:
         entry = self.region_start(entry)
         if entry in self._fix:
             return self._fix[entry]
-        k0 = idx.get(entry)
+        k0, k1 = self.region_bounds(entry)
         if k0 is None:
             self._fix[entry] = {}
             return {}
-        i = bisect.bisect_right(self.ent_sorted, entry)
-        while i < len(self.ent_sorted) and self.region_start(self.ent_sorted[i]) == entry:
-            i += 1                               # absorbed (weak) entries belong to this region
-        end = self.ent_sorted[i] if i < len(self.ent_sorted) else 0x1F0000
-        k1 = k0
-        while k1 < len(code.order) and code.order[k1] < end:
-            k1 += 1
         starts = {k0}
         for k in range(k0, k1):
             a = code.order[k]
@@ -360,6 +355,7 @@ class Sym:
             if x.kind == 'xfer':
                 starts.add(k + (2 if x.slot else 1))
         starts = sorted(s for s in starts if k0 <= s < k1)
+        self._fix_blocks[k0] = starts
         nxt = {s: (starts[j + 1] if j + 1 < len(starts) else k1) for j, s in enumerate(starts)}
         succ, outside = {}, set()
         for s in starts:
@@ -405,6 +401,7 @@ class Sym:
             return {}
         res = {s: v for s, v in state.items() if v is not None}
         self._fix[entry] = res
+        self._fix_range[entry] = (k0, k1)
         return res
 
     def call_targets(self):
@@ -413,30 +410,75 @@ class Sym:
         return self._ctargets
 
     def region_start(self, entry):
-        """Start of the function region containing a listed entry. A listed entry that no call targets and that
-        code of the previous region branches into is a label inside that function (functions.csv comes from an
-        upstream pass), so the region extends back over it."""
-        if not hasattr(self, '_rstart'):
-            self._rstart = {}
-        if entry in self._rstart:
-            return self._rstart[entry]
-        cur = entry
-        idx = getattr(self, '_idx', None) or {a: i for i, a in enumerate(self.code.order)}
+        """Start of the function region containing a listed entry. Regions are assigned once, in address order: a
+        listed entry that no call targets and that code of an earlier region branches into (within 0x1000 bytes)
+        joins that region, together with every listed entry in between, provided none of those is a call target
+        (a called function in between would make the merge invalid). functions.csv comes from an upstream pass and
+        lists some labels inside functions as entries (data/s0_false_entries.csv)."""
+        if not hasattr(self, '_regions'):
+            self._assign_regions()
+        return self._regions.get(entry, entry)
+
+    def _assign_regions(self):
+        """Region of every listed entry, in address order. A listed entry that no call targets joins an earlier
+        function F when code of F (within 0x1000 bytes before it) branches into its range:
+          - strictly inside the range: the entry is a label inside F, and so is every uncalled listed entry in
+            between (compiled functions are contiguous): kinds 'branch-into-body' and 'inside-body';
+          - only to the entry itself (could be a tail call): it joins only if every listed entry in between has
+            already joined F: kind 'branch-to-entry-only'.
+        A called entry in between stops the merge. Everything else stays its own region."""
+        code = self.code
+        code._preds()
+        idx = getattr(self, '_idx', None) or {a: i for i, a in enumerate(code.order)}
         self._idx = idx
-        for _ in range(16):
-            j = bisect.bisect_left(self.ent_sorted, cur)
-            if j == 0 or cur in self.call_targets():
-                break
-            nxt = self.ent_sorted[j + 1] if j + 1 < len(self.ent_sorted) else 0x1F0000
-            ins_in = [k for k in range(idx.get(cur, 0), len(self.code.order)) if self.code.order[k] < nxt] \
-                if cur in idx else []
-            src = [self.code.order[b] for k in ins_in for b in self.code._pred.get(self.code.order[k], [])
-                   if cur - 0x1000 <= self.code.order[b] < cur]
+        ents, calls = self.ent_sorted, self.call_targets()
+        reg, why = {}, {}
+        for j, cur in enumerate(ents):
+            reg.setdefault(cur, cur)
+            k = idx.get(cur)
+            if cur in calls or k is None or reg[cur] != cur:
+                continue
+            nxt = ents[j + 1] if j + 1 < len(ents) else 0x1F0000
+            src, kk = [], k
+            while kk < len(code.order) and code.order[kk] < nxt:
+                src += [(code.order[kk], code.order[b]) for b in code._pred.get(code.order[kk], [])
+                        if cur - 0x1000 <= code.order[b] < cur]
+                kk += 1
             if not src:
-                break
-            cur = self.ent_sorted[bisect.bisect_right(self.ent_sorted, min(src)) - 1]
-        self._rstart[entry] = cur
-        return cur
+                continue
+            back = ents[bisect.bisect_right(ents, min(b for _, b in src)) - 1]
+            span = ents[bisect.bisect_left(ents, back) + 1:j]
+            if any(x in calls for x in span):
+                continue
+            r = reg[back]
+            if r not in calls:
+                continue                         # the containing function must be a real (called) function
+            if any(a != cur for a, _ in src):
+                for x in span:
+                    if reg[x] != r:
+                        reg[x], why[x] = r, 'inside-body'
+                reg[cur], why[cur] = r, 'branch-into-body'
+            elif all(reg[x] == r for x in span):
+                reg[cur], why[cur] = r, 'branch-to-entry-only'
+        self._regions, self._region_why = reg, why
+
+    def region_bounds(self, entry):
+        """(k0, k1) order indexes of the region that starts at `entry` (entry must be a region start)."""
+        code = self.code
+        idx = self._idx
+        j = bisect.bisect_right(self.ent_sorted, entry)
+        while j < len(self.ent_sorted) and self.region_start(self.ent_sorted[j]) == entry:
+            j += 1
+        end = self.ent_sorted[j] if j < len(self.ent_sorted) else 0x1F0000
+        k0 = idx.get(entry)
+        k1 = k0
+        while k1 is not None and k1 < len(code.order) and code.order[k1] < end:
+            k1 += 1
+        return k0, k1
+
+    def _block_of(self, i, k0, k1):
+        """Start index of the fixpoint block containing order index i."""
+        return max((b for b in self._fix_blocks.get(k0, ()) if b <= i), default=None)
 
     def fix_state_before(self, i):
         """Fixpoint state just before order[i] (None if the function's fixpoint is unavailable)."""
@@ -445,9 +487,12 @@ class Sym:
         st = self.function_fixpoint(fn)
         if not st:
             return None
+        k0, k1 = self._fix_range.get(self.region_start(fn), (None, None))
+        if k0 is None or not (k0 <= i < k1):
+            return None                          # the instruction is outside the region the fixpoint covers
         s = max((b for b in st if b <= i), default=None)
-        if s is None:
-            return None
+        if s is None or self._block_of(i, k0, k1) != s:
+            return None                          # the block holding i has no fixpoint state (unreached)
         return self.simulate(s, i, dict(st[s]))
 
     def state_at_call(self, i):
