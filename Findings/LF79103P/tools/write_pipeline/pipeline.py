@@ -12,7 +12,7 @@ from .resolver import NullResolver, POLICIES, POLICY_WARN, gate
 from .tablemap import TableMap, TableEntry
 
 LABEL = "NOT VALIDATED FOR FLASHING"
-TOOL_VERSION = "write_pipeline v1"
+TOOL_VERSION = "write_pipeline v1.1"
 EDIT_SCHEMA = "lf79-write-pipeline-edits/1"
 REPORT_SCHEMA = "lf79-write-pipeline-report/1"
 
@@ -21,7 +21,7 @@ REPORT_SCHEMA = "lf79-write-pipeline-report/1"
 class Result:
     output: bytes
     report: dict
-    whitelist: list = field(default_factory=list)
+    whitelist: dict = field(default_factory=dict)  # byte address -> declared bit mask
 
 
 def _overlaps(a: tuple[int, int], b: tuple[int, int]) -> bool:
@@ -29,14 +29,14 @@ def _overlaps(a: tuple[int, int], b: tuple[int, int]) -> bool:
 
 
 def static_guard(entry: TableEntry) -> None:
-    """Refuse a declared range outside the image or over a protected region."""
-    s, e = entry.byte_range
-    if s < 0 or e > im.IMAGE_SIZE or s >= e:
-        raise im.PipelineAbort(f"{entry.name}: range 0x{s:X}-0x{e:X} outside the image")
-    for ps, pe, why in im.PROTECTED_RANGES:
-        if _overlaps((s, e), (ps, pe)):
-            raise im.PipelineAbort(f"{entry.name}: range 0x{s:X}-0x{e:X} overlaps protected "
-                                   f"0x{ps:X}-0x{pe:X} ({why})")
+    """Refuse a declared region outside the image or over a protected region."""
+    for s, e, _ in entry.regions():
+        if s < 0 or e > im.IMAGE_SIZE or s >= e:
+            raise im.PipelineAbort(f"{entry.name}: range 0x{s:X}-0x{e:X} outside the image")
+        for ps, pe, why in im.PROTECTED_RANGES:
+            if _overlaps((s, e), (ps, pe)):
+                raise im.PipelineAbort(f"{entry.name}: range 0x{s:X}-0x{e:X} overlaps protected "
+                                       f"0x{ps:X}-0x{pe:X} ({why})")
 
 
 def diff_addrs(a: bytes, b: bytes) -> list[int]:
@@ -49,14 +49,16 @@ def diff_addrs(a: bytes, b: bytes) -> list[int]:
     return out
 
 
-def enforce_whitelist(stock: bytes, out: bytes, ranges: list[tuple[int, int]], stage: str) -> list[int]:
-    """Every byte that differs from stock must lie in a declared range or the correction word."""
-    allowed = list(ranges) + [(im.CORRECTION_ADDR, im.CORRECTION_ADDR + 2)]
+def enforce_whitelist(stock: bytes, out: bytes, allowed: dict[int, int], stage: str) -> list[int]:
+    """Every bit that differs from stock must be a declared bit (allowed: addr -> byte mask)
+    or part of the correction word."""
+    allow = dict(allowed)
+    allow[im.CORRECTION_ADDR] = allow[im.CORRECTION_ADDR + 1] = 0xFF
     changed = diff_addrs(stock, out)
-    bad = [a for a in changed if not any(s <= a < e for s, e in allowed)]
+    bad = [a for a in changed if (stock[a] ^ out[a]) & ~allow.get(a, 0) & 0xFF]
     if bad:
         shown = ", ".join(f"0x{a:06X}" for a in bad[:8])
-        raise im.PipelineAbort(f"[{stage}] {len(bad)} changed byte(s) outside the whitelist: {shown}"
+        raise im.PipelineAbort(f"[{stage}] {len(bad)} byte(s) with changed bits outside the whitelist: {shown}"
                                + (" ..." if len(bad) > 8 else ""))
     return changed
 
@@ -77,6 +79,18 @@ def _eng_or_none(entry: TableEntry, raw: int):
         return entry.to_eng(raw)
     except im.PipelineAbort:
         return None
+
+
+def _runs(allowed: dict[int, int]) -> list[tuple[int, int, int]]:
+    """Compress addr -> mask into (start, end, mask) runs of equal mask."""
+    out: list[list[int]] = []
+    for a in sorted(allowed):
+        m = allowed[a]
+        if out and out[-1][1] == a and out[-1][2] == m:
+            out[-1][1] = a + 1
+        else:
+            out.append([a, a + 1, m])
+    return [tuple(r) for r in out]
 
 
 def _parse_addr(v):
@@ -120,7 +134,7 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
     stock_corr = im.u16(stock, im.CORRECTION_ADDR)
 
     buf = bytearray(stock)
-    declared: list[tuple[int, int]] = []
+    declared: dict[int, int] = {}  # byte address -> bits the edit list may change
     edit_reports = []
     for n, spec in enumerate(edits.get("edits", [])):
         entry = tmap.lookup(spec.get("table"), _parse_addr(spec.get("address")))
@@ -128,11 +142,12 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
         if why:
             raise im.PipelineAbort(f"{entry.name}: {why}")
         static_guard(entry)
-        rng = entry.byte_range
-        for other in declared:
-            if _overlaps(rng, other):
-                raise im.PipelineAbort(f"{entry.name}: range overlaps an earlier edit "
-                                       f"0x{other[0]:X}-0x{other[1]:X} (aliasing tables)")
+        regions = entry.regions()
+        for s0, e0, m in regions:
+            for a in range(s0, e0):
+                if declared.get(a, 0) & m:
+                    raise im.PipelineAbort(f"{entry.name}: bits 0x{declared[a] & m:02X} at 0x{a:06X} "
+                                           "overlap an earlier edit (aliasing tables)")
         verdict = resolver.verdict(entry)
         reason = gate(verdict, policy)
         if reason:
@@ -155,18 +170,22 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
             entry.write_raw_cell(buf, idx, raw)
             cells.append({
                 "index": idx,
-                "address": f"0x{entry.address + idx * entry.width:06X}",
+                "address": f"0x{entry.cell_addr(idx):06X}",
                 "requested": want, "requested_units": units,
                 "old_raw": old[idx], "new_raw": raw,
                 "old_eng": _eng_or_none(entry, old[idx]), "new_eng": _eng_or_none(entry, raw),
                 "rounding_error_eng": err,
                 "changed": raw != old[idx],
             })
-        declared.append(rng)
+        for s0, e0, m in regions:
+            for a in range(s0, e0):
+                declared[a] = declared.get(a, 0) | m
         edit_reports.append({
             "n": n, "table": entry.name, "category": entry.category, "type": entry.type,
             "address": f"0x{entry.address:06X}",
-            "range": [f"0x{rng[0]:06X}", f"0x{rng[1]:06X}"],
+            "range": [f"0x{entry.byte_range[0]:06X}", f"0x{entry.byte_range[1]:06X}"],
+            "layout": entry.layout,
+            "regions": [[f"0x{s0:06X}", f"0x{e0:06X}", f"0x{m:02X}"] for s0, e0, m in regions],
             "storagetype": entry.storagetype, "cells_in_table": entry.cells,
             "scaling_expression": entry.expression or "x", "units": entry.units,
             "resolver": {"status": verdict.status, "detail": verdict.detail, "source": verdict.source},
@@ -191,7 +210,10 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
 
     changed_ranges = []
     for s, e in group_ranges(changed):
-        owners = ["FA20Sum16 correction word"] if s >= im.CORRECTION_ADDR else tmap.owners(s)
+        if s >= im.CORRECTION_ADDR:
+            owners = ["FA20Sum16 correction word"]
+        else:
+            owners = sorted({n for a in range(s, e) for n in tmap.owners(a, stock[a] ^ out[a])})
         changed_ranges.append({"start": f"0x{s:06X}", "end": f"0x{e:06X}", "bytes": e - s,
                                "old": stock[s:e].hex(), "new": out[s:e].hex(), "owners": owners})
 
@@ -211,8 +233,8 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
         },
         "markers": {"stock": stock_markers, "output": out_markers},
         "resolver": {"name": getattr(resolver, "name", type(resolver).__name__), "policy": policy},
-        "whitelist": [[f"0x{s:06X}", f"0x{e:06X}"] for s, e in declared]
-                     + [[f"0x{im.CORRECTION_ADDR:06X}", f"0x{im.CORRECTION_ADDR + 2:06X}"]],
+        "whitelist": [[f"0x{s:06X}", f"0x{e:06X}", f"0x{m:02X}"] for s, e, m in _runs(declared)]
+                     + [[f"0x{im.CORRECTION_ADDR:06X}", f"0x{im.CORRECTION_ADDR + 2:06X}", "0xFF"]],
         "changed_bytes": len(changed),
         "changed_ranges": changed_ranges,
         "edits": edit_reports,

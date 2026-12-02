@@ -16,16 +16,18 @@ of the stock LF79103P image, then guards, checksums and reports the result. Pyth
    FA20Sum16 = `0x5AA5`. The table map is only valid for this exact image.
 2. **Resolve each edit** in `LF79103P_table_map.csv` by name (address is an optional cross-check; an
    address alone must match exactly one table, because 58 addresses are shared by more than one table).
-3. **Refuse what v1 cannot do safely:** BitwiseSwitch/bit tables, masked tables, `skipCells` layouts,
-   axes (only table data is edited), ranges outside the image, ranges that overlap a protected region
-   (below `0x6000`, `0x6000`-`0x6011`, the ROM ID string at `0x37C51`, and `0x1FFFE0`-`0x1FFFFF`), and two
-   edits whose ranges overlap.
+3. **Work out the cell layout** (see "Table layouts") and refuse what cannot be done safely: axes (only
+   table data is edited), shapes outside the supported layouts, regions outside the image, regions that
+   overlap a protected region (below `0x6000`, `0x6000`-`0x6011`, the ROM ID string at `0x37C51`, and
+   `0x1FFFE0`-`0x1FFFFF`), and two edits that declare the same bit.
 4. **Resolver gate (v2 hook):** each table gets a verdict (`VERIFIED / MISMATCH / UNRESOLVED / NOT_CHECKED`).
    v1 uses `NullResolver` (`NOT_CHECKED`); see "Descriptor resolver hook" below.
 5. **Stock read-back and conversion:** the stock raw values are read from the image; engineering values
    are converted to raw with the definition's `scaling_expression` (see "Scaling").
-6. **Write into the copy**, then hard checks: markers, then the **byte whitelist** (every byte that differs
-   from stock must be inside a declared table range or the correction word `0x1FFFFE`).
+6. **Write into the copy**, then hard checks: markers, then the **bit-level whitelist** (every bit that
+   differs from stock must be a bit a declared table owns, or part of the correction word `0x1FFFFE`).
+   Bit-level matters: for example EGR Enable (`0x37C0A` bit 5) shares its byte with "Transmission Coding:
+   From Input Port" (bit 6).
 7. **Recompute the FA20Sum16 correction word** at `0x1FFFFE`, then re-assert markers, sum = `0x5AA5`, and
    the whitelist again.
 8. **Write** the image and two reports (only after every check passed), then re-check the stock file hash.
@@ -71,6 +73,21 @@ Outputs: `<image>`, `<image>.report.json`, `<image>.report.md`. Never commit the
 
 Exit codes: `0` ok, `2` abort (`apply`/`show`), `1` failed check (`verify`).
 
+## Table layouts
+
+| Layout | Tables | Cells | Whitelist per cell |
+|---|---|---|---|
+| plain | 1D / 2D / 3D, `uint8`-`int32`, no mask | contiguous, `address + i * width` | whole bytes |
+| bitwise | `BitwiseSwitch` (18) | 1 cell, value 0/1 | one bit; position from the CSV `axis_y_label` "bit N: ..." (the def's `<bit position="N">`) |
+| dtcpair | 3D `uint8`, `sizex=2`, `sizey=1`, `mask`, `skipCells` (228 DTC switches) | cell 0 = DTC enable at `address`; cell 1 = fail-safe at `address + 1 + skipCells` | the mask bits only |
+
+The dtcpair layout relies on `swapxy="true"`, which the CSV does not carry. Basis: in the upstream defs
+(subaru-dit-defs @ `09b6260`) all 4,210 `skipCells` tables are `swapxy="true"` with `sizex=2 sizey=1`, and
+RomRaider's `Table3D.populateTable` (Jengacat/RomRaider @ `9ee89f8`) then places cell 1 at
+`address + (1 + skipCells)`. That matches `can_diag.md`: fail-safe bitmap `0x632F0` = enable bitmap
+`0x4CA70` + `0x16880`. The tests assert this for every dtcpair table. Any other masked or `skipCells`
+shape is refused.
+
 ## Edit list (`lf79-write-pipeline-edits/1`)
 
 ```json
@@ -89,28 +106,29 @@ Exit codes: `0` ok, `2` abort (`apply`/`show`), `1` failed check (`verify`).
 - `units`: `eng` (default; definition engineering units, e.g. psi, degF, s) or `raw` (integer).
 - exactly one of: `value` (1-cell tables only), `values` (every cell, storage order), `cells`
   (`{"index": value}`, storage order).
-- **Cell index is the flat storage order** (`address + index * width`). No row/column mapping is
-  assumed in v1; use `show` to see the stock values in that order.
+- **Cell index is the flat storage order** (plain: `address + index * width`; dtcpair: 0 = enable,
+  1 = fail-safe). No row/column mapping is assumed; use `show` to see the stock values and regions.
+- Bit switches and DTC switches take `units: "raw"` values 0/1 (their scale is `x`).
 
 ### Scaling
 
-`scaling_expression` (raw -> engineering, variable `x`) is evaluated with an AST whitelist: numbers, `x`,
+`scaling_expression` (raw -> engineering, variable `x`; empty means `x`) is evaluated with an AST whitelist: numbers, `x`,
 `+ - * /`, unary sign, parentheses. Anything else is refused. Engineering -> raw is a bisection over the
 integer range of the storage type, so non-linear expressions (e.g. `3763.2/(256+x)`, `14.7*32768/x`) work.
 The expression must be strictly monotonic over that range (a pole at an end, such as raw 0 for
 `14.7*32768/x`, is dropped); otherwise use raw values. The nearest raw value is chosen and the rounding
 error is reported. A value more than half a step outside the representable range aborts; values are
 **never clamped**. The test suite checks the round-trip `raw -> eng -> raw` on cell 0 of every
-v1-editable table (1,293 tables).
+table in the map (1,539 tables).
 
 ## Report (`lf79-write-pipeline-report/1`)
 
 `<image>.report.json` fields: `label` (`NOT VALIDATED FOR FLASHING`), `tool`, `description`, `stock`
 (file name, sha256, size), `output` (repo-relative path or bare name, sha256, size), `identical_to_stock`,
 `checksum` (stock/new correction word, stock/output sum), `markers` (stock and output results), `resolver`
-(name, policy), `whitelist` (declared ranges + correction word), `changed_bytes`, `changed_ranges` (start,
+(name, policy), `whitelist` (declared `[start, end, byte mask]` runs + correction word), `changed_bytes`, `changed_ranges` (start,
 end, old/new hex, owning tables; overlapping tables are all listed), `edits` (per table: address, range,
-storage type, scale, resolver verdict, per cell old/new raw and engineering values and rounding error),
+layout, regions with masks, storage type, scale, resolver verdict, per cell old/new raw and engineering values and rounding error),
 `validation` (status of the external gates; all `NOT RUN` in v1). Paths in reports are repo-relative or
 bare file names, never machine-local paths.
 
@@ -152,13 +170,16 @@ Plain-assert tests (`tests/test_write_pipeline.py`; pytest can also collect them
 `verify_findings.py` (must stay at 0 failures). Covered: stock checksum round-trip (`0xDE0B`); no-edit
 output byte-identical to stock; full-table stock rewrite byte-identical; one-cell edit changes only that
 cell and the correction word and sums to `0x5AA5`; out-of-whitelist and neighbor-byte changes abort;
+bit switch changes one bit, a neighbor-bit change in the same byte aborts, two tables sharing a byte
+with disjoint bits are allowed and the same bit twice is refused; dtcpair layout checked for all 228
+DTC tables and an edit changes only the mask bit of both cells;
 tampering with each marker aborts; protected ranges refused; out-of-range values and bad edit lists abort;
 unsafe scaling expressions refused; resolver gate; output path policy; CLI end to end (writes only under
 `build/wp-test/`). The stock file hash is checked before and after the run.
 
-## Limitations (v1)
+## Limitations (v1.1)
 
-- No axis edits, bit switches, masked tables or `skipCells` tables.
+- No axis edits. Masked / `skipCells` tables only in the dtcpair shape.
 - No row/column semantics for 2D/3D cells (flat storage order only).
 - Table addresses come from the definition (no descriptor verification until S0).
 - CVN: upstream notes for other images say the CVN and a CRC-16 are computed by the ECU and not stored in the

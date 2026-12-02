@@ -349,8 +349,13 @@ ECU's own boot check (`0x000C54`) matches them. Minor doc inconsistency noticed:
   (no-edit output byte-identical; one-cell edit = cell + `0x1FFFFF` only, sum `0x5AA5`; whitelist, marker and protected-range aborts;
   scale round-trip on 1,293 tables; stock hash unchanged); `verify_findings.py` 0 failures. **Open:** items (5) boot-check
   re-derivation and in-emulation proof (harness; interface in the README), (6) CVN, S0 resolver plug-in (hook `resolver.py`, v2),
-  axis / bit / masked-table edits. Upstream doc addresses for other images (`0x31CC`, `0x095A3A`, `0x27FFF2`) flagged in the README,
+  axis edits. Upstream doc addresses for other images (`0x31CC`, `0x095A3A`, `0x27FFF2`) flagged in the README,
   not changed.
+- **v1.1 (2026-12-02): bit-level edits** — BitwiseSwitch tables (e.g. EGR Enable `0x37C0A` bit 5, which shares its byte with
+  "From Input Port" bit 6) and the 228 masked DTC enable/fail-safe pairs (cell 1 at `addr + 1 + skipCells`, i.e. fail-safe bitmap
+  `0x632F0` = `0x4CA70` + `0x16880`; layout from upstream defs `swapxy="true"` + RomRaider `Table3D`, asserted for every pair). The
+  whitelist is now bit-level. 28/28 tests; all 1,539 map tables pass the scale round-trip. Tier 1/2 edits (EGR Enable included) are
+  exercised in memory only; nothing is cleared for flashing.
 
 #### WS2 — Descriptor resolver (plan **S0**)
 
@@ -413,7 +418,7 @@ FOSS tools only, no upstream PRs, no personal or machine-specific identifiers in
 | Workstream | Branch | Owns |
 |---|---|---|
 | Harness + decompiler-blocked writers | `ws/harness` | Extend `emu/`; find the setters of CAM `FFF8AE6E` bit7, EGRREQ `FFF8B05E` bit5, `FFF99846` bit1, and the FUEL_ROLE `FUN_000D40B4` → injector pulse `FFF8C772` link; cross-decode SCALE255 (`FUN_000D8054` / `D7ABC`) and CAM (`0x1623AC`, `FUN_00164518` / `FUN_00168370`); re-derive the checksum from the boot check at `0x000C54`; in-emulation proof for WS1 output; resolve indirect descriptors needed by S0 |
-| WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1 core built + tested (22/22); waiting on harness for the `0x000C54` proof, on S0 for v2** |
+| WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1.1 built + tested (28/28; bit switches + DTC pairs); waiting on harness for the `0x000C54` proof, on S0 for v2** |
 | WS2 descriptor resolver (S0) | `ws/descriptor-resolver` | §7.1 WS2; design + milestones first |
 | WS3 failsafe state machine docs | `ws/failsafe-docs` | §7.1 WS3; state machine with addresses, conditions, DTC links and a diagram; dependencies on the harness: `FFF893A0` bit0 consumers (both bits' producer is the evaluator, `can_diag.md` §3), plausibility and EGR-enable machines, second fault-latched cut source. **Skeleton landed 2026-12-02** (`FAILSAFE_STATE_MACHINE.md`); scope reduced to protection documentation, no new decoding of cut/limiter internals |
 

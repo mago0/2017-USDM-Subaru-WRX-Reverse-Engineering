@@ -62,7 +62,9 @@ def cmd_show(a) -> int:
     print(f"{e.name} [{e.category}] {e.type} {e.storagetype} @0x{e.address:06X} cells={e.cells} "
           f"scale `{e.expression or 'x'}` {e.units}")
     why = e.editable_reason()
-    print(f"editable in v1: {'yes' if not why else 'no - ' + why}")
+    print(f"editable: {'yes' if not why else 'no - ' + why}")
+    if not why:
+        print("regions: " + ", ".join(f"0x{a:06X}-0x{b:06X} mask 0x{m:02X}" for a, b, m in e.regions()))
     if not why:
         raw = e.read_raw(stock)
         print("raw: " + " ".join(str(v) for v in raw))

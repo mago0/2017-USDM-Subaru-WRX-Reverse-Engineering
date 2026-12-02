@@ -128,7 +128,7 @@ def test_cells_edit_in_3d_table():
 
 
 def test_scaling_round_trip_every_editable_table():
-    """For each v1-editable table, eng(stock raw) maps back to the same raw (cell 0)."""
+    """For each editable table, eng(stock raw) maps back to the same raw (cell 0)."""
     checked = skipped = 0
     for e in tmap().entries:
         if e.editable_reason():
@@ -155,7 +155,7 @@ def test_scaling_round_trip_every_editable_table():
             continue
         assert back == raw, (e.name, raw, back)
         checked += 1
-    assert checked > 1000, checked
+    assert checked > 1500, checked
     print(f"    scaling round-trip: {checked} tables ok, {skipped} non-monotonic or undefined at stock raw")
 
 
@@ -169,6 +169,72 @@ def test_unsafe_scaling_refused():
     for expr in ("__import__('os')", "x**2", "y+1", "x if x else 1", "abs(x)"):
         e = TableEntry("t", "", "1D", "uint8", 0x31DD4, 0, 0, expr, "u", "", "", "big", {})
         expect_abort(lambda: e.to_eng(1))
+
+
+# --- bit-level layouts (v1.1) ---------------------------------------------------------
+# These edits run in memory only. EGR Enable is a Tier 1 item (FLASH_DANGER_RANKING.md); the test
+# proves the pipeline mechanics, not that the edit is safe to flash.
+
+EGR_ENABLE = "EGR Enable"            # BitwiseSwitch 0x37C0A bit 5
+FROM_INPUT_PORT = "Transmission Coding: From Input Port"  # same byte, bit 6
+DTC_P000A = "(P000A) Intake Camshaft Position Slow Response (Bank 1)"
+
+
+def test_bitwise_switch_clears_one_bit():
+    e = tmap().by_name[EGR_ENABLE]
+    assert e.layout == "bitwise" and e.bit_position == 5 and e.address == 0x37C0A
+    assert stock()[0x37C0A] == 0x20 and e.read_raw(stock()) == [1]
+    r = run(stock(), edits({"table": EGR_ENABLE, "units": "raw", "value": 0}), tmap())
+    assert r.output[0x37C0A] == 0x00
+    diff = [i for i in range(0, im.IMAGE_SIZE) if r.output[i] != stock()[i]]
+    assert set(diff) <= {0x37C0A, im.CORRECTION_ADDR, im.CORRECTION_ADDR + 1}, [hex(d) for d in diff]
+    assert im.fa20sum16(r.output) == 0x5AA5
+    assert r.report["changed_ranges"][0]["owners"] == [EGR_ENABLE]
+
+
+def test_bit_whitelist_rejects_neighbor_bit():
+    def poke(buf):
+        buf[0x37C0A] ^= 0x40  # bit 6 (From Input Port) is not declared
+    expect_abort(lambda: run(stock(), edits({"table": EGR_ENABLE, "units": "raw", "value": 0}), tmap(),
+                             _mutate=poke), "outside the whitelist", "0x037C0A")
+
+
+def test_disjoint_bits_in_one_byte_allowed_same_bits_refused():
+    r = run(stock(), edits({"table": EGR_ENABLE, "units": "raw", "value": 0},
+                           {"table": FROM_INPUT_PORT, "units": "raw", "value": 0}), tmap())
+    assert r.output[0x37C0A] == 0x00  # from-input-port was already clear
+    expect_abort(lambda: run(stock(), edits({"table": EGR_ENABLE, "units": "raw", "value": 0},
+                                            {"table": EGR_ENABLE, "units": "raw", "value": 1}), tmap()),
+                 "overlap an earlier edit")
+
+
+def test_bitwise_value_range():
+    expect_abort(lambda: run(stock(), edits({"table": EGR_ENABLE, "units": "raw", "value": 2}), tmap()),
+                 "not clamped")
+
+
+def test_dtc_pair_layout():
+    e = tmap().by_name[DTC_P000A]
+    assert e.layout == "dtcpair" and e.field_mask == 0x01
+    assert e.cell_addr(0) == 0x4CAC4 and e.cell_addr(1) == 0x4CAC4 + 0x16880
+    for t in tmap().entries:  # every skipCells table: enable bitmap + fail-safe bitmap
+        if t.layout == "dtcpair":
+            assert t.editable_reason() is None, (t.name, t.editable_reason())
+            assert 0x4CA70 <= t.cell_addr(0) < 0x4CA70 + 103, t.name
+            assert t.cell_addr(1) - t.cell_addr(0) == 0x16880, t.name
+
+
+def test_dtc_pair_edit_touches_one_bit_per_cell():
+    e = tmap().by_name[DTC_P000A]
+    old = e.read_raw(stock())
+    new = [1 - v for v in old]
+    r = run(stock(), edits({"table": DTC_P000A, "units": "raw", "values": new}), tmap())
+    assert e.read_raw(r.output) == new
+    for a in (e.cell_addr(0), e.cell_addr(1)):
+        assert r.output[a] ^ stock()[a] == 0x01, hex(a)
+    diff = {i for i in range(im.IMAGE_SIZE) if r.output[i] != stock()[i]}
+    assert diff <= {e.cell_addr(0), e.cell_addr(1), im.CORRECTION_ADDR, im.CORRECTION_ADDR + 1}
+    assert im.fa20sum16(r.output) == 0x5AA5
 
 
 # --- aborts --------------------------------------------------------------------------
@@ -228,12 +294,11 @@ def test_bad_edits_abort():
     dup = next(e.address for e in tmap().entries
                if sum(1 for o in tmap().entries if o.address == e.address) > 1)
     expect_abort(lambda: run(stock(), edits({"address": hex(dup), "value": 1}), tmap()), "matches")
-    expect_abort(lambda: run(stock(), edits(
-        {"table": "(P000A) Intake Camshaft Position Slow Response (Bank 1)", "value": 1}), tmap()),
-        "not supported")
+    fake = TableEntry("fake", "", "3D", "uint8", 0x40000, 3, 1, "x", "", "01", "5", "big", {})
+    assert "supported shape" in fake.editable_reason()
     expect_abort(lambda: run(stock(), edits({"table": TEST_TABLE, "value": 10.01},
                                             {"table": TEST_TABLE, "value": 10.02}), tmap()),
-                 "overlaps an earlier edit")
+                 "overlap an earlier edit")
     expect_abort(lambda: run(stock(), edits({"table": TEST_TABLE, "units": "raw", "value": 1.5}),
                              tmap()), "integer")
 

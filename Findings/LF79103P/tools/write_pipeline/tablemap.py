@@ -1,4 +1,7 @@
-"""Table lookup in LF79103P_table_map.csv and engineering-unit <-> raw conversion.
+"""Table lookup in LF79103P_table_map.csv, cell layout, and engineering-unit <-> raw conversion.
+
+Layouts: plain (contiguous whole-byte cells), bitwise (BitwiseSwitch, one bit) and dtcpair
+(masked DTC enable / fail-safe pair); see TableEntry.layout.
 
 Scaling expressions come from the definition (`scaling_expression`, raw -> engineering, variable x).
 They are evaluated with a small AST whitelist (numbers, x, + - * /, unary +/-, parentheses);
@@ -9,6 +12,7 @@ expression is monotonic over that range.
 from __future__ import annotations
 
 import ast
+import re
 import csv
 import struct
 from dataclasses import dataclass
@@ -92,6 +96,8 @@ class TableEntry:
 
     @property
     def cells(self) -> int:
+        if self.type == "BitwiseSwitch":
+            return 1
         if self.type == "1D":
             return 1
         if self.type == "2D":
@@ -100,43 +106,120 @@ class TableEntry:
             return self.sizex * self.sizey
         return 0
 
+    # --- layout ---------------------------------------------------------------------
+    # Three layouts:
+    #   plain   : cells contiguous at address + i * width, whole bytes.
+    #   bitwise : BitwiseSwitch, one bit of one byte; the bit comes from the CSV's
+    #             axis_y_label "bit N: ..." (the def's <bit position="N">).
+    #   dtcpair : 3D uint8, sizex=2 sizey=1, single-byte mask, skipCells. In the defs every such
+    #             table is swapxy="true", so RomRaider (Table3D.populateTable) places cell 1 at
+    #             address + (1 + skipCells) bytes: the DTC-enable bitmap (0x4CA70) and the fail-safe
+    #             bitmap (0x632F0 = 0x4CA70 + 0x16880). The CSV does not carry swapxy, so this
+    #             layout is accepted only for exactly that shape.
+    @property
+    def layout(self) -> str:
+        if self.type == "BitwiseSwitch":
+            return "bitwise"
+        if self.mask or self.skipcells:
+            return "dtcpair"
+        return "plain"
+
     @property
     def width(self) -> int:
-        return STORAGE[self.storagetype][1]
+        return 1 if self.layout == "bitwise" else STORAGE[self.storagetype][1]
+
+    @property
+    def field_mask(self) -> int:
+        """Bit mask of the edited field inside each cell's byte(s); full width for plain tables."""
+        if self.layout == "bitwise":
+            return 1 << self.bit_position
+        if self.layout == "dtcpair":
+            return int(self.mask, 16)
+        return (1 << (8 * self.width)) - 1
+
+    @property
+    def bit_position(self) -> int:
+        m = _BIT_LABEL.match(self.row.get("axis_y_label", "") if self.row else "")
+        if not m:
+            raise PipelineAbort(f"{self.name}: cannot read the bit position from "
+                                f"axis_y_label {self.row.get('axis_y_label')!r}")
+        return int(m.group(1))
+
+    def cell_addr(self, index: int) -> int:
+        if self.layout == "dtcpair":
+            return self.address + index * (1 + int(self.skipcells))
+        return self.address + index * self.width
+
+    def regions(self) -> list[tuple[int, int, int]]:
+        """(start, end, byte mask) per cell: the only bits this table may change."""
+        if self.layout == "plain":
+            return [(self.address, self.address + self.cells * self.width, 0xFF)]
+        return [(self.cell_addr(i), self.cell_addr(i) + 1, self.field_mask) for i in range(self.cells)]
 
     @property
     def byte_range(self) -> tuple[int, int]:
-        return self.address, self.address + self.cells * self.width
+        r = self.regions()
+        return min(s for s, _, _ in r), max(e for _, e, _ in r)
+
+    def raw_limits(self) -> tuple[int, int]:
+        if self.layout == "plain":
+            return STORAGE[self.storagetype][2], STORAGE[self.storagetype][3]
+        m = self.field_mask
+        return 0, m >> _lowest_bit(m)
 
     def editable_reason(self) -> str | None:
-        """None when v1 can edit this table, else why not."""
-        if self.type not in ("1D", "2D", "3D"):
-            return f"type {self.type} is not supported in v1 (bit switches are refused)"
-        if self.storagetype not in STORAGE:
-            return f"storage type {self.storagetype!r} is not supported"
-        if self.mask:
-            return f"masked table (mask={self.mask}) is not supported in v1"
-        if self.skipcells:
-            return f"skipCells={self.skipcells} layout is not supported in v1"
+        """None when this version can edit this table, else why not."""
         if self.endian not in ("big", ""):
             return f"endian {self.endian!r} is not supported"
+        if self.layout == "bitwise":
+            if self.storagetype != "bit":
+                return f"BitwiseSwitch with storage type {self.storagetype!r} is not supported"
+            try:
+                bit = self.bit_position
+            except PipelineAbort as e:
+                return str(e)
+            if not 0 <= bit <= 7:
+                return f"bit position {bit} outside one byte"
+            return None
+        if self.type not in ("1D", "2D", "3D"):
+            return f"type {self.type} is not supported"
+        if self.storagetype not in STORAGE:
+            return f"storage type {self.storagetype!r} is not supported"
+        if self.layout == "dtcpair":
+            ok = (self.type == "3D" and self.storagetype == "uint8" and self.sizex == 2
+                  and self.sizey == 1 and self.mask and self.skipcells.isdigit())
+            if not ok:
+                return ("masked/skipCells table outside the supported shape "
+                        "(3D uint8, sizex=2, sizey=1, mask, skipCells)")
+            try:
+                m = int(self.mask, 16)
+            except ValueError:
+                return f"mask {self.mask!r} is not hex"
+            if not 0 < m <= 0xFF:
+                return f"mask {self.mask!r} is not a one-byte mask"
         if self.cells <= 0:
             return "table has no cells"
         return None
 
     # --- raw access ---------------------------------------------------------------
     def read_raw(self, data) -> list[int]:
-        code, w, _, _ = STORAGE[self.storagetype]
-        return list(struct.unpack_from(f">{self.cells}{code}", data, self.address))
+        if self.layout == "plain":
+            code = STORAGE[self.storagetype][0]
+            return list(struct.unpack_from(f">{self.cells}{code}", data, self.address))
+        m = self.field_mask
+        return [(data[self.cell_addr(i)] & m) >> _lowest_bit(m) for i in range(self.cells)]
 
     def write_raw_cell(self, buf: bytearray, index: int, raw: int) -> None:
-        code, w, lo, hi = STORAGE[self.storagetype]
         if not 0 <= index < self.cells:
             raise PipelineAbort(f"{self.name}: cell index {index} out of range 0..{self.cells - 1}")
+        lo, hi = self.raw_limits()
         if not lo <= raw <= hi:
-            raise PipelineAbort(f"{self.name}: raw value {raw} outside {self.storagetype} "
-                                f"range {lo}..{hi} (not clamped)")
-        struct.pack_into(f">{code}", buf, self.address + index * w, raw)
+            raise PipelineAbort(f"{self.name}: raw value {raw} outside range {lo}..{hi} (not clamped)")
+        if self.layout == "plain":
+            struct.pack_into(f">{STORAGE[self.storagetype][0]}", buf, self.cell_addr(index), raw)
+            return
+        m, a = self.field_mask, self.cell_addr(index)
+        buf[a] = (buf[a] & ~m & 0xFF) | ((raw << _lowest_bit(m)) & m)
 
     # --- scaling ------------------------------------------------------------------
     def to_eng(self, raw: int) -> float:
@@ -145,7 +228,7 @@ class TableEntry:
     def to_raw(self, value: float) -> tuple[int, float]:
         """Nearest raw for an engineering value. Returns (raw, rounding error in eng units)."""
         f = _compile_expr(self.expression or "x")
-        _, _, lo, hi = STORAGE[self.storagetype]
+        lo, hi = self.raw_limits()
         lo, hi = _defined_domain(f, lo, hi)
         _require_monotonic(self, f, lo, hi)
         increasing = f(hi) > f(lo)
@@ -167,6 +250,13 @@ class TableEntry:
             raise PipelineAbort(f"{self.name}: {value} {self.units} outside representable range "
                                 f"{min(f(lo), f(hi)):g}..{max(f(lo), f(hi)):g} (not clamped)")
         return raw, err
+
+
+_BIT_LABEL = re.compile(r"^bit (\d+):")
+
+
+def _lowest_bit(m: int) -> int:
+    return (m & -m).bit_length() - 1
 
 
 def _defined_domain(f, lo: int, hi: int) -> tuple[int, int]:
@@ -237,12 +327,12 @@ class TableMap:
                                 f"({[h.name for h in hits]}); name the table explicitly")
         return hits[0]
 
-    def owners(self, addr: int) -> list[str]:
-        """Names of every table whose byte range contains addr (tables can overlap)."""
+    def owners(self, addr: int, bits: int = 0xFF) -> list[str]:
+        """Names of every table that owns any of `bits` at addr (tables can overlap)."""
         out = []
         for e in self.entries:
-            if e.storagetype in STORAGE and e.cells > 0:
-                s, t = e.byte_range
-                if s <= addr < t:
-                    out.append(e.name)
+            if e.editable_reason() is not None:
+                continue
+            if any(s <= addr < t and m & bits for s, t, m in e.regions()):
+                out.append(e.name)
         return out
