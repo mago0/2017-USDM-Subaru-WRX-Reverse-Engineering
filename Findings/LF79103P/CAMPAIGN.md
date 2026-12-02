@@ -79,7 +79,7 @@
   (coolant latched by `FUN_0008C814`) (§4.1).
 - **Landed — GKWH / D-66 (`5ef80fa`):** the gear-advice map is fuel per unit energy, compared between gears at equal
   power (quantity CONFIRMED); its x/32 g/kWh scale is plausible but not fixed by the code (§4.1).
-- **Landed — CRUISE_MAX / D-67 … D-72 ((this commit)):** table choice by units / option / alternate flags confirmed; the value is an
+- **Landed — CRUISE_MAX / D-67 … D-72 (`c8d66d6`):** table choice by units / option / alternate flags confirmed; the value is an
   upper bound tested against cruise vehicle speed; what exceeding it does is not yet traced (§4.1).
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
   via a request-driven or interrupt-path writer — owned by the harness worker;
@@ -121,7 +121,7 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-02 | (this commit) | §4 / §4.1: CRUISE_MAX / D-67..D-72 selection, units and upper-bound role **CONFIRMED**, effect when exceeded **UNDECIDABLE-STATIC**; `emu/specs/cruise_max_d67_d72.spec` (23), 5 `verify_findings.py` assertions; plan status overlay |
+| 2026-12-02 | `c8d66d6` | §4 / §4.1: CRUISE_MAX / D-67..D-72 selection, units and upper-bound role **CONFIRMED**, effect when exceeded **UNDECIDABLE-STATIC**; `emu/specs/cruise_max_d67_d72.spec` (23), 5 `verify_findings.py` assertions; plan status overlay |
 | 2026-12-02 | `72b794f` | `tools/regen_open_questions.sh`: reproducible plan regeneration (read-only clone of subaru-dit-defs into gitignored `build/`, pinned `2d82d0f`, `--check` mode); README and §9 rule 1 |
 | 2026-12-02 | `7469fd2` | §4 CAM row status set to CONFIRMED to match §1 and its §4.1 evidence (`f802e80`, `9c60bbe`); `0x333D0` (`FUN_0012C190`, K = 327.5 where R = 287) added to `data/undocumented_calibration.csv`, `warmup_axes.spec` +1 case; plan overlay regenerated |
 | 2026-12-02 | `5ef80fa` | §4 / §4.1: GKWH / D-66 quantity **CONFIRMED**, scale **UNDECIDABLE-STATIC**: gear advice compares the map at equal power between gears (fuel per unit energy); undefined margins `0x3F906` / `0x3F908`; `emu/specs/gkwh_d66.spec` (21), 4 `verify_findings.py` assertions; plan status overlay |
@@ -209,7 +209,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `MONITOR` | 6 | D-63, D-64, G-15, G-16, G-17, G-18 | S3 | **IN PROGRESS** | — |  |
 | `VDC` | 1 | D-65 | S2 | **NOT STARTED** | — |  |
 | `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (quantity) / **UNDECIDABLE-STATIC** (scale) | High (quantity) / Low (scale) | `FUN_00125288` reads the map at the current gear and at the gears above / below **at the same power** (P = torque × rpm / 9549.3 kW) and advises the gear with the smallest value (margins from undefined cal `0x3F906` / `0x3F908`): a consumption per unit energy, as g/kWh is. The code never fixes the absolute scale (all comparisons are proportional); stock / 32 = 240.7–821.5, a plausible BSFC range. Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/gkwh_d66.spec` (21). §4.1, commit `5ef80fa` |
-| `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **CONFIRMED** (selection, units, upper bound on cruise speed) / **UNDECIDABLE-STATIC** (effect when exceeded) | High / Low | `FUN_00173170` picks one of the six by units bit `FFF8AE71` bit0 (km/h when 0), option `FFF81274` bit4 and alternate `FFF8B119` bit2, indexed by meter code `FFF8AE56` → `FFF8C0B2`; three cruise monitors test cruise vehicle speed `FFF8C0B6` > `C0B2`. All tables are km/h; the mph-meter table holds whole-mph limits. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/cruise_max_d67_d72.spec` (23). §4.1, commit (this commit) |
+| `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **CONFIRMED** (selection, units, upper bound on cruise speed) / **UNDECIDABLE-STATIC** (effect when exceeded) | High / Low | `FUN_00173170` picks one of the six by units bit `FFF8AE71` bit0 (km/h when 0), option `FFF81274` bit4 and alternate `FFF8B119` bit2, indexed by meter code `FFF8AE56` → `FFF8C0B2`; three cruise monitors test cruise vehicle speed `FFF8C0B6` > `C0B2`. All tables are km/h; the mph-meter table holds whole-mph limits. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/cruise_max_d67_d72.spec` (23). §4.1, commit `c8d66d6` |
 | `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
 | `REVCUT` | 1 | G-01 | S1 | **NOT STARTED** | — |  |
 | `FILM` | 1 | G-02 | S1 | **CONFIRMED** | High | Rise → difference added to every cylinder's fuel, then decays ×k per injection of that cylinder; k = `0xFC40` (0.985) from undefined tables `0x3CFBB`/`0x3D00B`/`0x3CFFB`; a fall is floored at 0 (lower limit `0x3D070`). Ghidra + Capstone cross-decode (0 mismatches), 11 `verify_findings.py` assertions, `emu/specs/film_g02.spec` (52). §4.1, commit `920f737` |
@@ -221,7 +221,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
 
-#### CRUISE_MAX / D-67 … D-72 — Cruise Maximum Speed: selection and role CONFIRMED; effect when exceeded UNDECIDABLE-STATIC — 2026-12-02, commit (this commit)
+#### CRUISE_MAX / D-67 … D-72 — Cruise Maximum Speed: selection and role CONFIRMED; effect when exceeded UNDECIDABLE-STATIC — 2026-12-02, commit `c8d66d6`
 - Claims: "maximum cruise speed" (from the values); one of six tables picked by meter units (km/h or mph) and a meter
   cruise-option flag.
 - Table bytes (the plan's first check): all six are stored in km/h (x/128), so "mph × 1.609 = km/h" does not apply literally.
