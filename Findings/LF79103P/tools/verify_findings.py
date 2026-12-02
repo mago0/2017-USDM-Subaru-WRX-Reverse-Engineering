@@ -208,6 +208,15 @@ check(words(0xD7402, "0b80c8a42fb6") and words(0xD7440, "02010e2572fc"),
       "FILM: 0xD7402 movi20 #0xFFF8C8A4,r11; mov.l r11,@-r15 -> argument of FUN_000E24FC (movi20s 0xE2500 + -4 at 0xD7440)")
 check(words(0xE266A, "325190004208326c05200000"), "FILM: 0xE266A C720 = (C8A4 << 2) + base - 0x20000 (running state; bias 4 * 0x8000)")
 
+# FUEL_ROLE / D-34 warm-up Y axis FFF8ABB6 = engine load (emu/specs/warmup_axes.spec)
+check(words(0xC76C6, "b04b") and words(0xC7702, "b0276421") and u32(0xC772C) == 0xFFF8B3E6 and u32(0xC7734) == 0xFFF8ABB6,
+      "D-34: FUN_000C76B8 bsr FUN_000C7760 (writes FFF8B3E6) and bsr FUN_000C7754 with r4 = B3E6, r5 = FFF8ABB6")
+check(words(0xC7754, "624de6f8426c000b2520"), "D-34: FUN_000C7754 ABB6 = B3E6 >> 8 (extu.w; shad #-8; rts; mov.b r2,@r5)")
+check(words(0xC7776, "02202be2") and u16(0x22BE2) == 16000 and u32(0xC77E4) == 0x3A4CCCCC and u32(0xC77E8) == 0x3E258106
+      and u32(0xC77EC) == 0x48435000 and u32(0xC77F0) == 0x3E480000 and u32(0xC77F8) == 0x43800000,
+      "D-34: load = C910 / 1280 / (0x22BE2 = 16000 * 0.161625) * 200000 / (rpm * 0.1953125), x 256 (100 % = 1.293 g/rev)")
+check(u32(0x12C104) == 0x44A00000 and words(0x12C0F2, "000b2422"), "D-34: FUN_0012C0B0 stores FFF8C910 = float x 1280")
+
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),
