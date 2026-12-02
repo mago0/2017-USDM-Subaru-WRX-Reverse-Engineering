@@ -23,7 +23,7 @@
       "architecture": "superh"
     },
     "name": "lf79103p.bin",
-    "local_path": "/workspace/rea-run/final/lf79103p.bin"
+    "local_path": "lf79103p.bin"
   },
   "ghidra_profile": {
     "language_id": "SuperH:BE:32:SH-2A",

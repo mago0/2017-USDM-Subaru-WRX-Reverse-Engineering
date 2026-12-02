@@ -8,7 +8,7 @@ The upstream sources checked were:
 Our work covered here:
 - `mago0/rea@sh2a-headerless`, commit `e46d509` (the only commit past the 7.0.0 tag);
 - this branch: `dd462f8`, `4649e7b`, `46739e6` and `9a0c1a1`;
-- BigOne `~/Projects/personal/car_tuning`, read only. That folder holds no REA install, runs or validation files. The pi session there researched REA's README at 2026-11-30 11:38–11:40 PM EST and raised the same open question: could REA raw-load a headerless SH-2A image with a caller-set language, base and vectors? The sections below answer it.
+- A local project folder was checked read-only. That folder holds no REA install, runs or validation files. An earlier session researched REA's README at 2026-11-30 11:38–11:40 PM EST and raised the same open question: could REA raw-load a headerless SH-2A image with a caller-set language, base and vectors? The sections below answer it.
 
 ## Scope (pruned 2026-12-01, revised 2026-12-01, decisions recorded 2026-12-01)
 

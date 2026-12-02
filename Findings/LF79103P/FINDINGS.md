@@ -1,7 +1,7 @@
 # LF79103P (2017 USDM WRX 6MT): verified ECU findings
 
 This covers the stock 2 MiB read in this repo, `2017_WRX_FA20DIT_6MTread_image.bin`.
-`/workspace` copies were byte-for-byte identical, SHA-256
+Working copies were byte-for-byte identical, SHA-256
 `815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab`. The original image was never modified.
 
 Everything below comes from the raw image. We read bytes and followed pointers by hand, and disassembled

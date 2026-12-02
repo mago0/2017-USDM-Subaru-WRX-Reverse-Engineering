@@ -211,7 +211,7 @@ Not part of the current static round. Protocols for START / OCV / TGV are writte
   `0x30000`. Every itemised table in the plan falls inside S1. *(Owner decision 2026-12-01, `44cd7e4`.)*
 - **REA T6 (function-discovery seeding) and T7 (RAM/register map into REA) stay in scope.**
 - **Dropped from scope:** boot emulation and other SuperH variants.
-- **Constraints in force:** free/open-source tools only; stock bin never modified; searches of BigOne and the
+- **Constraints in force:** free/open-source tools only; stock bin never modified; searches of the
   `subaru-dit-defs` clone are read-only; **no upstream PR** to jrcrispy2 or morluto — fork only (branch
   `ecu-findings-lf79103p`); no force-push.
 - **Evidence standard** (plan §1): STATIC proof needs a byte-exact chain, two disassemblers, and a
