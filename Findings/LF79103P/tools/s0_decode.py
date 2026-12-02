@@ -129,8 +129,10 @@ def decode(b, a):
         return Insn(a, 2, 'xfer', slot=True, text='rts')
     if w == 0x006B or (w & 0xF0FF) == 0x007B:            # RTS/N, RTV/N
         return Insn(a, 2, 'xfer', slot=False, text='rts/n')
-    if (w & 0xF0FF) in (0x402B, 0x0023):                 # JMP @Rn, BRAF Rn
-        return Insn(a, 2, 'xfer', slot=True, text='jmp')
+    if (w & 0xF0FF) == 0x402B:                           # JMP @Rn: target = Rn
+        return Insn(a, 2, 'xfer', slot=True, reg=n, text='jmp')
+    if (w & 0xF0FF) == 0x0023:                           # BRAF Rn: target = PC + 4 + Rn
+        return Insn(a, 2, 'xfer', slot=True, reg=n, text='braf')
     if (w & 0xF0FF) == 0x401E:                           # LDC Rm,GBR
         return Insn(a, 2, 'opaque', clob=set(), gbr=('set', n), text='ldc r%d,gbr' % n)
     if (w & 0xF0FF) == 0x4017:                           # LDC.L @Rm+,GBR
