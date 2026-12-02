@@ -61,7 +61,11 @@
 // before the decrement; SLEIGH decrements first and stores the new value. The firmware relies on the hardware
 // behaviour (CPU self-test 0xB8B94 saves r15 with mov.l r15,@-r15 and restores it with mov.l @r15+,r15), so
 // after such an instruction the harness rewrites the stored value with the pre-decrement register value.
-// Known remaining gap: SLEIGH float ops ignore FPSCR.RM / DN (round-to-zero, denormal flush).
+// FPU fix-up: SLEIGH float p-code rounds to nearest and ignores FPSCR.RM / DN. The ECU runs with FPSCR = 0x00040001
+// (RM = round to zero, DN = 1) from reset. For single-precision fadd/fsub/fmul/fdiv (0xFnm0-0xFnm3, PR = 0) the
+// harness recomputes FRn exactly (BigDecimal), rounds toward zero when RM = 1 (also for 'float FPUL,FRn', 0xFn2D), flushes denormal inputs/results to
+// zero when DN = 1, and returns the SH quiet NaN 0x7FBFFFFF for NaN results. Other float instructions are as SLEIGH
+// models them (fsqrt, fmac and float<->int conversions are not corrected).
 // Write attribution: a store in a branch delay slot is reported with the branch's PC, because the
 // emulator steps a delayed branch and its slot as one unit.
 // Report per case: end reason, steps, final registers, writes (pc, addr, size, value), first reads
@@ -180,6 +184,52 @@ public class LF79Emu extends GhidraScript {
         if ((x & 0xFF00) == 0x8D00 || (x & 0xFF00) == 0x8F00) return true; // bt/s, bf/s
         int lo = x & 0xF0FF;
         return lo == 0x0023 || lo == 0x0003 || lo == 0x402B || lo == 0x400B || x == 0x000B || x == 0x002B;
+    }
+
+    static final java.math.MathContext MC = new java.math.MathContext(80, java.math.RoundingMode.DOWN);
+
+    static boolean isDenorm(int b) { return (b & 0x7F800000) == 0 && (b & 0x007FFFFF) != 0; }
+
+    // Round an exact value to float toward zero (rz) or to nearest; dn flushes denormal results.
+    static int toFloatBits(java.math.BigDecimal x, boolean rz, boolean dn) {
+        if (x.signum() == 0) return 0;
+        float f = (float) x.doubleValue();
+        if (rz) {
+            java.math.BigDecimal ax = x.abs();
+            if (Float.isInfinite(f)) f = Math.copySign(Float.MAX_VALUE, f);
+            while (new java.math.BigDecimal(Math.abs(f)).compareTo(ax) > 0) f = Math.nextAfter(f, 0.0);
+            while (true) {
+                float g = Math.nextAfter(f, f < 0 ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY);
+                if (Float.isInfinite(g) || new java.math.BigDecimal(Math.abs(g)).compareTo(ax) > 0) break;
+                f = g;
+            }
+            if (f == 0.0f && x.signum() < 0) f = -0.0f;
+        }
+        int b = Float.floatToRawIntBits(f);
+        if (dn && isDenorm(b)) b &= 0x80000000;
+        return b;
+    }
+
+    // Returns the corrected FRn bits, or null to keep SLEIGH's result.
+    static Integer fpuFix(int op, int nb, int mb, boolean rz, boolean dn) {
+        if (dn) { if (isDenorm(nb)) nb &= 0x80000000; if (isDenorm(mb)) mb &= 0x80000000; }
+        float n = Float.intBitsToFloat(nb), m = Float.intBitsToFloat(mb);
+        float j = op == 0 ? n + m : op == 1 ? n - m : op == 2 ? n * m : n / m;
+        if (Float.isNaN(n) || Float.isNaN(m) || Float.isNaN(j)) return 0x7FBFFFFF;
+        if (Float.isInfinite(n) || Float.isInfinite(m) || Float.isInfinite(j) && !(op == 3 && m == 0.0f && n != 0.0f)
+                && (Float.isInfinite(n) || Float.isInfinite(m))) return Float.floatToRawIntBits(j);
+        if (op == 3 && m == 0.0f) return Float.floatToRawIntBits(j);   // division by zero: signed infinity
+        java.math.BigDecimal a = new java.math.BigDecimal(n), b = new java.math.BigDecimal(m), r;
+        switch (op) {
+            case 0: r = a.add(b); break;
+            case 1: r = a.subtract(b); break;
+            case 2: r = a.multiply(b); break;
+            default: r = a.divide(b, MC);
+        }
+        if (rz && r.abs().compareTo(new java.math.BigDecimal(Float.MAX_VALUE)) > 0)
+            return Float.floatToRawIntBits(r.signum() < 0 ? -Float.MAX_VALUE : Float.MAX_VALUE);
+        if (r.signum() == 0) return (op == 1 ? (nb & ~mb) : op == 0 ? (nb & mb) : (nb ^ mb)) & 0x80000000;
+        return toFloatBits(r, rz, dn);
     }
 
     static boolean pcRel(int x) { return (x >> 12) == 0x9 || (x >> 12) == 0xD || (x & 0xFF00) == 0xC700; }
@@ -346,11 +396,28 @@ public class LF79Emu extends GhidraScript {
             if (ins == null) ins = currentProgram.getListing().getInstructionAt(toAddr(pc));
             FlowType ft = ins != null ? ins.getFlowType() : null;
             lastPc = pc;
+            boolean fop = (x & 0xF00C) == 0xF000;   // fadd/fsub/fmul/fdiv FRm,FRn
+            int fN = (x >> 8) & 0xF, fM = (x >> 4) & 0xF;
+            long fpscrV = fop ? emu.readRegister("fpscr").longValue() : 0;
+            boolean fixFp = fop && (fpscrV & 0x80000) == 0 && ((fpscrV & 3) == 1 || (fpscrV & 0x40000) != 0);
+            int fnb = fixFp ? emu.readRegister("fr" + fN).intValue() : 0, fmb = fixFp ? emu.readRegister("fr" + fM).intValue() : 0;
+            boolean fcvt = (x & 0xF0FF) == 0xF02D;  // float FPUL,FRn
+            long fpscrC = fcvt ? emu.readRegister("fpscr").longValue() : 0;
+            boolean fixCvt = fcvt && (fpscrC & 0x80000) == 0 && (fpscrC & 3) == 1;
+            int fpulV = fixCvt ? emu.readRegister("fpul").intValue() : 0;
             boolean selfPush = (x & 0xF00C) == 0x2004 && (x & 0x3) != 0x3 && ((x >> 8) & 0xF) == ((x >> 4) & 0xF);
             long preVal = selfPush ? emu.readRegister("r" + ((x >> 8) & 0xF)).longValue() : 0;
             if (!emu.step(monitor)) {
                 reason = "ERROR " + emu.getLastError();
                 break;
+            }
+            if (fixFp) {
+                Integer fixed = fpuFix(x & 0x3, fnb, fmb, (fpscrV & 3) == 1, (fpscrV & 0x40000) != 0);
+                if (fixed != null) emu.writeRegister("fr" + fN, BigInteger.valueOf(fixed & 0xFFFFFFFFL));
+            }
+            if (fixCvt) {
+                int bits = toFloatBits(new java.math.BigDecimal(fpulV), true, (fpscrC & 0x40000) != 0);
+                emu.writeRegister("fr" + ((x >> 8) & 0xF), BigInteger.valueOf(bits & 0xFFFFFFFFL));
             }
             if (selfPush) {
                 int sz = 1 << (x & 0x3);   // 0x2nn4 .b, 0x2nn5 .w, 0x2nn6 .l

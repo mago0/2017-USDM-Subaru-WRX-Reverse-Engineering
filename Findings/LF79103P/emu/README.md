@@ -38,7 +38,7 @@ Self-tests (run both after any change to the harness; the wrapper exits non-zero
 | `specs/stimulus_crank.spec` | Engine-state stimulus: ignition (`FFF8A83C` bit0) and a starter pulse (`FFF8A837` bit0) pinned before each task entry drive `FFF893FB` 4 -> 1 -> 2 (crank) through the real state machine |
 | `specs/stimulus_run.spec` | Adds an engine-speed byte (`FFF8D432`): the crank counter `FFF8D552` runs up, `FFF8D554` bit7 sets, `FFF893FB` reaches 3 (run). Fuel pulse still 0 (float `C71C` inputs not stimulated); `FFF99846` never written in the run |
 | `specs/stimulus_whole_chain.spec` | All 16 OS task bodies after boot with ignition/starter/speed and `C71C`-input stimulus: state 3, per-cylinder fuel `C720` non-zero, split output `C750` follows it; pulse `C770` held at 0 by the immobilizer-like cut `FFF8ABFD` bit3 (out of scope); `FFF99846` not written |
-| `specs/cpu_selftest.spec` | CPU self-test `0xB8B94` (every pass, from task `0x1E26E0`): returns cleanly with the `mov.l Rn,@-Rn` fix-up; reports `0x66` in emulation because its FPU check needs round-to-zero (FPSCR.RM) arithmetic that SLEIGH does not model |
+| `specs/cpu_selftest.spec` | CPU self-test `0xB8B94` (every pass, from task `0x1E26E0`): returns cleanly with the `mov.l Rn,@-Rn` fix-up; FPU checks `0x66` and `0x77` pass with the round-to-zero fix-up; it reports `0x88` because FPSCR exception bits / `ftrc` saturation are not modelled |
 | `specs/fff99846_isr_search.spec` | Vector table `0x1F0000` parsed: 489 entries (0..488), 44 non-default vectors / 44 handlers, each run once after boot (43 return through rte, 1 runs on inside the OS); no handler writes `FFF99846` |
 
 Evidence specs (each case carries its own assertions):
@@ -50,8 +50,12 @@ Evidence specs (each case carries its own assertions):
 | `specs/cam_1x2x_flag.spec` | CAM / D-09..D-16 (flag writer) | 27 assertions pass: `FUN_00120034` writes `FFF8AE6E` bit7 at `0x120C46` from latch `FUN_0012A5EC`; set by `FFF8BAA8` >= lookup `0x69BD4` (stock 1 everywhere) or `FFF8AE6F` bit2/bit4; held while `FFF88DEE` >= `0xD999`; cleared after 2 consecutive calls below |
 | `specs/fuel_role_d34.spec` | FUEL_ROLE / D-34 | 17 assertions pass: aggregator total `FFF8B5D0` moves by exactly the warm-up delta; `FFF8C770` = clamp(`FFF8C750` - 1, 0x232, 0xFFFF), logger `FFF8C772` is its low half |
 | `specs/fuel_role_link.spec` | FUEL_ROLE / D-34 (aggregator link) | 20 assertions pass: `B5D0` -> `B6DE` (`FUN_000E2398`, x float `C71C` / 256 x 1.25) -> `B6E6` (`FUN_000E2408`, x `BA58` >> 8); in the running state (`FFF893FB` = 3, `FFF8AE1B` = 1) `C720` = `B6E6` and the pulse `C772` follows |
+| `specs/film_g02.spec` | FILM / G-02 (Transient Fuel Film Target `0x3D0A6`) | 52 assertions pass: a load step adds the target difference once (`FFF8513C` +`0x111`) to every cylinder's film (`FFF85114`..); each injection of a cylinder keeps k = `0xFC40`/65536 of it; a fall subtracts but the applied term is floored at 0 (lower limit `0x3D070`); `C720` = base + 4 x (`FFF8C8A4` - `0x8000`) |
+| `specs/pedal_d62.spec` | PEDAL / D-62 (Accelerator Pedal Scaling `0x62AA6`) | 37 assertions pass: both pedal sensors through `0x62AA6` (sensor 2 via the axis copy `0x62AE6`); `FFF88DEE` = min(`FE6` × scaled pedal / 255, `C1CE`) and `FFF89372` likewise; floor 298 → 164; sensor-1 fault → sensor 2, capped at 15 %; `FFF88DEE` reaches the Requested Torque lookup as r6 |
+| `specs/axissrc_d56.spec` | AXISSRC / D-56 (Post-Start Idle Air Decay Delay (TGV Closed) `0x2E4C4`) | 14 assertions pass: the coolant latch `FUN_0008C814` (edge, sensor-fault default 70 °C, no edge); D-56 and its sibling `0x2D824` are looked up with the same X (stack arg n4 = `FFF88DD6`) and start type |
+| `specs/gkwh_d66.spec` | GKWH / D-66 (Gear Advice Consumption Map `0x3FE0A`) | 21 assertions pass: `FUN_00125288` looks the map up at the current gear and at the gears above / below at equal power (P = torque × rpm / 9549.3); stay case (160 N·m / 2000 rpm) and upshift case (40 N·m / 6000 rpm → 80 N·m at 3000 rpm) |
 | `specs/fuel_cut_sources.spec` | Fuel-cut sources (WS3 dependency) | 10 assertions pass: `FFF8ABFD` bit3 and `FFF8AC04` bit7 each zero the injector pulse in `FUN_000E3B48`; `FFF8AC04` bit7 passes `FFF893E3` bit1 only when `FFF81276` == 0xA5 |
-| `specs/warmup_axes.spec` | FUEL_ROLE warm-up inputs | 5 assertions pass: warm-up enrichment `FUN_000DFFB0` gets X = `FFF88DD4`, Y = `FFF8ABB6`, `FFF8D424`, TGV weight `FFF8BA80` from `FUN_000D6778` |
+| `specs/warmup_axes.spec` | FUEL_ROLE warm-up inputs and Y-axis identity | 23 assertions pass: speed-density air `FUN_0012C10C` at 101,325 Pa / 298 K / 2000 rpm = 2,369.45 g/min, chained to `C910` and load 91.625 %; warm-up enrichment `FUN_000DFFB0` gets X = `FFF88DD4`, Y = `FFF8ABB6`, `FFF8D424`, TGV weight `FFF8BA80` from `FUN_000D6778`; `FUN_000C76B8` sets `FFF8ABB6` = engine load `FFF8B3E6` >> 8 (load % from air `FFF8C910` and rpm: 50 % at 2000 rpm, 25 % at 4000 rpm with the same air, 0 at 0 rpm, saturates at `0xFF`) |
 | `specs/scale255_d23_d24.spec` | SCALE255 / D-23, D-24 | 14 assertions pass: open/closed RPM-mult blend in `FUN_000D8054` = ((65536 - w) * closed >> 16) + (w * open >> 16), stock cells 255 give 254 at every w; linear with a patched cell (227 at w = 0x8000, 199 at w = 0) |
 | `specs/cam_blends_d09_d16.spec` | CAM / D-09..D-16 (blends, flag) | 20 assertions pass: parent `0x16203C` (missing upstream; added to `functions.csv` 2026-12-02); `FFF8AE6E` bit7 switches intake and exhaust outputs; A/B weight linear u16/65535 (endpoints and quarter points exact); TGV weight `FFF8BA80` is the intake `param_9` |
 | `specs/egrreq_u03.spec` | EGRREQ / U-03 | 20 assertions pass: `FFF8B05E` bit5 set at `0x146C04` (`FUN_001469C0`) when all six conditions of `FUN_00146F50` hold; each condition knocked out alone clears it |
@@ -71,14 +75,21 @@ Search tools (results are leads, read the store site before citing it):
 | `LF79LookupObserver.java` | `script` | Emulates every function (RAM 0 and 0xFF) and logs each call into a lookup routine: call site, r4 descriptor, routine, data pointers; output `data/harness_lookup_observations.csv`, feeding `data/indirect_descriptor_refs.csv` (S0 contract, `S0_DESCRIPTOR_RESOLVER.md` section 7) |
 | `LF79ReadHunt.java` | `script` | Emulates every function in three input variants and reports every load from target ROM ranges (pc, return address); answers "which code reads this data" |
 | `LF79SiteObserver.java` | `script` | Emulates every function (RAM 0 and 0xFF) and records, at listed sites, the next PC (call target) and r4-r7 after stepping the site; output `data/harness_site_observations.csv` (S0 TARGET_UNKNOWN / ARRAY_MEMBER sites) |
+| `LF79Flow.java` + `tools/find_missing_functions.py` | `script` / Python | Per-seed recursive-descent body on SLEIGH and on Capstone (same rules); finds missing function starts (call / thunk targets, prologues after padding; `pointed` mode for named starts referenced from pointer tables or, with kind `task_table`, from the OS task table) and accepts only those whose bodies agree in both decoders (`data/functions_added.csv`) |
 | `LF79Reach.java` + `tools/flow_reach.py` | `script` / Python | Recursive-descent reachability from a containing function on SLEIGH and on Capstone (same rules): confirms that a catalogued entry is a code label inside another function |
 | `LF79FalseEntries.java` | `script` | Lists `functions.csv` entries that a flow-decoded PC-relative load reads as a literal (pool words mistaken for function starts); used for the 2026-12-02 clean-up |
 | `LF79Decompile.java`, `LF79FuncBounds.java` | `script` | Decompiled C / Ghidra body bounds for given addresses |
 
-Emulation fidelity notes (Ghidra SuperH spec): branch-delay-slot PC-relative loads are gated (none exist in
-this ROM); `mov.{b,w,l} Rn,@-Rn` stores the pre-decrement value on hardware but the decremented value in SLEIGH -
-`LF79Emu.java` corrects it after each such instruction; float p-code ignores FPSCR.RM / DN (round-to-zero,
-denormal flush), so FPU results can differ in the last bit and the CPU self-test's FPU check fails in emulation.
+Emulation fidelity notes (Ghidra SuperH spec):
+- Branch-delay-slot PC-relative loads are gated (none exist in this ROM).
+- `mov.{b,w,l} Rn,@-Rn` stores the pre-decrement value on hardware but the decremented value in SLEIGH;
+  `LF79Emu.java` corrects it after each such instruction.
+- FPU rounding: the ECU runs with FPSCR = `0x00040001` (round to zero, denormals flushed). SLEIGH float p-code rounds
+  to nearest; `LF79Emu.java` recomputes `fadd`/`fsub`/`fmul`/`fdiv` and `float FPUL,FRn` (single precision) exactly
+  with round-to-zero / DN and the SH quiet NaN `0x7FBFFFFF`.
+- Known limitation: FPSCR exception flag / cause bits, `ftrc` saturation on NaN / infinity / overflow, `fsqrt`,
+  `fmac` and double precision are as SLEIGH models them. The CPU self-test's check `0x88` therefore fails in
+  emulation (`cpu_selftest.spec`).
 
 Two-disassembler check: export Ghidra's SLEIGH decode of byte ranges and compare it with Capstone
 (boundaries, mnemonics, registers, PC-relative literal addresses):
@@ -111,7 +122,11 @@ the one the firmware executes.
 
 `import` creates the project, adds blocks `RAM` (`0xFFF80000`-`0xFFF9FFFF`) and `IO`
 (`0xFFFE0000`-`0xFFFFFFFF`, volatile), and disassembles from every start in `data/functions.csv`
-(no auto-analysis). Result on the stock image: 10,460 of 10,528 functions created, 588,434 instructions.
+(no auto-analysis). Result on the stock image with the 7,774-entry list: every catalogued entry is a Ghidra function
+start (checked with `LF79FuncBounds.java`), 606,553 instructions. The import log's `functions=` value counts only the
+functions its last loop creates; entries that already have a function (created as a call target of an earlier one)
+are not counted, so it is lower than the number of entries. Earlier imports: 7,511 entries, 599,702 instructions;
+7,201 entries, 568,637 instructions; 10,528 seeds, 588,434 instructions.
 
 ## Second disassembler
 
@@ -125,19 +140,20 @@ Ghidra's `superh.sinc` computes `mov.w`/`mov.l @(disp,PC)` and `mova` addresses 
 `inst_start + 4` in every position, including a branch delay slot. `LF79DelaySlots.java` classifies
 every pair flagged by `tools/delay_slot_screen.py` and writes `data/delay_slot_resolution.csv`.
 
-Result on the stock image (re-run 2026-12-02 on the cleaned `functions.csv`, 7,914 entries; the screen sweeps
-every byte between catalogued starts, so the 134 flagged pairs are unchanged, now in 95 functions): none is a
+Result on the stock image (re-run 2026-12-02 on `functions.csv` with 7,774 entries; 7,492 and 7,511 gave the same pairs, fresh Ghidra import; the screen sweeps
+every byte between catalogued starts linearly, so the 291 added starts re-align two sweeps and the 134 earlier pairs
+become 132 in 92 functions; the two that dropped were a POOL and a PTR_TABLE word): none is a
 delayed branch in code.
 
 | Verdict | Count | Meaning |
 |---|---|---|
-| `POOL` | 88 | A PC-relative load elsewhere reads the flagged word as a literal |
+| `POOL` | 77 | A PC-relative load elsewhere reads the flagged word as a literal |
 | `SH2A_32BIT_TAIL` | 28 | The "branch" is the second word of a 32-bit SH-2A instruction; all 28 follow a `0x3nm9` bit-manipulation word (`bld.b`/`bset.b`/... `#imm3,@(disp12,Rn)`), which `delay_slot_screen.py` does not skip |
-| `PTR_TABLE` | 17 | The "branch" is half of an entry in a run of 3 or more ROM/RAM/IO pointers |
+| `PTR_TABLE` | 26 | The "branch" is half of an entry in a run of 3 or more ROM/RAM/IO pointers |
 | `MANUAL` | 1 | `0x006278` (in `FUN_00004098`): reviewed by hand, data. The words `0x01000000 0x000B9958 0x00204060 0x80A0C0E0` are a constant table, not code |
 
-(First run, on the 10,528-entry list: POOL 74, PTR_TABLE 31; pairs move from PTR_TABLE to POOL as the cleaned
-seeds let Ghidra decode more loads.)
+(Earlier runs: 10,528 entries POOL 74 / PTR_TABLE 31; 7,914 and 7,293 entries POOL 88 / PTR_TABLE 17 on the old
+project. POOL counts follow how many literal loads Ghidra decodes from the seeds; every pair stays a non-branch.)
 
 Because no real site exists, the two candidate rules (slot-relative and branch-destination-relative)
 cannot be told apart from a real delay-slot load in this image. On the flagged pairs, the

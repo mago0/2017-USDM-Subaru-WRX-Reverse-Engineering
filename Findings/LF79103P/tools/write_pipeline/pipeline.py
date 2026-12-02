@@ -9,11 +9,12 @@ from dataclasses import dataclass, field
 
 from . import cvn as cvnmod
 from . import image as im
+from . import undocumented as und
 from .resolver import NullResolver, POLICIES, POLICY_REQUIRE_GHIDRA, POLICY_WARN, gate, strictest
 from .tablemap import TableMap, TableEntry
 
 LABEL = "NOT VALIDATED FOR FLASHING"
-TOOL_VERSION = "write_pipeline v1.8"
+TOOL_VERSION = "write_pipeline v1.9"
 EDIT_SCHEMA = "lf79-write-pipeline-edits/1"
 REPORT_SCHEMA = "lf79-write-pipeline-report/1"
 
@@ -170,7 +171,7 @@ def _targets(entry: TableEntry, spec: dict) -> dict[int, float]:
 
 def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = POLICY_WARN,
         _mutate=None, cvn_report: bool = False, table_policy=None, keep_stock=None,
-        allow_keep_stock=()) -> Result:
+        allow_keep_stock=(), undocumented=None) -> Result:
     """Apply an edit list to a copy of stock. `_mutate` is a test-only fault-injection hook.
 
     `table_policy(entry) -> (policy or None, note)` can raise the policy for single tables (the CLI uses it
@@ -179,7 +180,10 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
     `keep_stock` [(start, end inclusive, mask, label)] lists FLASH_DANGER_RANKING.md §2.1 cells: an edit that
     changes any of their bits aborts unless that byte address is in `allow_keep_stock`, and an override
     also requires require-verified-ghidra for that table. Every override must be used. None = not enforced
-    (library default)."""
+    (library default).
+
+    `undocumented` [undocumented.Item] (default: data/undocumented_calibration.csv) lists calibration the
+    code reads that no definition names; an edit overlapping one aborts, with no override."""
     resolver = resolver or NullResolver()
     if policy not in POLICIES:
         raise im.PipelineAbort(f"unknown resolver policy {policy!r}")
@@ -205,6 +209,8 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
     if allow and keep_stock is None:
         raise im.PipelineAbort("keep-stock overrides given but keep-stock cells are not enforced")
     overrides_used = []
+    und_items = und.load() if undocumented is None else list(undocumented)
+    fidx = und.FunctionIndex() if und_items else None
     for n, spec in enumerate(edits.get("edits", [])):
         entry = tmap.lookup(spec.get("table"), _parse_addr(spec.get("address")))
         axis = spec.get("axis")
@@ -216,6 +222,13 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
             raise im.PipelineAbort(f"{entry.name}: {why}")
         static_guard(entry)
         regions = entry.regions()
+        clash = und.overlapping(und_items, regions)
+        if clash:
+            raise im.PipelineAbort(
+                f"{entry.name}: edit overlaps calibration that no definition names - "
+                + "; ".join(f"{it.label()}: {it.role}; evidence: {it.evidence} (commit {it.commit})"
+                            for it in clash)
+                + ". Refused (no override): the definition does not describe these bytes")
         for s0, e0, m in regions:
             for a in range(s0, e0):
                 if declared.get(a, 0) & m:
@@ -294,6 +307,8 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
             "policy_applied": applied, "danger_tier": tier_note, "keep_stock_overrides": edit_overrides,
             "evidence_note": verdict.evidence_note(),
             "shared_axis_note": _shared_axis_note(resolver, tier_entry),
+            "undocumented_reader_note": und.shared_reader_note(
+                getattr(resolver, "rows", {}).get((tier_entry.address, tier_entry.name)), und_items, fidx),
             "cells": cells,
         })
 

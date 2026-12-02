@@ -75,10 +75,37 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 ## 3. Items our existing traces already touch
 
-- **D-17 EGR Enable Vehicle Speed Minimum** (0x035286) — OPEN (groundwork: EGR-permitted fn located): see cluster `EGRVSS` below.
-- **D-60 Base Timing (EGR Active, TGV Closed)** (0x01042c) — PARTIAL: see cluster `BASETIMING` below.
-- **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — OPEN (groundwork: EGR-rate model located): see cluster `EGRREQ` below.
-- **U-06 DTC [Fail-Safe] switches (all codes)** (—) — PARTIAL: see cluster `FAILSAFE` below.
+- **D-09 Exhaust Cam Target 1A (TGV Open, Normal, Altitude)** (0x047238) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-10 Exhaust Cam Target 1B (TGV Open, Normal, Sea Level)** (0x045514) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-11 Exhaust Cam Target 2A (TGV Open, High Pedal, Altitude)** (0x047478) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-12 Exhaust Cam Target 2B (TGV Open, High Pedal, Sea Level)** (0x045754) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-13 Intake Cam Target 1A (TGV Open, Normal, Altitude)** (0x046878) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-14 Intake Cam Target 1B (TGV Open, Normal, Sea Level)** (0x044570) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-15 Intake Cam Target 2A (TGV Open, High Pedal, Altitude)** (0x046af8) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-16 Intake Cam Target 2B (TGV Open, High Pedal, Sea Level)** (0x0447f0) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-17 EGR Enable Vehicle Speed Minimum** (0x035286) — CONFIRMED (CAMPAIGN.md §4 EGRVSS): see cluster `EGRVSS` below.
+- **D-20 Catalyst Heating Readiness Idle Stability Time** (0x031d1a) — IN PROGRESS (CAMPAIGN.md §4 CAT): see cluster `CAT` below.
+- **D-23 Cranking Fuel RPM Multiplier (TGV Closed)** (0x012a52) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
+- **D-24 Cranking Fuel RPM Multiplier (TGV Open)** (0x012ae2) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
+- **D-34 Warm-Up Enrichment (TGV Open)** (0x0131a2) — CONFIRMED (path); warm-up Y axis identified (engine load) (CAMPAIGN.md §4 FUEL_ROLE): see cluster `FUEL_ROLE` below.
+- **D-35 Tip-In Extra Pulse RPM Multiplier** (0x03ceb6) — IN PROGRESS (CAMPAIGN.md §4 TIPIN): see cluster `TIPIN` below.
+- **D-56 Post-Start Idle Air Decay Delay (TGV Closed)** (0x02e4c4) — CONFIRMED (CAMPAIGN.md §4 AXISSRC): see cluster `AXISSRC` below.
+- **D-57 Idle Feedback Carry-Over Limit (Negative)** (0x02c962) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
+- **D-58 Idle Feedback Carry-Over Limit (Positive)** (0x02c958) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
+- **D-60 Base Timing (EGR Active, TGV Closed)** (0x01042c) — CONFIRMED (forcing) (CAMPAIGN.md §4 BASETIMING): see cluster `BASETIMING` below.
+- **D-61 DAM Step Gain (FLKC Cell)** (0x022b36) — IN PROGRESS (CAMPAIGN.md §4 DAM): see cluster `DAM` below.
+- **D-62 Accelerator Pedal Scaling** (0x062aa6) — CONFIRMED (CAMPAIGN.md §4 PEDAL): see cluster `PEDAL` below.
+- **D-63 Throttle Opening Map Reference Torque (Monitor)** (0x04fcc2) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **D-64 Full-Load Reference Brake Torque (Monitor)** (0x053df0) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **D-66 Gear Advice Consumption Map** (0x03fe0a) — CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH): see cluster `GKWH` below.
+- **G-02 Transient Fuel Film Target** (0x03d0a6) — CONFIRMED (CAMPAIGN.md §4 FILM): see cluster `FILM` below.
+- **G-15 Throttle Opening from Target Torque (TGV Closed, Monitor)** (0x04f878) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **G-16 Throttle Opening from Target Torque (TGV Open, Monitor)** (0x04f414) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **G-17 Throttle Opening from Target Torque (TGV Closed, EGR, Monitor)** (0x052e8a) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **G-18 Throttle Opening from Target Torque (TGV Open, EGR, Monitor)** (0x0532aa) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **U-01 Pedal Limits Disable** (0x0625c3) — IN PROGRESS (CAMPAIGN.md §4 PEDALLIM): see cluster `PEDALLIM` below.
+- **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — IN PROGRESS (CAMPAIGN.md §4 EGRREQ): see cluster `EGRREQ` below.
+- **U-06 DTC [Fail-Safe] switches (all codes)** (—) — REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead) (CAMPAIGN.md §4 FAILSAFE): see cluster `FAILSAFE` below.
 
 ## 4. Items by evidence type
 
@@ -93,8 +120,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-23 | Cranking Fuel RPM Multiplier (TGV Closed) (0x012a52) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs closed side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1143 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61744` | OPEN |
-| D-24 | Cranking Fuel RPM Multiplier (TGV Open) (0x012ae2) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs open side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1154 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61749` | OPEN |
+| D-23 | Cranking Fuel RPM Multiplier (TGV Closed) (0x012a52) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs closed side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1143 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61744` | REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255) |
+| D-24 | Cranking Fuel RPM Multiplier (TGV Open) (0x012ae2) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs open side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1154 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61749` | REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255) |
 
 #### `FUEL_ROLE` — phase S1, 1 item(s)
 
@@ -106,7 +133,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-34 | Warm-Up Enrichment (TGV Open) (0x0131a2) | "Warm-up role inferred from the coolant axis." | `definitions/romraider/FA20DIT_RomRaider.xml:478 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61382` | OPEN |
+| D-34 | Warm-Up Enrichment (TGV Open) (0x0131a2) | "Warm-up role inferred from the coolant axis." | `definitions/romraider/FA20DIT_RomRaider.xml:478 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61382` | CONFIRMED (path); warm-up Y axis identified (engine load) (CAMPAIGN.md §4 FUEL_ROLE) |
 
 #### `FILM` — phase S1, 1 item(s)
 
@@ -118,7 +145,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| G-02 | Transient Fuel Film Target (0x03d0a6) | "when it rises, the difference is added to the following injections and then decays, compensating fuel film build-up (inferred)." | `docs/guide/TABLE_REFERENCE.md:47` | OPEN |
+| G-02 | Transient Fuel Film Target (0x03d0a6) | "when it rises, the difference is added to the following injections and then decays, compensating fuel film build-up (inferred)." | `docs/guide/TABLE_REFERENCE.md:47` | CONFIRMED (CAMPAIGN.md §4 FILM) |
 
 #### `PEDAL` — phase S1, 1 item(s)
 
@@ -130,7 +157,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-62 | Accelerator Pedal Scaling (0x062aa6) | "Shapes the accelerator pedal position before it goes into the Requested Torque maps (role inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:4014 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:63977` | OPEN |
+| D-62 | Accelerator Pedal Scaling (0x062aa6) | "Shapes the accelerator pedal position before it goes into the Requested Torque maps (role inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:4014 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:63977` | CONFIRMED (CAMPAIGN.md §4 PEDAL) |
 
 #### `AXISSRC` — phase S1, 1 item(s)
 
@@ -141,7 +168,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-56 | Post-Start Idle Air Decay Delay (TGV Closed) (0x02e4c4) | "Its coolant input is inferred from the sibling table." | `definitions/romraider/FA20DIT_RomRaider.xml:44945 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66273` | OPEN |
+| D-56 | Post-Start Idle Air Decay Delay (TGV Closed) (0x02e4c4) | "Its coolant input is inferred from the sibling table." | `definitions/romraider/FA20DIT_RomRaider.xml:44945 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66273` | CONFIRMED (CAMPAIGN.md §4 AXISSRC) |
 
 #### `EGRVSS` — phase S1, 1 item(s)
 
@@ -152,7 +179,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-17 | EGR Enable Vehicle Speed Minimum (0x035286) | "EGR is only enabled when the car is moving at least this fast (vehicle speed signal inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7911 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66941` | OPEN (groundwork: EGR-permitted fn located) |
+| D-17 | EGR Enable Vehicle Speed Minimum (0x035286) | "EGR is only enabled when the car is moving at least this fast (vehicle speed signal inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7911 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66941` | CONFIRMED (CAMPAIGN.md §4 EGRVSS) |
 
 #### `CRUISE_MAX` — phase S1, 6 item(s)
 
@@ -163,12 +190,12 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-67 | Cruise Maximum Speed (km/h Meter) (0x04bddc) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8330 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67221` | OPEN |
-| D-68 | Cruise Maximum Speed (km/h Meter, Meter Cruise Option) (0x04be5c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8346 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67229` | OPEN |
-| D-69 | Cruise Maximum Speed (km/h Meter, Meter Cruise Option, Alternate) (0x04be1c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8362 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67237` | OPEN |
-| D-70 | Cruise Maximum Speed (mph Meter) (0x04bdfc) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8338 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67225` | OPEN |
-| D-71 | Cruise Maximum Speed (mph Meter, Meter Cruise Option) (0x04be7c) | "the name 'maximum cruise speed' is inferred from the values." | `definitions/romraider/FA20DIT_RomRaider.xml:8354 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67233` | OPEN |
-| D-72 | Cruise Maximum Speed (mph Meter, Meter Cruise Option, Alternate) (0x04be3c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8370 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67241` | OPEN |
+| D-67 | Cruise Maximum Speed (km/h Meter) (0x04bddc) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8330 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67221` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-68 | Cruise Maximum Speed (km/h Meter, Meter Cruise Option) (0x04be5c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8346 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67229` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-69 | Cruise Maximum Speed (km/h Meter, Meter Cruise Option, Alternate) (0x04be1c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8362 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67237` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-70 | Cruise Maximum Speed (mph Meter) (0x04bdfc) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8338 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67225` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-71 | Cruise Maximum Speed (mph Meter, Meter Cruise Option) (0x04be7c) | "the name 'maximum cruise speed' is inferred from the values." | `definitions/romraider/FA20DIT_RomRaider.xml:8354 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67233` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-72 | Cruise Maximum Speed (mph Meter, Meter Cruise Option, Alternate) (0x04be3c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8370 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67241` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
 
 #### `GKWH` — phase S1, 1 item(s)
 
@@ -180,7 +207,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-66 | Gear Advice Consumption Map (0x03fe0a) | "Scaling units: "g/kWh (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:45793 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67561` | OPEN |
+| D-66 | Gear Advice Consumption Map (0x03fe0a) | "Scaling units: "g/kWh (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:45793 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67561` | CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH) |
 
 #### `ATCVT` — phase S1, 1 item(s)
 
@@ -191,7 +218,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| G-19 | Idle Speed Target (In Drive, AT/CVT) (0x02d33b) | "Never used on a manual car (inferred)." | `docs/guide/TABLE_REFERENCE.md:235` | OPEN |
+| G-19 | Idle Speed Target (In Drive, AT/CVT) (0x02d33b) | "Never used on a manual car (inferred)." | `docs/guide/TABLE_REFERENCE.md:235` | NOT STARTED (CAMPAIGN.md §4 ATCVT) |
 
 #### `REVCUT` — phase S1, 1 item(s)
 
@@ -203,7 +230,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| G-01 | Rev Limit Full Cut Reset RPM (0x02431a) | "\| **Rev Limit Full Cut Reset RPM** \| 6,700 \| 7,000 (or 6,850 for a longer cut per bounce, inferred) \|" | `docs/guide/A09.md:131` | OPEN |
+| G-01 | Rev Limit Full Cut Reset RPM (0x02431a) | "\| **Rev Limit Full Cut Reset RPM** \| 6,700 \| 7,000 (or 6,850 for a longer cut per bounce, inferred) \|" | `docs/guide/A09.md:131` | NOT STARTED (CAMPAIGN.md §4 REVCUT) |
 
 #### `BASETIMING` — phase S2, 1 item(s)
 
@@ -215,7 +242,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-60 | Base Timing (EGR Active, TGV Closed) (0x01042c) | "that the switching module is EGR is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:2559 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62711` | PARTIAL |
+| D-60 | Base Timing (EGR Active, TGV Closed) (0x01042c) | "that the switching module is EGR is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:2559 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62711` | CONFIRMED (forcing) (CAMPAIGN.md §4 BASETIMING) |
 
 #### `CAM` — phase S2, 8 item(s)
 
@@ -227,14 +254,14 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-09 | Exhaust Cam Target 1A (TGV Open, Normal, Altitude) (0x047238) | "The normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44291 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65390` | OPEN |
-| D-10 | Exhaust Cam Target 1B (TGV Open, Normal, Sea Level) (0x045514) | "Normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44302 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65395` | OPEN |
-| D-11 | Exhaust Cam Target 2A (TGV Open, High Pedal, Altitude) (0x047478) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44313 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65400` | OPEN |
-| D-12 | Exhaust Cam Target 2B (TGV Open, High Pedal, Sea Level) (0x045754) | "High-pedal meaning inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44324 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65405` | OPEN |
-| D-13 | Intake Cam Target 1A (TGV Open, Normal, Altitude) (0x046878) | "The normal vs high-pedal split is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44163 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65307` | OPEN |
-| D-14 | Intake Cam Target 1B (TGV Open, Normal, Sea Level) (0x044570) | "Normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44174 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65312` | OPEN |
-| D-15 | Intake Cam Target 2A (TGV Open, High Pedal, Altitude) (0x046af8) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44185 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65317` | OPEN |
-| D-16 | Intake Cam Target 2B (TGV Open, High Pedal, Sea Level) (0x0447f0) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44196 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65322` | OPEN |
+| D-09 | Exhaust Cam Target 1A (TGV Open, Normal, Altitude) (0x047238) | "The normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44291 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65390` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-10 | Exhaust Cam Target 1B (TGV Open, Normal, Sea Level) (0x045514) | "Normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44302 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65395` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-11 | Exhaust Cam Target 2A (TGV Open, High Pedal, Altitude) (0x047478) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44313 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65400` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-12 | Exhaust Cam Target 2B (TGV Open, High Pedal, Sea Level) (0x045754) | "High-pedal meaning inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44324 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65405` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-13 | Intake Cam Target 1A (TGV Open, Normal, Altitude) (0x046878) | "The normal vs high-pedal split is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44163 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65307` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-14 | Intake Cam Target 1B (TGV Open, Normal, Sea Level) (0x044570) | "Normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44174 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65312` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-15 | Intake Cam Target 2A (TGV Open, High Pedal, Altitude) (0x046af8) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44185 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65317` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-16 | Intake Cam Target 2B (TGV Open, High Pedal, Sea Level) (0x0447f0) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44196 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65322` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
 
 #### `DFC_AC` — phase S2, 12 item(s)
 
@@ -246,18 +273,18 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| G-03 | Decel Fuel Cut Staging Time (Gear 1, A/C Off) (0x027258) | "\| **Decel Fuel Cut Staging Time (Gear 1, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 1 (and 0) with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:65` | OPEN |
-| G-04 | Decel Fuel Cut Staging Time (Gear 1, A/C On) (0x027108) | "\| **Decel Fuel Cut Staging Time (Gear 1, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 1 (and 0) with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:66` | OPEN |
-| G-05 | Decel Fuel Cut Staging Time (Gear 2, A/C Off) (0x027288) | "\| **Decel Fuel Cut Staging Time (Gear 2, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 2 with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:67` | OPEN |
-| G-06 | Decel Fuel Cut Staging Time (Gear 2, A/C On) (0x027138) | "\| **Decel Fuel Cut Staging Time (Gear 2, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 2 with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:68` | OPEN |
-| G-07 | Decel Fuel Cut Staging Time (Gear 3, A/C Off) (0x0272b8) | "\| **Decel Fuel Cut Staging Time (Gear 3, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 3 with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:69` | OPEN |
-| G-08 | Decel Fuel Cut Staging Time (Gear 3, A/C On) (0x027168) | "\| **Decel Fuel Cut Staging Time (Gear 3, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 3 with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:70` | OPEN |
-| G-09 | Decel Fuel Cut Staging Time (Gear 4, A/C Off) (0x0272e8) | "\| **Decel Fuel Cut Staging Time (Gear 4, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 4 with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:71` | OPEN |
-| G-10 | Decel Fuel Cut Staging Time (Gear 4, A/C On) (0x027198) | "\| **Decel Fuel Cut Staging Time (Gear 4, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 4 with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:72` | OPEN |
-| G-11 | Decel Fuel Cut Staging Time (Gear 5, A/C Off) (0x027318) | "\| **Decel Fuel Cut Staging Time (Gear 5, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 5 with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:73` | OPEN |
-| G-12 | Decel Fuel Cut Staging Time (Gear 5, A/C On) (0x0271c8) | "\| **Decel Fuel Cut Staging Time (Gear 5, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 5 with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:74` | OPEN |
-| G-13 | Decel Fuel Cut Staging Time (Gear 6, A/C Off) (0x027348) | "\| **Decel Fuel Cut Staging Time (Gear 6, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 6 (and above) with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:75` | OPEN |
-| G-14 | Decel Fuel Cut Staging Time (Gear 6, A/C On) (0x0271f8) | "\| **Decel Fuel Cut Staging Time (Gear 6, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 6 (and above) with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:76` | OPEN |
+| G-03 | Decel Fuel Cut Staging Time (Gear 1, A/C Off) (0x027258) | "\| **Decel Fuel Cut Staging Time (Gear 1, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 1 (and 0) with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:65` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-04 | Decel Fuel Cut Staging Time (Gear 1, A/C On) (0x027108) | "\| **Decel Fuel Cut Staging Time (Gear 1, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 1 (and 0) with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:66` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-05 | Decel Fuel Cut Staging Time (Gear 2, A/C Off) (0x027288) | "\| **Decel Fuel Cut Staging Time (Gear 2, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 2 with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:67` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-06 | Decel Fuel Cut Staging Time (Gear 2, A/C On) (0x027138) | "\| **Decel Fuel Cut Staging Time (Gear 2, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 2 with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:68` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-07 | Decel Fuel Cut Staging Time (Gear 3, A/C Off) (0x0272b8) | "\| **Decel Fuel Cut Staging Time (Gear 3, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 3 with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:69` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-08 | Decel Fuel Cut Staging Time (Gear 3, A/C On) (0x027168) | "\| **Decel Fuel Cut Staging Time (Gear 3, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 3 with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:70` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-09 | Decel Fuel Cut Staging Time (Gear 4, A/C Off) (0x0272e8) | "\| **Decel Fuel Cut Staging Time (Gear 4, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 4 with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:71` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-10 | Decel Fuel Cut Staging Time (Gear 4, A/C On) (0x027198) | "\| **Decel Fuel Cut Staging Time (Gear 4, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 4 with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:72` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-11 | Decel Fuel Cut Staging Time (Gear 5, A/C Off) (0x027318) | "\| **Decel Fuel Cut Staging Time (Gear 5, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 5 with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:73` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-12 | Decel Fuel Cut Staging Time (Gear 5, A/C On) (0x0271c8) | "\| **Decel Fuel Cut Staging Time (Gear 5, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 5 with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:74` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-13 | Decel Fuel Cut Staging Time (Gear 6, A/C Off) (0x027348) | "\| **Decel Fuel Cut Staging Time (Gear 6, A/C Off)** \| Intermediate \| Decel fuel cut staging for gear 6 (and above) with the A/C off (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:75` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
+| G-14 | Decel Fuel Cut Staging Time (Gear 6, A/C On) (0x0271f8) | "\| **Decel Fuel Cut Staging Time (Gear 6, A/C On)** \| Intermediate \| Decel fuel cut staging for gear 6 (and above) with the A/C engaged (inferred): for each rpm band, the times after the cut starts at which 1, 2, 3 and all 4 cylinders are cut." | `docs/guide/TABLE_REFERENCE.md:76` | NOT STARTED (CAMPAIGN.md §4 DFC_AC) |
 
 #### `CRUISE_SEL` — phase S2, 6 item(s)
 
@@ -268,12 +295,12 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-73 | Cruise Pedal Equivalent (Drive Mode 2, Sport) (0x04ad1a) | "Used in drive mode 2 (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8275 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67196` | OPEN |
-| D-74 | Cruise Pedal Equivalent (Drive Mode 2, Sport, Meter Cruise Option) (0x04ab1a) | "Used in drive mode 2 with the meter cruise option (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8308 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67211` | OPEN |
-| D-75 | Cruise Pedal Equivalent (Drive Mode 3, Intelligent) (0x04a51a) | "Used in drive mode 3 (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8286 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67201` | OPEN |
-| D-76 | Cruise Pedal Equivalent (Drive Mode 3, Intelligent, Meter Cruise Option) (0x04a31a) | "Used in drive mode 3 with the meter cruise option (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8319 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67216` | OPEN |
-| D-77 | Cruise Pedal Equivalent (Other Drive Modes) (0x04a91a) | "Used in the default drive mode (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8264 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67191` | OPEN |
-| D-78 | Cruise Pedal Equivalent (Other Drive Modes, Meter Cruise Option) (0x04a71a) | "Default drive mode with the meter cruise option (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8297 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67206` | OPEN |
+| D-73 | Cruise Pedal Equivalent (Drive Mode 2, Sport) (0x04ad1a) | "Used in drive mode 2 (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8275 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67196` | NOT STARTED (CAMPAIGN.md §4 CRUISE_SEL) |
+| D-74 | Cruise Pedal Equivalent (Drive Mode 2, Sport, Meter Cruise Option) (0x04ab1a) | "Used in drive mode 2 with the meter cruise option (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8308 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67211` | NOT STARTED (CAMPAIGN.md §4 CRUISE_SEL) |
+| D-75 | Cruise Pedal Equivalent (Drive Mode 3, Intelligent) (0x04a51a) | "Used in drive mode 3 (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8286 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67201` | NOT STARTED (CAMPAIGN.md §4 CRUISE_SEL) |
+| D-76 | Cruise Pedal Equivalent (Drive Mode 3, Intelligent, Meter Cruise Option) (0x04a31a) | "Used in drive mode 3 with the meter cruise option (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8319 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67216` | NOT STARTED (CAMPAIGN.md §4 CRUISE_SEL) |
+| D-77 | Cruise Pedal Equivalent (Other Drive Modes) (0x04a91a) | "Used in the default drive mode (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8264 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67191` | NOT STARTED (CAMPAIGN.md §4 CRUISE_SEL) |
+| D-78 | Cruise Pedal Equivalent (Other Drive Modes, Meter Cruise Option) (0x04a71a) | "Default drive mode with the meter cruise option (cruise meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8297 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67206` | NOT STARTED (CAMPAIGN.md §4 CRUISE_SEL) |
 
 #### `VDC` — phase S2, 1 item(s)
 
@@ -285,7 +312,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-65 | VDC Torque Request Correction (0x03e58c) | "Correction, by the gap between the stability control (VDC) torque request and actual engine torque, that sets how tightly the ECU limits target torque during a VDC torque reduction (VDC meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8630 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67351` | OPEN |
+| D-65 | VDC Torque Request Correction (0x03e58c) | "Correction, by the gap between the stability control (VDC) torque request and actual engine torque, that sets how tightly the ECU limits target torque during a VDC torque reduction (VDC meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8630 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67351` | NOT STARTED (CAMPAIGN.md §4 VDC) |
 
 #### `TIPIN` — phase S3, 1 item(s)
 
@@ -297,7 +324,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-35 | Tip-In Extra Pulse RPM Multiplier (0x03ceb6) | ""Tip-in" is inferred from the trigger inputs." | `definitions/romraider/FA20DIT_RomRaider.xml:1084 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61714` | OPEN |
+| D-35 | Tip-In Extra Pulse RPM Multiplier (0x03ceb6) | ""Tip-in" is inferred from the trigger inputs." | `definitions/romraider/FA20DIT_RomRaider.xml:1084 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61714` | IN PROGRESS (CAMPAIGN.md §4 TIPIN) |
 
 #### `CAT` — phase S3, 1 item(s)
 
@@ -308,7 +335,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-20 | Catalyst Heating Readiness Idle Stability Time (0x031d1a) | "Its exact role after that is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:2180 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62512` | OPEN |
+| D-20 | Catalyst Heating Readiness Idle Stability Time (0x031d1a) | "Its exact role after that is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:2180 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62512` | IN PROGRESS (CAMPAIGN.md §4 CAT) |
 
 #### `DAM` — phase S3, 1 item(s)
 
@@ -320,7 +347,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-61 | DAM Step Gain (FLKC Cell) (0x022b36) | "Purpose is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:2760 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62839` | OPEN |
+| D-61 | DAM Step Gain (FLKC Cell) (0x022b36) | "Purpose is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:2760 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62839` | IN PROGRESS (CAMPAIGN.md §4 DAM) |
 
 #### `MONITOR` — phase S3, 6 item(s)
 
@@ -332,12 +359,12 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-63 | Throttle Opening Map Reference Torque (Monitor) (0x04fcc2) | "Keep identical to the main table, or expect the monitor to disagree with the main path (plausibility fault inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:5041 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64585` | OPEN |
-| D-64 | Full-Load Reference Brake Torque (Monitor) (0x053df0) | "Keep identical, or expect the monitor to disagree with the main path (plausibility fault inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:5483 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64820` | OPEN |
-| G-15 | Throttle Opening from Target Torque (TGV Closed, Monitor) (0x04f878) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:195` | OPEN |
-| G-16 | Throttle Opening from Target Torque (TGV Open, Monitor) (0x04f414) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:197` | OPEN |
-| G-17 | Throttle Opening from Target Torque (TGV Closed, EGR, Monitor) (0x052e8a) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:199` | OPEN |
-| G-18 | Throttle Opening from Target Torque (TGV Open, EGR, Monitor) (0x0532aa) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:201` | OPEN |
+| D-63 | Throttle Opening Map Reference Torque (Monitor) (0x04fcc2) | "Keep identical to the main table, or expect the monitor to disagree with the main path (plausibility fault inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:5041 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64585` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
+| D-64 | Full-Load Reference Brake Torque (Monitor) (0x053df0) | "Keep identical, or expect the monitor to disagree with the main path (plausibility fault inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:5483 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64820` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
+| G-15 | Throttle Opening from Target Torque (TGV Closed, Monitor) (0x04f878) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:195` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
+| G-16 | Throttle Opening from Target Torque (TGV Open, Monitor) (0x04f414) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:197` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
+| G-17 | Throttle Opening from Target Torque (TGV Closed, EGR, Monitor) (0x052e8a) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:199` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
+| G-18 | Throttle Opening from Target Torque (TGV Open, EGR, Monitor) (0x0532aa) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:201` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
 
 #### `DASHPOT` — phase S3, 2 item(s)
 
@@ -349,8 +376,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-57 | Idle Feedback Carry-Over Limit (Negative) (0x02c962) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7763 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66855` | OPEN |
-| D-58 | Idle Feedback Carry-Over Limit (Positive) (0x02c958) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7756 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66851` | OPEN |
+| D-57 | Idle Feedback Carry-Over Limit (Negative) (0x02c962) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7763 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66855` | IN PROGRESS (CAMPAIGN.md §4 DASHPOT) |
+| D-58 | Idle Feedback Carry-Over Limit (Positive) (0x02c958) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7756 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66851` | IN PROGRESS (CAMPAIGN.md §4 DASHPOT) |
 
 #### `FAILSAFE` — phase S3, 1 item(s)
 
@@ -362,7 +389,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-06 | DTC [Fail-Safe] switches (all codes) (—) | "**Fail-Safe** (1 = a failed test of this code raises the ECU's fail-safe request; what that request limits isn't decoded yet)" | `README.md:53` | PARTIAL |
+| U-06 | DTC [Fail-Safe] switches (all codes) (—) | "**Fail-Safe** (1 = a failed test of this code raises the ECU's fail-safe request; what that request limits isn't decoded yet)" | `README.md:53` | REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead) (CAMPAIGN.md §4 FAILSAFE) |
 
 #### `EGRREQ` — phase S3, 1 item(s)
 
@@ -373,7 +400,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-03 | EGR Target Rate Reduction Multiplier (0x035156) | "When the request is active is not known." | `definitions/romraider/FA20DIT_RomRaider.xml:7863 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66908` | OPEN (groundwork: EGR-rate model located) |
+| U-03 | EGR Target Rate Reduction Multiplier (0x035156) | "When the request is active is not known." | `definitions/romraider/FA20DIT_RomRaider.xml:7863 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66908` | IN PROGRESS (CAMPAIGN.md §4 EGRREQ) |
 
 #### `PEDALLIM` — phase S3, 1 item(s)
 
@@ -384,7 +411,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-01 | Pedal Limits Disable (0x0625c3) | "On: the pedal speed limiter is skipped, with its speed-signal-fault fallback and two other pedal limits whose purpose is not decoded, so the pedal request is never cut back by them." | `definitions/romraider/FA20DIT_RomRaider.xml:4947 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64498` | OPEN |
+| U-01 | Pedal Limits Disable (0x0625c3) | "On: the pedal speed limiter is skipped, with its speed-signal-fault fallback and two other pedal limits whose purpose is not decoded, so the pedal request is never cut back by them." | `definitions/romraider/FA20DIT_RomRaider.xml:4947 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64498` | IN PROGRESS (CAMPAIGN.md §4 PEDALLIM) |
 
 ### DYNAMIC
 
@@ -397,18 +424,18 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-21 | Cranking Fuel Coolant Multiplier (Restart after Key-Off) (0x0151ba) | "Multiplier on the cranking fuel by coolant when restarting after the engine was switched off with the key (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1127 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61736` | OPEN |
-| D-22 | Cranking Fuel Coolant Multiplier (Restart after Stall) (0x0151ca) | "Multiplier on the cranking fuel by coolant when restarting after a stall with the ignition still on (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1135 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61740` | OPEN |
-| D-25 | Running After-Start Enrichment 1 (First Start) (0x016122) | "Running-path after-start enrichment 1 by coolant for a first start (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1362 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62004` | OPEN |
-| D-26 | Running After-Start Enrichment 1 (Restart after Key-Off) (0x016142) | "Running-path after-start enrichment 1 by coolant for a restart after key-off (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1370 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62008` | OPEN |
-| D-27 | Running After-Start Enrichment 1 (Restart after Stall) (0x016162) | "Running-path after-start enrichment 1 by coolant for a restart after a stall (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1378 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62012` | OPEN |
-| D-28 | Running After-Start Enrichment 2 (First Start) (0x0161e2) | "Running-path after-start enrichment 2 by coolant for a first start (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1386 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62016` | OPEN |
-| D-29 | Running After-Start Enrichment 2 (Restart after Key-Off) (0x016202) | "Running-path after-start enrichment 2 by coolant for a restart after key-off (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1394 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62020` | OPEN |
-| D-30 | Running After-Start Enrichment 2 (Restart after Stall) (0x016222) | "Running-path after-start enrichment 2 by coolant for a restart after a stall (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1402 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62024` | OPEN |
-| D-31 | Running After-Start Enrichment 3 (First Start) (0x016182) | "Running-path after-start enrichment 3 by coolant for a first start (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1410 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62028` | OPEN |
-| D-32 | Running After-Start Enrichment 3 (Restart after Key-Off) (0x0161a2) | "Running-path after-start enrichment 3 by coolant for a restart after key-off (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1418 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62032` | OPEN |
-| D-33 | Running After-Start Enrichment 3 (Restart after Stall) (0x0161c2) | "Running-path after-start enrichment 3 by coolant for a restart after a stall (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1426 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62036` | OPEN |
-| D-55 | Post-Start Idle Air (Initial) (0x02d680) | "start-type meanings inferred) and coolant." | `definitions/romraider/FA20DIT_RomRaider.xml:7026 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66248` | OPEN |
+| D-21 | Cranking Fuel Coolant Multiplier (Restart after Key-Off) (0x0151ba) | "Multiplier on the cranking fuel by coolant when restarting after the engine was switched off with the key (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1127 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61736` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-22 | Cranking Fuel Coolant Multiplier (Restart after Stall) (0x0151ca) | "Multiplier on the cranking fuel by coolant when restarting after a stall with the ignition still on (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1135 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61740` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-25 | Running After-Start Enrichment 1 (First Start) (0x016122) | "Running-path after-start enrichment 1 by coolant for a first start (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1362 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62004` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-26 | Running After-Start Enrichment 1 (Restart after Key-Off) (0x016142) | "Running-path after-start enrichment 1 by coolant for a restart after key-off (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1370 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62008` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-27 | Running After-Start Enrichment 1 (Restart after Stall) (0x016162) | "Running-path after-start enrichment 1 by coolant for a restart after a stall (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1378 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62012` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-28 | Running After-Start Enrichment 2 (First Start) (0x0161e2) | "Running-path after-start enrichment 2 by coolant for a first start (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1386 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62016` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-29 | Running After-Start Enrichment 2 (Restart after Key-Off) (0x016202) | "Running-path after-start enrichment 2 by coolant for a restart after key-off (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1394 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62020` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-30 | Running After-Start Enrichment 2 (Restart after Stall) (0x016222) | "Running-path after-start enrichment 2 by coolant for a restart after a stall (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1402 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62024` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-31 | Running After-Start Enrichment 3 (First Start) (0x016182) | "Running-path after-start enrichment 3 by coolant for a first start (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1410 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62028` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-32 | Running After-Start Enrichment 3 (Restart after Key-Off) (0x0161a2) | "Running-path after-start enrichment 3 by coolant for a restart after key-off (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1418 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62032` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-33 | Running After-Start Enrichment 3 (Restart after Stall) (0x0161c2) | "Running-path after-start enrichment 3 by coolant for a restart after a stall (start type meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1426 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62036` | NOT STARTED (CAMPAIGN.md §5 START) |
+| D-55 | Post-Start Idle Air (Initial) (0x02d680) | "start-type meanings inferred) and coolant." | `definitions/romraider/FA20DIT_RomRaider.xml:7026 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66248` | NOT STARTED (CAMPAIGN.md §5 START) |
 
 #### `AC` — phase D2, 16 item(s)
 
@@ -419,22 +446,22 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-36 | A/C Idle Air Initial Kick (A/C Load Sw Off, Neutral Sw Off, Above 14 km/h) (0x03ddce) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7298 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66521` | OPEN |
-| D-37 | A/C Idle Air Initial Kick (A/C Load Sw Off, Neutral Sw Off, Below 14 km/h) (0x03ddee) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7342 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66563` | OPEN |
-| D-38 | A/C Idle Air Initial Kick (A/C Load Sw Off, Neutral Sw On, Above 14 km/h) (0x03de0e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7386 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66605` | OPEN |
-| D-39 | A/C Idle Air Initial Kick (A/C Load Sw Off, Neutral Sw On, Below 14 km/h) (0x03de2e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7430 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66647` | OPEN |
-| D-40 | A/C Idle Air Initial Kick (A/C Load Sw On, Neutral Sw Off, Above 14 km/h) (0x03dd4e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7122 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66353` | OPEN |
-| D-41 | A/C Idle Air Initial Kick (A/C Load Sw On, Neutral Sw Off, Below 14 km/h) (0x03dd6e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7166 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66395` | OPEN |
-| D-42 | A/C Idle Air Initial Kick (A/C Load Sw On, Neutral Sw On, Above 14 km/h) (0x03dd8e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7210 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66437` | OPEN |
-| D-43 | A/C Idle Air Initial Kick (A/C Load Sw On, Neutral Sw On, Below 14 km/h) (0x03ddae) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7254 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66479` | OPEN |
-| D-44 | A/C Idle Air Steady (A/C Load Sw Off, Neutral Sw Off, Above 14 km/h) (0x03dcce) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7276 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66500` | OPEN |
-| D-45 | A/C Idle Air Steady (A/C Load Sw Off, Neutral Sw Off, Below 14 km/h) (0x03dcee) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7320 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66542` | OPEN |
-| D-46 | A/C Idle Air Steady (A/C Load Sw Off, Neutral Sw On, Above 14 km/h) (0x03dd0e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7364 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66584` | OPEN |
-| D-47 | A/C Idle Air Steady (A/C Load Sw Off, Neutral Sw On, Below 14 km/h) (0x03dd2e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7408 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66626` | OPEN |
-| D-48 | A/C Idle Air Steady (A/C Load Sw On, Neutral Sw Off, Above 14 km/h) (0x03dc4e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7100 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66332` | OPEN |
-| D-49 | A/C Idle Air Steady (A/C Load Sw On, Neutral Sw Off, Below 14 km/h) (0x03dc6e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7144 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66374` | OPEN |
-| D-50 | A/C Idle Air Steady (A/C Load Sw On, Neutral Sw On, Above 14 km/h) (0x03dc8e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7188 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66416` | OPEN |
-| D-51 | A/C Idle Air Steady (A/C Load Sw On, Neutral Sw On, Below 14 km/h) (0x03dcae) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7232 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66458` | OPEN |
+| D-36 | A/C Idle Air Initial Kick (A/C Load Sw Off, Neutral Sw Off, Above 14 km/h) (0x03ddce) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7298 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66521` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-37 | A/C Idle Air Initial Kick (A/C Load Sw Off, Neutral Sw Off, Below 14 km/h) (0x03ddee) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7342 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66563` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-38 | A/C Idle Air Initial Kick (A/C Load Sw Off, Neutral Sw On, Above 14 km/h) (0x03de0e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7386 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66605` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-39 | A/C Idle Air Initial Kick (A/C Load Sw Off, Neutral Sw On, Below 14 km/h) (0x03de2e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7430 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66647` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-40 | A/C Idle Air Initial Kick (A/C Load Sw On, Neutral Sw Off, Above 14 km/h) (0x03dd4e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7122 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66353` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-41 | A/C Idle Air Initial Kick (A/C Load Sw On, Neutral Sw Off, Below 14 km/h) (0x03dd6e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7166 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66395` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-42 | A/C Idle Air Initial Kick (A/C Load Sw On, Neutral Sw On, Above 14 km/h) (0x03dd8e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7210 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66437` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-43 | A/C Idle Air Initial Kick (A/C Load Sw On, Neutral Sw On, Below 14 km/h) (0x03ddae) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7254 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66479` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-44 | A/C Idle Air Steady (A/C Load Sw Off, Neutral Sw Off, Above 14 km/h) (0x03dcce) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7276 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66500` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-45 | A/C Idle Air Steady (A/C Load Sw Off, Neutral Sw Off, Below 14 km/h) (0x03dcee) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7320 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66542` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-46 | A/C Idle Air Steady (A/C Load Sw Off, Neutral Sw On, Above 14 km/h) (0x03dd0e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7364 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66584` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-47 | A/C Idle Air Steady (A/C Load Sw Off, Neutral Sw On, Below 14 km/h) (0x03dd2e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7408 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66626` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-48 | A/C Idle Air Steady (A/C Load Sw On, Neutral Sw Off, Above 14 km/h) (0x03dc4e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7100 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66332` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-49 | A/C Idle Air Steady (A/C Load Sw On, Neutral Sw Off, Below 14 km/h) (0x03dc6e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7144 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66374` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-50 | A/C Idle Air Steady (A/C Load Sw On, Neutral Sw On, Above 14 km/h) (0x03dc8e) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7188 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66416` | NOT STARTED (CAMPAIGN.md §5 AC) |
+| D-51 | A/C Idle Air Steady (A/C Load Sw On, Neutral Sw On, Below 14 km/h) (0x03dcae) | "The A/C load switch meaning is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:7232 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66458` | NOT STARTED (CAMPAIGN.md §5 AC) |
 
 #### `IDLELEARN` — phase D2, 1 item(s)
 
@@ -445,7 +472,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-59 | Idle Learn Bias (0x02d3ae) | "heat soak, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7815 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66883` | OPEN |
+| D-59 | Idle Learn Bias (0x02d3ae) | "heat soak, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7815 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66883` | NOT STARTED (CAMPAIGN.md §5 IDLELEARN) |
 
 #### `TGV` — phase D2, 2 item(s)
 
@@ -456,8 +483,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-18 | TGV Drive Duty (Closing) (0x04048a) | "Motor duty used to drive the TGVs towards their closed stop, by valve position (closed meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8237 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67170` | OPEN |
-| D-19 | TGV Drive Duty (Opening) (0x040482) | "Motor duty used to drive the TGVs towards their open stop, by valve position (open meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8230 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67166` | OPEN |
+| D-18 | TGV Drive Duty (Closing) (0x04048a) | "Motor duty used to drive the TGVs towards their closed stop, by valve position (closed meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8237 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67170` | NOT STARTED (CAMPAIGN.md §5 TGV) |
+| D-19 | TGV Drive Duty (Opening) (0x040482) | "Motor duty used to drive the TGVs towards their open stop, by valve position (open meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8230 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67166` | NOT STARTED (CAMPAIGN.md §5 TGV) |
 
 #### `CRUISE_TAP` — phase D2, 2 item(s)
 
@@ -468,8 +495,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-79 | Cruise Speed Error Gain (State 0x23) (0x04b428) | "Cruise controller gain by acceleration and speed error used after a short tap of the raise (accelerate) switch (tap meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8416 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67262` | OPEN |
-| D-80 | Cruise Speed Error Gain (State 0xB0) (0x04b734) | "Cruise controller gain by acceleration and speed error used after a short tap of the lowering (coast) switch (tap meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8429 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67267` | OPEN |
+| D-79 | Cruise Speed Error Gain (State 0x23) (0x04b428) | "Cruise controller gain by acceleration and speed error used after a short tap of the raise (accelerate) switch (tap meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8416 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67262` | NOT STARTED (CAMPAIGN.md §5 CRUISE_TAP) |
+| D-80 | Cruise Speed Error Gain (State 0xB0) (0x04b734) | "Cruise controller gain by acceleration and speed error used after a short tap of the lowering (coast) switch (tap meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8429 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67267` | NOT STARTED (CAMPAIGN.md §5 CRUISE_TAP) |
 
 #### `OCV` — phase D2, 8 item(s)
 
@@ -480,14 +507,14 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-01 | Exhaust AVCS OCV Adaptation Step (Cam 1) (0x046026) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6446 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65662` | OPEN |
-| D-02 | Exhaust AVCS OCV Adaptation Step (Cam 2) (0x046080) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6453 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65666` | OPEN |
-| D-03 | Exhaust AVCS OCV Current Integral Step (0x04600c) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6515 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65698` | OPEN |
-| D-04 | Exhaust AVCS OCV Expected Current (0x04604e) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6393 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65634` | OPEN |
-| D-05 | Intake AVCS OCV Adaptation Step (Cam 1) (0x04513a) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6432 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65654` | OPEN |
-| D-06 | Intake AVCS OCV Adaptation Step (Cam 2) (0x045194) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6439 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65658` | OPEN |
-| D-07 | Intake AVCS OCV Current Integral Step (0x045120) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6508 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65694` | OPEN |
-| D-08 | Intake AVCS OCV Expected Current (0x045162) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6386 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65630` | OPEN |
+| D-01 | Exhaust AVCS OCV Adaptation Step (Cam 1) (0x046026) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6446 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65662` | NOT STARTED (CAMPAIGN.md §5 OCV) |
+| D-02 | Exhaust AVCS OCV Adaptation Step (Cam 2) (0x046080) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6453 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65666` | NOT STARTED (CAMPAIGN.md §5 OCV) |
+| D-03 | Exhaust AVCS OCV Current Integral Step (0x04600c) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6515 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65698` | NOT STARTED (CAMPAIGN.md §5 OCV) |
+| D-04 | Exhaust AVCS OCV Expected Current (0x04604e) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6393 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65634` | NOT STARTED (CAMPAIGN.md §5 OCV) |
+| D-05 | Intake AVCS OCV Adaptation Step (Cam 1) (0x04513a) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6432 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65654` | NOT STARTED (CAMPAIGN.md §5 OCV) |
+| D-06 | Intake AVCS OCV Adaptation Step (Cam 2) (0x045194) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6439 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65658` | NOT STARTED (CAMPAIGN.md §5 OCV) |
+| D-07 | Intake AVCS OCV Current Integral Step (0x045120) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6508 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65694` | NOT STARTED (CAMPAIGN.md §5 OCV) |
+| D-08 | Intake AVCS OCV Expected Current (0x045162) | "Scaling units: "A (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:6386 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65630` | NOT STARTED (CAMPAIGN.md §5 OCV) |
 
 #### `ALT` — phase D2, 4 item(s)
 
@@ -498,10 +525,10 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-52 | Electrical Load Idle Air Hold Release (Alternator Command) (0x02d2e8) | "Scaling units: "% duty (alternator, inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:7562 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66726` | OPEN |
-| D-53 | Idle Air Trim (Charging Command) (0x02cb94) | "Scaling units: "% duty (alternator, inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:7555 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66722` | OPEN |
-| D-54 | Low Voltage Idle Request Threshold (Alternator Command) (0x03d99c) | "Scaling units: "% duty (alternator, inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:45169 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66812` | OPEN |
-| D-81 | Alternator Command from Target Voltage (0x042438) | "Scaling units: "% duty (alternator, inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:8693 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67387` | OPEN |
+| D-52 | Electrical Load Idle Air Hold Release (Alternator Command) (0x02d2e8) | "Scaling units: "% duty (alternator, inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:7562 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66726` | NOT STARTED (CAMPAIGN.md §5 ALT) |
+| D-53 | Idle Air Trim (Charging Command) (0x02cb94) | "Scaling units: "% duty (alternator, inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:7555 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66722` | NOT STARTED (CAMPAIGN.md §5 ALT) |
+| D-54 | Low Voltage Idle Request Threshold (Alternator Command) (0x03d99c) | "Scaling units: "% duty (alternator, inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:45169 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66812` | NOT STARTED (CAMPAIGN.md §5 ALT) |
+| D-81 | Alternator Command from Target Voltage (0x042438) | "Scaling units: "% duty (alternator, inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:8693 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67387` | NOT STARTED (CAMPAIGN.md §5 ALT) |
 
 #### `VDCFLAG` — phase D2, 1 item(s)
 
@@ -512,7 +539,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-02 | Vehicle Speed Limit (Pedal, VDC Flag) (0x062b42) | "As Vehicle Speed Limit (Pedal), while a status flag from the VDC unit is set (its meaning is not decoded)." | `definitions/romraider/FA20DIT_RomRaider.xml:43290 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64512` | OPEN |
+| U-02 | Vehicle Speed Limit (Pedal, VDC Flag) (0x062b42) | "As Vehicle Speed Limit (Pedal), while a status flag from the VDC unit is set (its meaning is not decoded)." | `definitions/romraider/FA20DIT_RomRaider.xml:43290 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64512` | NOT STARTED (CAMPAIGN.md §5 VDCFLAG) |
 
 #### `CAN370` — phase D2, 1 item(s)
 
@@ -523,7 +550,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-04 | Idle Air Adder (CAN 0x370 Load Value) (0x02d2bc) | "Extra idle air by a load value received over CAN, probably electrical load (not confirmed), added to the accessory idle air." | `definitions/romraider/FA20DIT_RomRaider.xml:7569 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66730` | OPEN |
+| U-04 | Idle Air Adder (CAN 0x370 Load Value) (0x02d2bc) | "Extra idle air by a load value received over CAN, probably electrical load (not confirmed), added to the accessory idle air." | `definitions/romraider/FA20DIT_RomRaider.xml:7569 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66730` | NOT STARTED (CAMPAIGN.md §5 CAN370) |
 
 #### `CAN280` — phase D2, 1 item(s)
 
@@ -534,7 +561,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-05 | Idle Air Adder (CAN 0x280 Stage) (0x02d300) | "Possibly the radiator fan stage, but that is a guess." | `definitions/romraider/FA20DIT_RomRaider.xml:7576 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66734` | OPEN |
+| U-05 | Idle Air Adder (CAN 0x280 Stage) (0x02d300) | "Possibly the radiator fan stage, but that is a guess." | `definitions/romraider/FA20DIT_RomRaider.xml:7576 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66734` | NOT STARTED (CAMPAIGN.md §5 CAN280) |
 
 ### LIVE
 
@@ -547,7 +574,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-07 | Whole definition set (—) | "**Status: beta. Nothing has been validated on a running engine or flashed to a car yet.**" | `README.md:14` | OPEN |
+| U-07 | Whole definition set (—) | "**Status: beta. Nothing has been validated on a running engine or flashed to a car yet.**" | `README.md:14` | NOT STARTED (CAMPAIGN.md §5 HW) |
 
 ## 5. Cross-item dependencies
 

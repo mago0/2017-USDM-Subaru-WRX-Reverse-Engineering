@@ -187,6 +187,85 @@ check(words(0xE23D4, "000b2521"), "FUEL_ROLE: 0xE23D4 rts; slot mov.w r2,@r5 (FU
 check(words(0xE241C, "2621000b"), "FUEL_ROLE: 0xE241C mov.w r2,@r6 (FUN_000E2408: B6E6 = B6DE * BA58 >> 8)")
 check(words(0xE270A, "2562"), "FUEL_ROLE: 0xE270A mov.l r6,@r5 (FUN_000E24FC writes C720)")
 
+# FILM / G-02 Transient Fuel Film Target 0x3D0A6 (emu/specs/film_g02.spec)
+check(b[0x68D14] == 8 and u32(0x68D18) == 0x3D096 and b[0x68D1C] == 8 and u32(0x68D20) == 0x3D09E and u32(0x68D24) == 0x3D0A6
+      and words(0x106942, "04608d14"), "FILM: descriptor 0x68D14 = 8x8, Y 0x3D096, X 0x3D09E, data 0x3D0A6; movi20 #0x68D14,r4 at 0x106942")
+check(words(0x10627E, "b337") and 0x10627E + 4 + 2 * 0x337 == 0x1068F0, "FILM: 0x10627E bsr FUN_001068F0 (target reader, from task body FUN_001060E0)")
+check(words(0x106962, "0280513e") and words(0x10696C, "3608") and u32(0x106B3C) == 0xFFF8513C and words(0x106B2E, "8141"),
+      "FILM: 0x106962 movi20 #0xFFF8513E (previous target); 0x10696C sub r0,r6 (target - previous); 0x106B2E previous <- target")
+check(words(0x1069D4, "01202bde") and u16(0x22BDE) == 2918 and words(0x106A00, "000004ff") and words(0x106A24, "0000199a")
+      and u16(0x3D090) == 1024, "FILM: increment scale Injector Scaling 0x22BDE = 2918, /0x4FF, x 0x3D090 (undefined) = 1024, /0x199A")
+check(u32(0x105C70) == 0xFFF85104 and words(0x105A90, "32519008321c") and words(0x105B66, "2b6e") and words(0x105B6E, "4229"),
+      "FILM: FUN_00105A0C P[i] (FFF85114) + increment (0x105A94 add r1,r2); injected cylinders x k >> 16 (0x105B66 mulu.w, shlr16)")
+check(words(0x1052FE, "000003004e80622d") and words(0x105306, "3e2c")
+      and u32(0x68BBC) == 0x3CFAB and u32(0x68BC4) == 0x3CFB3 and u32(0x68BC8) == 0x3CFBB and u32(0x68BD4) == 0x3D00B and u32(0x68BE0) == 0x3CFFB,
+      "FILM: decay k = coolant (0x3D00B / 0x3CFFB) * (0x300 + 3D 0x3CFBB) at 0x1052FE-0x105306 (FUN_001052B4 -> FFF8B8DA)")
+check(all(x == 241 for x in b[0x3CFBB:0x3CFFB]) and all(x == 64 for x in b[0x3CFFB:0x3D01B]),
+      "FILM: stock decay tables 0x3CFBB = 241 and 0x3CFFB / 0x3D00B = 64 -> k = 0xFC40 (0.9853 per injection)")
+check(all(u16(0x3D070 + 2 * i) == 0x8000 for i in range(16)), "FILM: Film Term Lower Limit 0x3D070 = 0x8000 everywhere (fuel never removed)")
+check(words(0x105D38, "326c"), "FILM: 0x105D38 add r6,r2 (FUN_00105D28: film + other transient term -> FFF8C8A4)")
+check(words(0xD7402, "0b80c8a42fb6") and words(0xD7440, "02010e2572fc"),
+      "FILM: 0xD7402 movi20 #0xFFF8C8A4,r11; mov.l r11,@-r15 -> argument of FUN_000E24FC (movi20s 0xE2500 + -4 at 0xD7440)")
+check(words(0xE266A, "325190004208326c05200000"), "FILM: 0xE266A C720 = (C8A4 << 2) + base - 0x20000 (running state; bias 4 * 0x8000)")
+
+# FUEL_ROLE / D-34 warm-up Y axis FFF8ABB6 = engine load (emu/specs/warmup_axes.spec)
+check(words(0xC76C6, "b04b") and words(0xC7702, "b0276421") and u32(0xC772C) == 0xFFF8B3E6 and u32(0xC7734) == 0xFFF8ABB6,
+      "D-34: FUN_000C76B8 bsr FUN_000C7760 (writes FFF8B3E6) and bsr FUN_000C7754 with r4 = B3E6, r5 = FFF8ABB6")
+check(words(0xC7754, "624de6f8426c000b2520"), "D-34: FUN_000C7754 ABB6 = B3E6 >> 8 (extu.w; shad #-8; rts; mov.b r2,@r5)")
+check(words(0xC7776, "02202be2") and u16(0x22BE2) == 16000 and u32(0xC77E4) == 0x3A4CCCCC and u32(0xC77E8) == 0x3E258106
+      and u32(0xC77EC) == 0x48435000 and u32(0xC77F0) == 0x3E480000 and u32(0xC77F8) == 0x43800000,
+      "D-34: load = C910 / 1280 / (0x22BE2 = 16000 * 0.161625) * 200000 / (rpm * 0.1953125), x 256 (100 % = 1.293 g/rev)")
+check(u32(0x12C104) == 0x44A00000 and words(0x12C0F2, "000b2422"), "D-34: FUN_0012C0B0 stores FFF8C910 = float x 1280")
+check(words(0x12C11E, "023033cc32218000") and b[0x333CC] == 237 and u32(0x12C180) == 0x42480000 and u32(0x12C17C) == 0x435F0000,
+      "D-34: FUN_0012C10C R = byte 0x333CC (237) + 50 = 287 J/(kg K); T = IAT byte + 223 K")
+check(words(0x12C19A, "023033d03221") and b[0x333D0] == 255 and u32(0x12C248) == 0x43480000 and u32(0x12C24C) == 0x3F000000,
+      "D-34: FUN_0012C190 K = 200 + 0.5 * byte 0x333D0 (255 -> 327.5) in place of R (undefined calibration)")
+check(words(0x12C13E, "02202be232219000") and u32(0x12C184) == 0x32D1B717 and u32(0x12C188) == 0x447A0000
+      and words(0x12BB1A, "b2c9") and 0x12BB1A + 4 + 2 * 0x2C9 == 0x12C0B0,
+      "D-34: FUN_0012C10C air = VE * rpm * 0x22BE2 * 2.4414062e-8 / 2 * P / (R T) * 1000 (g/min); 0x12BB1A bsr FUN_0012C0B0 -> FFF8C910")
+
+# PEDAL / D-62 Accelerator Pedal Scaling 0x62AA6 (emu/specs/pedal_d62.spec)
+check(u32(0x72EBC) == 0x62AA6 and u32(0x72EC0) == 0x62AC6 and u32(0x72EC8) == 0x62AA6 and u32(0x72ECC) == 0x62AE6
+      and b[0x72EC4] == 16 and b[0x72ED0] == 16 and b[0x62AC6:0x62AE6] == b[0x62AE6:0x62B06],
+      "PEDAL: descriptors 0x72EBC (data 0x62AA6, axis 0x62AC6) and 0x72EC8 (same data, axis copy 0x62AE6 with identical values)")
+check(words(0xAFC08, "d465") and words(0xAFC16, "d564410b6551") and u32(0xAFDA0) == 0x72EBC and u32(0xAFDA4) == 0x7574
+      and u32(0xAFDA8) == 0xFFF88FE4 and u32(0xAFDAC) == 0xFFF88FD6,
+      "PEDAL: 0xAFC18 jsr FUN_00007574(0x72EBC, sensor 1 FFF88FE4) -> FFF88FD6")
+check(words(0xAFD36, "d42051f1d620410b6561") and u32(0xAFDB8) == 0x72EC8 and u32(0xAFDBC) == 0xFFF88FE2 and u32(0xAFDB4) == 0xFFF88FDC,
+      "PEDAL: 0xAFD3C jsr FUN_00007574(0x72EC8, sensor 2 FFF88FE2) -> FFF88FDC (second channel, same data)")
+check(words(0xAFE32, "d17036119000d273302180004680000000ff4684d5712561") and u32(0xAFFF4) == 0xFFF88FD6 and u32(0xB0008) == 0xFFF88FE6
+      and u32(0xB000C) == 0xFFF89276 and u32(0xB0010) == 0xFFF8C1CE and u32(0xAFD74) == 0x76F4 and words(0xAFE5A, "2b01") and u32(0xAFD64) == 0xFFF88DEE,
+      "PEDAL: 0xAFE32 FFF89276 = FD6 * FE6 / 255; FFF88DEE = min(89276, C1CE) (FUN_000076F4) stored at 0xAFE5A")
+check(u32(0xCE1A0) == 0xFFF88DEE and words(0xCDFB2, "d37b6531") and words(0xCDFAA, "02010ca772a4")
+      and words(0xCA6B0, "665d6c63") and words(0xCA6B4, "046052d0") and u32(0xCA78C) == 0x1B3758 and u32(0x652D0 + 16) == 0x24BEC,
+      "PEDAL: FUN_000CD818 passes FFF88DEE (r5) to FUN_000CA6A4, which passes it as r6 to the Requested Torque (Drive Mode 1) lookup 0x24BEC")
+
+# AXISSRC / D-56 Post-Start Idle Air Decay Delay (TGV Closed) 0x2E4C4 (emu/specs/axissrc_d56.spec)
+check(u32(0x689A0 + 16) == 0x2E4C4 and u32(0x68964 + 16) == 0x2D824 and u32(0x689A0 + 12) == 0x2C990 and u32(0x68964 + 12) == 0x2C990
+      and u32(0x689A0 + 4) == 0x2DAA4 and u32(0x68964 + 4) == 0x2DAA4,
+      "D-56: descriptors 0x689A0 (D-56) and 0x68964 (sibling 0x2D824) share axes X 0x2C990 (coolant) and Y 0x2DAA4 (start type)")
+check(words(0x10179E, "32f15033") and words(0x1017A2, "662d") and words(0x1017B2, "046089a0d282420b") and words(0x1017C0, "04608964d27e420b6583")
+      and u32(0x1019C0) == 0x1B13B4,
+      "D-56: FUN_0010152C calls both lookups with the same r6 = arg n4 (@(0x66,r15)) and r5 = r8; only the descriptor differs")
+check(words(0xFFB08, "05808dd6325190002f26") and words(0xFFB12, "2f16"),
+      "D-56: caller 0xFFB08 pushes word FFF88DD6 as arg n4 (then the TGV flag as n3)")
+check(words(0x8C830, "d57f6651d17fa00421610500b000d17d2151") and u32(0x8CA30) == 0xFFF891B0 and u32(0x8CA34) == 0xFFF88DD6,
+      "D-56: FUN_0008C814 latches FFF891B0 into FFF88DD6 on a rising edge of FFF88E6A bit3, or 0xB000 (70 C) on a sensor fault")
+check(words(0x78FA8, "640d4418000000a04484") and u32(0x79190) == 0xFFF891B0 and words(0x8C754, "4408440005f0b000345ce0054494"),
+      "D-56: FFF891B0 = (E70 - 0xA00) * 256 / 160 and FFF88DD4 = (E78 * 8 - 0x5000) / 5: same unit (x/409.6 - 40 C)")
+
+# GKWH / D-66 Gear Advice Consumption Map 0x3FE0A (emu/specs/gkwh_d66.spec)
+check(all(u32(d + 16) == 0x3FE0A and u32(d + 4) == 0x3F95A and u32(d + 12) == 0x3F982 for d in (0x6996C, 0x69998, 0x699AC))
+      and words(0x125646, "0460996c") and words(0x1257E8, "04609998") and words(0x125880, "046099ac"),
+      "D-66: FUN_00125288 looks the map up three times (current gear, gear above, gear below) via descriptors 0x6996C / 0x69998 / 0x699AC")
+check(u32(0x125778) == 0x46153533 and u32(0x125770) == 0x3C4CCCCC and u32(0x12576C) == 0xC3480000 and u32(0x125774) == 0x3E480000
+      and u32(0x1259E0) == 0x46153533 and u32(0x1259D4) == 0x467A0000 and u32(0x1259D8) == 0x42A00000,
+      "D-66: power = (torque raw * 0.0125 - 200) * rpm raw * 0.1953125 / 9549.3 (kW); torque in the other gear = P * 9549.3 / rpm, raw = T * 80 + 16000")
+check(words(0x12567E, "0730f9068571") and words(0x125688, "000000c8") and words(0x1256B6, "6071") and u16(0x3F906) == 0xFFE2 and u16(0x3F908) == 3,
+      "D-66: margins = current consumption * (cal 0x3F908 = 3, 0x3F906 = -30) / 200, doubled when compared (undefined calibration)")
+check(min(u16(0x3FE0A + 2 * i) for i in range(400)) / 32 > 240 and max(u16(0x3FE0A + 2 * i) for i in range(400)) / 32 < 830,
+      "D-66: stock map / 32 lies in 240.7-821.5 (a BSFC range in g/kWh)")
+
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

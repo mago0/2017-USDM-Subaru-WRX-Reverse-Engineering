@@ -23,6 +23,8 @@ for a in "$@"; do
 done
 mkdir -p "$OUT"
 fails=0
+rm -f "$OUT/stamp"
+CLEAN0="$(git status --porcelain --untracked-files=no)"
 stage() { printf '== %s\n' "$1"; }
 ok() { printf 'PASS %s\n' "$1"; }
 bad() { printf 'FAIL %s\n' "$1"; fails=$((fails + 1)); }
@@ -87,6 +89,10 @@ python3 $T/test_s0_resolver.py > "$OUT/tests.txt" 2>&1 && ok "$(tail -1 "$OUT/te
   || { bad "test_s0_resolver.py: $(grep '^FAIL' "$OUT/tests.txt" | head -5 | tr '\n' ' ')"; }
 grep '^INFO' "$OUT/tests.txt" || true
 
+stage "push gate self-test (s0_gated_push.sh --self-test)"
+$T/s0_gated_push.sh --self-test > "$OUT/gate_selftest.txt" 2>&1 && ok "$(tail -1 "$OUT/gate_selftest.txt")" \
+  || bad "s0_gated_push.sh self-test: $(grep FAIL "$OUT/gate_selftest.txt" | head -3 | tr '\n' ' ')"
+
 stage "workspace hygiene"
 junk="$(git status --porcelain --untracked-files=all -- Findings | grep -E '__pycache__|\.pyc$' || true)"
 [[ -z "$junk" ]] && ok "no bytecode left in Findings/" || bad "bytecode left behind: $junk"
@@ -96,4 +102,11 @@ hash_ok && ok "stock SHA-256 unchanged" || bad "ROM hash changed"
 
 echo
 if (( fails )); then echo "S0 CI: $fails failure(s)"; exit 1; fi
+# stamp: this exact committed tree passed (only when nothing tracked was modified before or during the run)
+if [[ -z "$CLEAN0" && -z "$(git status --porcelain --untracked-files=no)" ]]; then
+  echo "$(git rev-parse 'HEAD^{tree}') $( (( GHIDRA )) && echo full || echo fast)" > "$OUT/stamp"
+  echo "stamp: $(cat "$OUT/stamp")"
+else
+  echo "no stamp: tracked files were modified (commit first, then re-run to stamp the tree)"
+fi
 echo "S0 CI: all stages passed"

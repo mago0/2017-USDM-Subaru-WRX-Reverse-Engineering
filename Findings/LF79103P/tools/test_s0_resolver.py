@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T14).
+"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T15).
 
 Usage (repo root):  python3 Findings/LF79103P/tools/test_s0_resolver.py
 Environment: ROM (default 2017_WRX_FA20DIT_6MTread_image.bin). Exits non-zero on any failure.
@@ -280,6 +280,22 @@ def main():
         v = verdict_at(res, addr)
         check(res.evidence_class(v) == 'static+ghidra', 'T11 Idle Base Air %#x: static+ghidra (%s)' % (
             addr, res.evidence_class(v)))
+    # the four tables that lost and regained evidence sites across the functions.csv cleanups: each must be
+    # static+ghidra and every one of its evidence instructions must be in the Ghidra cross-check
+    xc_ok = {int(r['addr'], 16) for r in xc if r['agree'] == '1'}
+    # reads in functions added to functions.csv by the harness (3b96d3d): must be found and Ghidra cross-checked
+    for addr, want in ((0x235AD, (0x1E7462, 0x1E90A0)), (0x64604, (0x1E5572, 0x1E55B8, 0x1E55D6)),
+                       (0x64606, (0x1E557C, 0x1E55C2, 0x1E55E0))):
+        v = verdict_at(res, addr)
+        check(all(s in v.calls and s in xc_ok for s in want),
+              'T11 %#x reads %s found and Ghidra cross-checked' % (addr, ' '.join(map(hex, want))))
+    for addr in (0x235AD, 0x64604, 0x64606, 0x625C3):
+        v = verdict_at(res, addr)
+        sites = res.evidence_sites(v)
+        missing = sorted(hex(a) for a in sites - xc_ok)
+        check(res.evidence_class(v) == 'static+ghidra' and sites and not missing,
+              'T11 %s %#x: static+ghidra, %d evidence instructions all Ghidra cross-checked (reads at %s) %s' % (
+                  v.name, addr, len(sites), ' '.join(map(hex, v.calls)), missing[:6]))
 
     # T12 - contract with the WS1 consumer (write_pipeline.resolver.S0CsvResolver reads data/s0_verdicts.csv and
     # data/s0_descriptors.csv): the S0 outputs load, give the expected verdicts, and pass WS1's example edit under
@@ -363,6 +379,19 @@ def main():
           'ALSO_READ_WITH_AXIS:0x62ae6 (identical values)' in v.notes,
           'T14 Accelerator Pedal Scaling 0x62AA6: shared by two descriptors (axes 0x62AC6 / 0x62AE6, identical '
           'values); VERIFIED with the second axis noted (%s %s)' % (v.verdict, v.notes))
+
+    # T15 - two undefined B2 curves read by the selector 0x1D4CD8 (listed by the harness in 3b96d3d)
+    b15 = res.rom.b
+    for d_, data_ in ((0x1F81D4, 0x30F2D), (0x1F81E0, 0x30F3D)):
+        D = res.desc.get(d_)
+        check(D is not None and (D.layout, D.nx, D.x_axis, D.data) == ('B2', 16, 0x6284, data_) and
+              res.routine_of(d_) == [0x7340],
+              'T15 descriptor %#x: B2, 16 uint8 cells at %#x on shared axis 0x6284, routine 0x7340' % (d_, data_))
+    check(b15[0x1D4CF0:0x1D4D06].hex() == 'd48dd28e424bd28ea0052200d48dd28b424bd28b2200' and
+          [res.rom.u32(a) for a in (0x1D4F28, 0x1D4F2C, 0x1D4F30, 0x1D4F34)] == [0x1F81D4, 0x7340, 0xFFF8CD23, 0x1F81E0],
+          'T15 selector 0x1D4CD8: FFF8CD1A bit3 picks 0x1F81D4 or 0x1F81E0, jsr/n 0x7340, result byte -> FFF8CD23')
+    check(not any(0x30F2D <= int(r['storageaddress'], 16) <= 0x30F4C for r in res.defs),
+          'T15 no definition covers 0x30F2D-0x30F4C (undefined tables)')
 
     check(sha(ROM_PATH) == sha_before and os.stat(ROM_PATH).st_mtime_ns == mtime_before,
           'T0 image unchanged after the run (SHA-256 and mtime)')

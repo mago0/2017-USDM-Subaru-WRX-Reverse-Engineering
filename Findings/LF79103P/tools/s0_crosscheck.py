@@ -121,7 +121,7 @@ def facts_agree(ins, g):
             else:
                 ok = gm == 'bra'
             return (ok and ins.target in vals, '%s %#x vs ghidra %s' % (ins.text, ins.target, gt))
-        want = {'rts': ('rts', 'rte'), 'rts/n': ('rts/n', 'rtv/n'), 'jmp': ('jmp', 'braf')}.get(ins.text, ())
+        want = {'rts': ('rts', 'rte'), 'rts/n': ('rts/n', 'rtv/n'), 'jmp': ('jmp',), 'braf': ('braf',)}.get(ins.text, ())
         return (gm in want, '%s vs ghidra %s' % (ins.text, gt))
     if k == 'add':
         return (gm == 'add' and ins.imm in nums(gt), 'add #%d vs ghidra %s' % (ins.imm, gt))

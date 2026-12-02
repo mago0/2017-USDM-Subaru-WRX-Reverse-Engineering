@@ -4,10 +4,12 @@
 # mov.l @r15+,r15 and returns.
 # Emulation notes: (1) Ghidra's superh.sinc stores the decremented value for 'mov.l Rn,@-Rn'; the hardware stores
 # the original value, which the restore relies on. LF79Emu applies a fix-up (before it, the restore left r15 off by
-# 4 and the caller returned into the stack - the 'reset' seen from task 0x1E26E0). (2) Check 0x66 runs fadd/fsub
-# edge cases with FPSCR = 0x00040001 (RM = round to zero, DN = 1) and compares an XOR signature with 0xBF6AAAAB.
-# That signature is reproduced exactly with round-to-zero + DN + SH quiet NaN 0x7FBFFFFF; Ghidra's float p-code
-# rounds to nearest, so in the emulator the test returns 0x66. On a correct FPU it passes.
+# 4 and the caller returned into the stack - the 'reset' seen from task 0x1E26E0). (2) The ECU's FPU runs with
+# FPSCR = 0x00040001 (RM = round to zero, DN = 1). Check 0x66 (fadd/fsub edge cases, signature 0xBF6AAAAB) and
+# check 0x77 (float FPUL,FRn on large integers) pass with LF79Emu's round-to-zero / DN fix-up. (3) Check 0x88 runs
+# ftrc on NaN / infinity / extreme values and saves FPSCR after each to check the exception flag and cause bits;
+# SLEIGH models neither those bits nor SH's ftrc saturation results, so the test reports 0x88 in emulation. On a
+# correct FPU it passes.
 # Consumer: FUN_00189D8C sets FFF8B27B bit0 (fail) when FFF89374 != 0 and FFF9DD61 > 0x4C, then debounces into
 # FFF8B27A / FFF8B287 (a fault code path, not an immediate reset).
 case cpu_selftest
@@ -28,5 +30,5 @@ maxsteps 200000
 watch 0xFFF89374 0xFFF89375
 expectend RETURNED
 expectcall 0xB9904 0xA4C04 0xAAAAAAAA
-expect 0xFFF89374 1 0x66
+expect 0xFFF89374 1 0x88
 end
