@@ -313,6 +313,143 @@ class Sym:
                     y[0] not in ('c', 'sp') else None
         return out
 
+    # -------- per-function fixpoint (no depth limit; used by the resolver's fallbacks)
+    def _merge(self, a, b):
+        out = {}
+        for r in a.keys() & b.keys():
+            x, y = a[r], b[r]
+            if x == y:
+                out[r] = x
+            elif x is not None and y is not None and x[0] not in ('c', 'sp') and y[0] not in ('c', 'sp'):
+                out[r] = derive(x, y)
+        return out
+
+    def function_fixpoint(self, entry, max_rounds=64):
+        """In-states of every block of the function at `entry` (decoded instructions up to the next entry),
+        iterated to a fixpoint. The entry block starts with the parameters; a block that can also be entered from
+        outside the function starts empty. Returns {block start index: state} or {} when it does not settle."""
+        if not hasattr(self, '_fix'):
+            self._fix = {}
+        if entry in self._fix:
+            return self._fix[entry]
+        code = self.code
+        idx = getattr(self, '_idx', None) or {a: i for i, a in enumerate(code.order)}
+        self._idx = idx
+        entry = self.region_start(entry)
+        if entry in self._fix:
+            return self._fix[entry]
+        k0 = idx.get(entry)
+        if k0 is None:
+            self._fix[entry] = {}
+            return {}
+        i = bisect.bisect_right(self.ent_sorted, entry)
+        while i < len(self.ent_sorted) and self.region_start(self.ent_sorted[i]) == entry:
+            i += 1                               # absorbed (weak) entries belong to this region
+        end = self.ent_sorted[i] if i < len(self.ent_sorted) else 0x1F0000
+        k1 = k0
+        while k1 < len(code.order) and code.order[k1] < end:
+            k1 += 1
+        starts = {k0}
+        for k in range(k0, k1):
+            a = code.order[k]
+            if a in code.targets:
+                starts.add(k)
+            x = code.insns[a]
+            if k + 1 < k1 and code.order[k] + x.size != code.order[k + 1]:
+                starts.add(k + 1)
+            if x.kind == 'xfer':
+                starts.add(k + (2 if x.slot else 1))
+        starts = sorted(s for s in starts if k0 <= s < k1)
+        nxt = {s: (starts[j + 1] if j + 1 < len(starts) else k1) for j, s in enumerate(starts)}
+        succ, outside = {}, set()
+        for s in starts:
+            e_ = nxt[s]
+            last = e_ - 1
+            x = code.insns[code.order[last]]
+            br = code.insns[code.order[last - 1]] if last - 1 >= s else None
+            term = x if x.kind == 'xfer' else (br if br is not None and br.kind == 'xfer' and br.slot else None)
+            succ[s] = []
+            if term is not None:
+                t = idx.get(term.target) if term.target is not None else None
+                if t is not None and t in nxt:
+                    succ[s].append(t)
+                if term.text.startswith('bcc') and e_ in nxt:
+                    succ[s].append(e_)
+            elif e_ in nxt and code.order[e_ - 1] + code.insns[code.order[e_ - 1]].size == code.order[e_]:
+                succ[s].append(e_)
+        for s in starts:          # entered from outside the function (another branch or entry)?
+            a = code.order[s]
+            if s != k0 and ((a in self.entries and (a in self.call_targets() or self.region_start(a) != entry))
+                            or any(not (k0 <= b < k1) for b in code._pred.get(a, []))):
+                outside.add(s)
+        state = {s: None for s in starts}
+        state[k0] = {r: ('p', r) for r in (4, 5, 6, 7)} | {15: ('sp', 0)}
+        for s in outside:
+            state[s] = {}
+        work = [k0] + sorted(outside)
+        rounds = 0
+        while work and rounds < max_rounds * len(starts):
+            rounds += 1
+            s = work.pop(0)
+            out = self.simulate(s, nxt[s], dict(state[s]))
+            for t in succ[s]:
+                new = dict(out) if state[t] is None else self._merge(state[t], out)
+                if t in outside:
+                    new = {}
+                if new != state[t]:
+                    state[t] = new
+                    if t not in work:
+                        work.append(t)
+        if work:
+            self._fix[entry] = {}
+            return {}
+        res = {s: v for s, v in state.items() if v is not None}
+        self._fix[entry] = res
+        return res
+
+    def call_targets(self):
+        if not hasattr(self, '_ctargets'):
+            self._ctargets = {c.routine for c in self.code.calls() if c.routine is not None}
+        return self._ctargets
+
+    def region_start(self, entry):
+        """Start of the function region containing a listed entry. A listed entry that no call targets and that
+        code of the previous region branches into is a label inside that function (functions.csv comes from an
+        upstream pass), so the region extends back over it."""
+        if not hasattr(self, '_rstart'):
+            self._rstart = {}
+        if entry in self._rstart:
+            return self._rstart[entry]
+        cur = entry
+        idx = getattr(self, '_idx', None) or {a: i for i, a in enumerate(self.code.order)}
+        self._idx = idx
+        for _ in range(16):
+            j = bisect.bisect_left(self.ent_sorted, cur)
+            if j == 0 or cur in self.call_targets():
+                break
+            nxt = self.ent_sorted[j + 1] if j + 1 < len(self.ent_sorted) else 0x1F0000
+            ins_in = [k for k in range(idx.get(cur, 0), len(self.code.order)) if self.code.order[k] < nxt] \
+                if cur in idx else []
+            src = [self.code.order[b] for k in ins_in for b in self.code._pred.get(self.code.order[k], [])
+                   if cur - 0x1000 <= self.code.order[b] < cur]
+            if not src:
+                break
+            cur = self.ent_sorted[bisect.bisect_right(self.ent_sorted, min(src)) - 1]
+        self._rstart[entry] = cur
+        return cur
+
+    def fix_state_before(self, i):
+        """Fixpoint state just before order[i] (None if the function's fixpoint is unavailable)."""
+        code = self.code
+        fn = self.function_of(code.order[i])
+        st = self.function_fixpoint(fn)
+        if not st:
+            return None
+        s = max((b for b in st if b <= i), default=None)
+        if s is None:
+            return None
+        return self.simulate(s, i, dict(st[s]))
+
     def state_at_call(self, i):
         """Registers at the call instruction order[i], after its delay slot."""
         code = self.code

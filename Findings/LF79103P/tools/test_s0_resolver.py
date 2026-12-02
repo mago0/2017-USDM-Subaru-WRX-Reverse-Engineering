@@ -146,8 +146,7 @@ def main():
     # T6 - indirect cases: UNRESOLVED with the right reason without the harness (never guessed), VERIFIED only
     # through the harness rows
     static = s0.Resolver(s0.Rom.load(ROM_PATH), harness_csv=None)
-    for addr, reason, label in ((0x16182, 'TARGET_UNKNOWN', 'D-31 call target not constant at 0xDE54C'),
-                                (0x62B42, 'ARRAY_MEMBER', 'U-02 descriptor reached only through an array base')):
+    for addr, reason, label in ((0x62B42, 'ARRAY_MEMBER', 'U-02 descriptor reached only through an array base'),):
         v = verdict_at(static, addr)
         check(v.verdict == 'UNRESOLVED' and reason in v.reasons,
               'T6 static only: %#x %s -> UNRESOLVED %s (%s %s)' % (addr, label, reason, v.verdict, ';'.join(v.reasons)))
@@ -248,9 +247,19 @@ def main():
     check(xr and all(r['ghidra_vs_capstone_mismatches'] == '0' for r in xr),
           'T11 routine bodies Ghidra vs Capstone: %d routines, %d instructions, 0 mismatches' % (
               len(xr), sum(int(r['instructions']) for r in xr)))
-    lacking = [hex(v.storageaddress) for v in vs if v.verdict == 'VERIFIED' and not v.ghidra and
-               not any(n.startswith('PROVENANCE:') for n in v.notes)]
-    check(not lacking, 'T11 every directly referenced VERIFIED table is Ghidra cross-checked %s' % lacking[:8])
+    lacking = [hex(v.storageaddress) for v in vs if res.evidence_class(v) == 'static']
+    check(not lacking, 'T11 every VERIFIED table with a static chain is Ghidra cross-checked %s' % lacking[:8])
+    emu_only = sorted({v.storageaddress for v in vs if res.evidence_class(v) == 'emulator-only'})
+    check(emu_only == [0x62B06, 0x62B12, 0x62B1E, 0x62B2A, 0x62B42],
+          'T11 emulator-only VERIFIED tables are exactly the five Vehicle Speed Limit array members %s'
+          % [hex(x) for x in emu_only])
+    st11 = verdict_at(static, 0x16182)
+    check(st11.verdict == 'VERIFIED', 'T11 D-31 0x16182 VERIFIED statically (spilled call target via the per-function '
+          'fixpoint), not only through the harness (%s %s)' % (st11.verdict, st11.reasons))
+    for addr in (0x2C0FA, 0x2C23A):
+        v = verdict_at(res, addr)
+        check(res.evidence_class(v) == 'static+ghidra', 'T11 Idle Base Air %#x: static+ghidra (%s)' % (
+            addr, res.evidence_class(v)))
 
     # T12 - contract with the WS1 consumer (write_pipeline.resolver.S0CsvResolver reads data/s0_verdicts.csv and
     # data/s0_descriptors.csv): the S0 outputs load, give the expected verdicts, and pass WS1's example edit under

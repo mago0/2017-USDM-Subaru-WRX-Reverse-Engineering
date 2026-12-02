@@ -94,7 +94,7 @@ def decode(b, a):
         elif not (w & 0x0080):
             # bit ops on @(disp12,Rn): 0011nnnn0iii1001 + oooo dddd dddd dddd
             mem = (n, d12, 1, 'bit', (w >> 4) & 7)
-        return Insn(a, 4, 'opaque', clob={n} if (w & 0xF) == 0x1 and st is None else set(), text='disp12',
+        return Insn(a, 4, 'opaque', clob={n} if ld_dst is not None else set(), text='disp12',
                     mem=mem, ld_dst=ld_dst, st=st, word=w)
     if hi == 0xE:
         return Insn(a, 2, 'const', dst=n, value=s8(w & 0xFF) & 0xFFFFFFFF, text='mov #%d,r%d' % (s8(w & 0xFF), n))
@@ -196,6 +196,15 @@ def _clobbers(w, n, m):
         return {n, m} if lo in (0x4, 0x5, 0x6) else {n}
     if hi == 0xC:                     # GBR / R0-implicit forms (loads, MOVA, logic #imm)
         return {0}
+    if hi == 0xF:                             # FPU: writes FP registers only, except the address register of
+        if lo == 0x9:                         #   FMOV.S @Rm+,FRn (Rm += 4)
+            return {m}
+        if lo == 0xB:                         #   FMOV.S FRm,@-Rn (Rn -= 4)
+            return {n}
+        if (w & 0xFF) in (0x8D, 0x9D, 0x2D, 0x3D, 0x5D, 0x0D, 0x1D, 0x6D, 0x7D, 0x4D, 0xED, 0xFD) or \
+                lo in (0x0, 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0xA, 0xC, 0xE):
+            return set()
+        return {n, m, 0}
     if hi == 0x8:
         sub = (w >> 8) & 0xF
         if sub in (0x0, 0x1, 0x8):            # MOV.B/W R0,@(disp,Rn) ; CMP/EQ #imm,R0
@@ -204,7 +213,16 @@ def _clobbers(w, n, m):
             return {0}
         if sub in (0x6, 0x7):                 # BCLR/BSET/BST/BLD #imm3,Rn (Rn in bits 4-7)
             return {m}
+    if hi == 0x0 and lo in (0x2, 0xA) or (hi == 0x0 and (w & 0xFF) in (0x29, 0x39)):
+        return {n}                            # STC/STS x,Rn ; MOVT / MOVRT Rn
+    if hi == 0x4 and lo in (0xA, 0xE):        # LDS / LDC Rm,x: no general register written
+        return set()
+    if hi == 0x4 and lo in (0x6, 0x7):        # LDS.L / LDC.L @Rm+,x: Rm advances
+        return {n}
+    if hi == 0x4 and lo in (0x2, 0x3):        # STS.L / STC.L x,@-Rn: Rn decrements
+        return {n}
     if hi == 0x0 and lo in (0xC, 0xD, 0xE):   # MOV.x @(R0,Rm),Rn writes Rn only
+
 
         return {n}
     if hi == 0x0 and lo in (0x4, 0x5, 0x6, 0x7):   # MOV.x Rm,@(R0,Rn) stores; MUL.L writes MACL
