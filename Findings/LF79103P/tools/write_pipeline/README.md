@@ -184,6 +184,10 @@ Policies (`--policy`):
 | `require-verified-ghidra` | `VERIFIED` **and** `ghidra` is in the S0 `decoders` column | Tier 1/2 tables of `FLASH_DANGER_RANKING.md` (WS2 recommendation) |
 | `warn` | anything but `MISMATCH` (verdict recorded) | inspection only |
 
+**Evidence note.** A VERIFIED table whose S0 `decoders` lack `ghidra` (for example emulator-only evidence,
+`own+capstone-hand+emulator`) passes `require-verified` but never `require-verified-ghidra`; the report
+records an `evidence_note` for that edit (JSON, Markdown, and a `NOTE` line from the CLI).
+
 **Tier 1/2 tables** (`data/danger_tiers.csv`, see below) always get `require-verified-ghidra` in the CLI,
 whatever `--policy` says; the report records `policy_applied` and `danger_tier` for each edit.
 
@@ -271,7 +275,7 @@ policy and recorded, unused or blanket overrides refused. The stock file hash is
   in `keep_stock_cells.csv`, so a future table that covers it is refused by default.
 - Live check of the CVN model (stock mode 09 read, `CVN_NOTE.md`), parked for Matt (L0).
 
-## Limitations (v1.5)
+## Limitations (v1.6)
 
 - Axis edits only in raw units and only for S0 VERIFIED tables. Masked / `skipCells` tables only in the
   dtcpair shape.

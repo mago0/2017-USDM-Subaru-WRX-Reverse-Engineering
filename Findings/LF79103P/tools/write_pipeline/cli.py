@@ -46,6 +46,9 @@ def cmd_apply(a) -> int:
     print(f"changed bytes {r['changed_bytes']}; correction {r['checksum']['stock_word']} -> "
           f"{r['checksum']['new_word']}; sum {r['checksum']['output_sum']}; "
           f"identical_to_stock={r['identical_to_stock']}")
+    for e in r["edits"]:
+        if e.get("evidence_note"):
+            print(f"NOTE {e['table']}: {e['evidence_note']}")
     c = r["cvn"]
     print(f"CVN {c['stock']['cvn']} -> {c['output']['cvn']} (ECU-computed, not stored; changed={c['cvn_changed']})")
     for k, v in paths.items():

@@ -370,11 +370,45 @@ def _first_plain(res, status):
     raise AssertionError(f"no plain table with verdict {status}")
 
 
+_UNRES = None
+
+
+def _s0_unres():
+    """(resolver, verdict file path, table): a copy of the S0 outputs under build/ with one plain table
+    forced UNRESOLVED, so UNRESOLVED paths stay tested however far WS2 gets."""
+    global _UNRES
+    if _UNRES is None:
+        import csv as _csv
+        d = BUILD_DIR / "wp-test-s0"  # outside wp-test/, which the CLI test recreates
+        d.mkdir(parents=True, exist_ok=True)
+        res, first = _s0(), _first_plain(_s0(), VERIFIED)
+        tiers = danger_tiers.load()  # a Tier 1/2 table would get the Ghidra policy under any --policy
+        target = next(e for e in tmap().entries
+                      if e is not first and e.editable_reason() is None and e.layout == "plain"
+                      and not _protected(e) and res.verdict(e).status == VERIFIED and e.type in ("2D", "3D")
+                      and e.row.get("axis_x_address") and (e.address, e.name) not in tiers)
+        with open(DEFAULT_S0_VERDICTS, newline="") as f:
+            rows = list(_csv.DictReader(f))
+        for r in rows:
+            if int(r["storageaddress"], 16) == target.address and r["name"] == target.name:
+                r["verdict"], r["decoders"], r["reasons"] = UNRESOLVED, "", "TEST_FORCED"
+        path = d / "s0_verdicts.csv"
+        with open(path, "w", newline="") as f:
+            w = _csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+        shutil.copy(DEFAULT_S0_VERDICTS.with_name("s0_descriptors.csv"), d / "s0_descriptors.csv")
+        _UNRES = (S0CsvResolver(path, im.STOCK_SHA256), path, target)
+    return _UNRES
+
+
 def test_s0_resolver_plugin():
     res = _s0()
     assert sum(res.counts.values()) == len(tmap().entries)
     assert set(res.counts) <= {VERIFIED, MISMATCH, UNRESOLVED}
-    ver, unr = _first_plain(res, VERIFIED), _first_plain(res, UNRESOLVED)
+    ver = _first_plain(res, VERIFIED)
+    res, _, unr = _s0_unres()
+    assert res.verdict(unr).status == UNRESOLVED
     raw_v, raw_u = ver.read_raw(stock())[0], unr.read_raw(stock())[0]
     ed_v = edits({"table": ver.name, "units": "raw", "cells": {"0": raw_v}})
     ed_u = edits({"table": unr.name, "units": "raw", "cells": {"0": raw_u}})
@@ -418,6 +452,32 @@ def test_s0_ghidra_policy():
     fake = _Fixed(VERIFIED)  # VERIFIED with no decoders recorded
     expect_abort(lambda: run(stock(), ed(with_g), tmap(), resolver=fake, policy=POLICY_REQUIRE_GHIDRA),
                  "Ghidra cross-check")
+
+
+def test_emulator_only_evidence():
+    """Emulator-only VERIFIED rows: require-verified accepts them with a report note;
+    require-verified-ghidra refuses them."""
+    res = _s0()
+    emu = next((e for e in tmap().entries
+                if e.editable_reason() is None and e.layout == "plain" and not _protected(e)
+                and res.verdict(e).emulator_only), None)
+    v = Verdict(VERIFIED, "", "t", "own+capstone-hand+emulator")
+    assert v.emulator_only and not v.ghidra_checked and "emulator-only" in v.evidence_note()
+    assert Verdict(VERIFIED, "", "t", "own+ghidra+emulator").evidence_note() == ""
+    assert "without a Ghidra" in Verdict(VERIFIED, "", "t", "own+capstone-auto").evidence_note()
+    if emu is None:
+        print("    no emulator-only VERIFIED table in s0_verdicts.csv; live-data part skipped")
+        return
+    ed = edits({"table": emu.name, "units": "raw", "cells": {"0": emu.read_raw(stock())[0]}})
+    r = run(stock(), ed, tmap(), resolver=res, policy=POLICY_REQUIRE_VERIFIED)
+    assert "emulator-only" in r.report["edits"][0]["evidence_note"]
+    expect_abort(lambda: run(stock(), ed, tmap(), resolver=res, policy=POLICY_REQUIRE_GHIDRA),
+                 "emulator-only evidence")
+    g = next(e for e in tmap().entries if e.editable_reason() is None and e.layout == "plain"
+             and not _protected(e) and res.verdict(e).ghidra_checked)
+    r = run(stock(), edits({"table": g.name, "units": "raw", "cells": {"0": g.read_raw(stock())[0]}}), tmap(),
+            resolver=res, policy=POLICY_REQUIRE_VERIFIED)
+    assert r.report["edits"][0]["evidence_note"] == ""
 
 
 def test_s0_resolver_guards():
@@ -482,9 +542,9 @@ def test_axis_edit_guarded():
                              resolver=res), "units 'raw'")
     expect_abort(lambda: run(stock(), edits({"table": e.name, "axis": "x", "units": "raw", "values": vals}),
                              tmap()), "need the S0 resolver")
-    unr = _first_plain(res, UNRESOLVED)
+    ures, _, unr = _s0_unres()
     expect_abort(lambda: run(stock(), edits({"table": unr.name, "axis": "x", "units": "raw", "values": [0]}),
-                             tmap(), resolver=res), "VERIFIED")
+                             tmap(), resolver=ures), "VERIFIED")
 
 
 # --- Tier 1/2 tables (data/danger_tiers.csv, derived from FLASH_DANGER_RANKING.md) ------------
@@ -656,12 +716,13 @@ def test_cli_end_to_end():
     ok.write_text(json.dumps(edits({"table": ver.name, "units": "raw",
                                     "cells": {"0": ver.read_raw(stock())[0]}})))
     assert cli_main(["apply", str(ok), "-o", str(outdir / "rv.bin"), "--policy", "require-verified"]) == 0
+    _, upath, ut = _s0_unres()
     unr = outdir / "unresolved.json"
-    unr.write_text(json.dumps(edits({"table": _first_plain(_s0(), UNRESOLVED).name, "units": "raw",
-                                     "cells": {"0": _first_plain(_s0(), UNRESOLVED).read_raw(stock())[0]}})))
-    assert cli_main(["apply", str(unr), "-o", str(outdir / "ru.bin"), "--policy", "require-verified"]) == 2
-    assert cli_main(["apply", str(unr), "-o", str(outdir / "rd.bin")]) == 2  # default policy is require-verified
-    assert cli_main(["apply", str(unr), "-o", str(outdir / "rw.bin"), "--policy", "warn"]) == 0
+    unr.write_text(json.dumps(edits({"table": ut.name, "units": "raw", "cells": {"0": ut.read_raw(stock())[0]}})))
+    sv = ["--s0-verdicts", str(upath)]
+    assert cli_main(["apply", str(unr), "-o", str(outdir / "ru.bin"), "--policy", "require-verified"] + sv) == 2
+    assert cli_main(["apply", str(unr), "-o", str(outdir / "rd.bin")] + sv) == 2  # default policy: require-verified
+    assert cli_main(["apply", str(unr), "-o", str(outdir / "rw.bin"), "--policy", "warn"] + sv) == 0
     assert cli_main(["apply", str(unr), "-o", str(outdir / "rn.bin"), "--resolver", "none"]) == 2  # NOT_CHECKED
     assert cli_main(["apply", str(unr), "-o", str(outdir / "rn.bin"), "--resolver", "none",
                      "--policy", "warn"]) == 0

@@ -83,8 +83,12 @@ def render_markdown(rep: dict) -> str:
     for e in rep["edits"]:
         lines += ["", f"## Edit {e['n']}: {e['table']}", "",
                   f"{e['type']} {e['storagetype']} @ {e['address']} range {e['range'][0]}-{e['range'][1]}, "
-                  f"scale `{e['scaling_expression']}` ({e['units']}), resolver {e['resolver']['status']}", "",
-                  "| cell | addr | old raw | new raw | old eng | new eng | rounding err |",
+                  f"scale `{e['scaling_expression']}` ({e['units']}), resolver {e['resolver']['status']}"
+                  + (f" ({e['resolver']['decoders']})" if e['resolver'].get('decoders') else "")
+                  + f", policy {e.get('policy_applied', '')}", ""]
+        if e.get("evidence_note"):
+            lines += [f"> **Note:** {e['evidence_note']}", ""]
+        lines += ["| cell | addr | old raw | new raw | old eng | new eng | rounding err |",
                   "|---|---|---|---|---|---|---|"]
         for cl in e["cells"]:
             lines.append(f"| {cl['index']} | {cl['address']} | {cl['old_raw']} | {cl['new_raw']} | "

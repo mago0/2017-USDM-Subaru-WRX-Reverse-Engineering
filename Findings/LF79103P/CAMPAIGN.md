@@ -473,6 +473,12 @@ ECU's own boot check (`0x000C54`) matches them. Minor doc inconsistency noticed:
   unused overrides abort), the table must pass `require-verified-ghidra`, and every override is recorded in the report. So EGR
   Enable `0x37C0A` bit 5 and the P0400/P0403 cells need explicit overrides. Open: `0x37C0B` bit 6 has no table and stays
   unaddressable. 42/42 tests.
+- **v1.6 (2026-12-02): emulator-only evidence noted.** A VERIFIED table without `ghidra` in its S0 decoders (e.g. emulator-only,
+  57 rows in s0 round 3) passes `require-verified` with an `evidence_note` in the report and is refused by
+  `require-verified-ghidra`. UNRESOLVED-path tests now use a forced-UNRESOLVED copy of the S0 outputs under `build/`, so they
+  keep working as WS2 approaches 0 UNRESOLVED. 43/43 tests. Waiting on WS2's emulator-only marking and T11 fix, then: honor
+  the WS2 marker and add a WS1 test that runs WS2's `s0_ci.sh` freshness stage.
+
 
 
 
@@ -539,7 +545,7 @@ FOSS tools only, no upstream PRs, no personal or machine-specific identifiers in
 | Workstream | Branch | Owns |
 |---|---|---|
 | Harness + decompiler-blocked writers | `ecu-findings-lf79103p` | Extend `emu/`; find the setters of CAM `FFF8AE6E` bit7, EGRREQ `FFF8B05E` bit5, `FFF99846` bit1, and the FUEL_ROLE `FUN_000D40B4` → injector pulse `FFF8C772` link; cross-decode SCALE255 (`FUN_000D8054` / `D7ABC`) and CAM (`0x1623AC`, `FUN_00164518` / `FUN_00168370`); re-derive the checksum from the boot check at `0x000C54`; in-emulation proof for WS1 output; resolve indirect descriptors needed by S0 |
-| WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1.5 (42/42): §2.1 keep-stock cells refused unless overridden per byte; S0 gate on by default (`require-verified`; `require-verified-ghidra` applied automatically to the Tier 1/2 tables in `data/danger_tiers.csv`), bit switches, DTC pairs, guarded axis edits, CVN reported; firmware sum checks proven in emulation by the harness (`b0b0699`)** |
+| WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1.6 (43/43; emulator-only evidence noted in reports): §2.1 keep-stock cells refused unless overridden per byte; S0 gate on by default (`require-verified`; `require-verified-ghidra` applied automatically to the Tier 1/2 tables in `data/danger_tiers.csv`), bit switches, DTC pairs, guarded axis edits, CVN reported; firmware sum checks proven in emulation by the harness (`b0b0699`)** |
 | WS2 descriptor resolver (S0) | `ws/descriptor-resolver` | §7.1 WS2; design, milestones and status in `S0_DESCRIPTOR_RESOLVER.md`. **Round 3 done:** 1,537 of 1,539 tables VERIFIED, 0 MISMATCH, 2 UNRESOLVED (both `0x45E6A`) (`data/s0_verdicts.csv`, resolver `s0-m7`); all 105 plan items and all 228 DTC pairs VERIFIED; 1,480 VERIFIED rows Ghidra cross-checked (0 disagreements), 57 on emulator rows only; axis/output RAM endpoints in `data/s0_endpoints.csv`. WS1 consumes the verdicts via `S0CsvResolver`. Regression runner: `devbox run -- Findings/LF79103P/tools/s0_ci.sh [--ghidra]` |
 | WS3 failsafe state machine docs | `ws/failsafe-docs` | §7.1 WS3; state machine with addresses, conditions, DTC links and a diagram; dependencies on the harness: `FFF893A0` bit0 consumers (both bits' producer is the evaluator, `can_diag.md` §3), plausibility and EGR-enable machines, second fault-latched cut source. **Skeleton landed 2026-12-02** (`FAILSAFE_STATE_MACHINE.md`); scope reduced to protection documentation, no new decoding of cut/limiter internals. Updated with the harness results of `2b502d9` (`0x37C0B` bit6 correction, bit0 cam-flag path, EGR permit inhibits); protection cells mapped into `FLASH_DANGER_RANKING.md` §2.1 |
 
