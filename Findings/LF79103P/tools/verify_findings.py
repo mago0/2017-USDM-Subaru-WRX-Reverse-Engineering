@@ -280,6 +280,15 @@ check(words(0x173F86, "5ef85df9") and words(0x173FD0, "67ed65dd3757"),
 check(u16(0x4BDFC) == 0x391F and u16(0x4BDFC + 4) == 0x4868 and u16(0x4BDDC) == 0x3900 and u16(0x4BDDC + 4) == 0x4880,
       "CRUISE_MAX: km/h table holds whole km/h (114, 145); mph table holds whole mph in km/h units (71, 90 mph)")
 
+# ATCVT / G-19 Idle Speed Target (In Drive, AT/CVT) 0x2D33B (emu/specs/atcvt_g19.spec)
+check(u32(0x68B38 + 8) == 0x2D33B and words(0x10243A, "04608b38") and words(0x102432, "644c24488d0c") and words(0x10244A, "e606426ca0012e21"),
+      "G-19: FUN_00102430 looks up 0x2D33B (desc 0x68B38) only when r4 != 0, output << 6; else passes r6 through")
+check(words(0xFF980, "848dc8100439") and words(0xFF99C, "420b6603"),
+      "G-19: FUN_000FE91C passes r4 = FFF8ADA4 bit4 (mov.b @(13,r8); tst #0x10; movrt) to it at 0xFF99C")
+check(words(0x1051F4, "644c655c666c24488f05e20125588b0126688b00e200000b2720") and words(0x100000, "d6d0361930010629")
+      and u32(0x100344) == 0x2ADE4 and b[0x2ADE5] == 0x07 and words(0x10001A, "3f0930703849200d"),
+      "G-19: bit4 = bit0 || (!bit2 && cal 0x2ADE5 bit1) (FUN_001051F4, stored at 0x10001E); cal 0x2ADE5 = 0x07 (undefined), bit1 set")
+
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

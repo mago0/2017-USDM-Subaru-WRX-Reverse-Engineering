@@ -90,6 +90,10 @@ blends), TIPIN, CAT, DASHPOT, AXISSRC, CRUISE_MAX/SEL/TAP, DFC_AC, AC, ALT, VDC/
 IDLELEARN, CAN370, CAN280. CAM and the state-machine items TIPIN / DASHPOT / CAT are in the static-cluster
 validation set and will be re-ranked in `CAMPAIGN.md` as they resolve.
 
+Note (ATCVT / G-19, `CAMPAIGN.md` §4.1): *Idle Speed Target (In Drive, AT/CVT)* `0x2D33B` is **not** coded off on this
+manual ROM; a runtime idle gate (enabled by the undefined flag byte `0x2ADE5`) can select it. Do not assume edits to
+it are inert on the 6MT car; keep it stock unless idle behaviour is being tuned and logged.
+
 ## 5. How to read this against the 99% flash-safety bar
 
 1. **Do not edit any Tier 1 or Tier 2 table until its cluster is CONFIRMED** (with evidence reproduced in two

@@ -109,6 +109,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **G-16 Throttle Opening from Target Torque (TGV Open, Monitor)** (0x04f414) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-17 Throttle Opening from Target Torque (TGV Closed, EGR, Monitor)** (0x052e8a) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-18 Throttle Opening from Target Torque (TGV Open, EGR, Monitor)** (0x0532aa) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **G-19 Idle Speed Target (In Drive, AT/CVT)** (0x02d33b) — REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car) (CAMPAIGN.md §4 ATCVT): see cluster `ATCVT` below.
 - **U-01 Pedal Limits Disable** (0x0625c3) — IN PROGRESS (CAMPAIGN.md §4 PEDALLIM): see cluster `PEDALLIM` below.
 - **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — IN PROGRESS (CAMPAIGN.md §4 EGRREQ): see cluster `EGRREQ` below.
 - **U-06 DTC [Fail-Safe] switches (all codes)** (—) — REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead) (CAMPAIGN.md §4 FAILSAFE): see cluster `FAILSAFE` below.
@@ -224,7 +225,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| G-19 | Idle Speed Target (In Drive, AT/CVT) (0x02d33b) | "Never used on a manual car (inferred)." | `docs/guide/TABLE_REFERENCE.md:235` | NOT STARTED (CAMPAIGN.md §4 ATCVT) |
+| G-19 | Idle Speed Target (In Drive, AT/CVT) (0x02d33b) | "Never used on a manual car (inferred)." | `docs/guide/TABLE_REFERENCE.md:235` | REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car) (CAMPAIGN.md §4 ATCVT) |
 
 #### `REVCUT` — phase S1, 1 item(s)
 
