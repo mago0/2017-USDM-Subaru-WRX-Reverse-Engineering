@@ -73,7 +73,7 @@
   remove fuel in stock. The decay tables `0x3CFBB`, `0x3D00B`, `0x3CFFB` are not in the definitions (§4.1).
 - **Landed — D-34 warm-up Y axis (`6e1f2f8`):** `FFF8ABB6` is engine load in % (integer part of the Base Timing load
   `FFF8B3E6`, 100 % = 1.293 g/rev), matching the definitions' "Engine Load"; its air input `FFF8C910` is g/min × 1280 (speed-density model, `1bbb98a`).
-- **Landed — PEDAL / D-62 ((this commit)):** Accelerator Pedal Scaling `0x62AA6` **CONFIRMED**: it shapes both pedal sensors,
+- **Landed — PEDAL / D-62 (`9c1f88e`):** Accelerator Pedal Scaling `0x62AA6` **CONFIRMED**: it shapes both pedal sensors,
   and sensor 1's result is the pedal input of all Requested Torque maps (§4.1).
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
   via a request-driven or interrupt-path writer — owned by the harness worker;
@@ -115,7 +115,7 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-02 | (this commit) | §4 / §4.1: PEDAL / D-62 **CONFIRMED** (High): `0x62AA6` shapes both pedal sensors; sensor 1's result is the Requested Torque pedal input `FFF88DEE`; `emu/specs/pedal_d62.spec` (37), 5 `verify_findings.py` assertions; plan status overlay, `FLASH_DANGER_RANKING.md` PEDAL row |
+| 2026-12-02 | `9c1f88e` | §4 / §4.1: PEDAL / D-62 **CONFIRMED** (High): `0x62AA6` shapes both pedal sensors; sensor 1's result is the Requested Torque pedal input `FFF88DEE`; `emu/specs/pedal_d62.spec` (37), 5 `verify_findings.py` assertions; plan status overlay, `FLASH_DANGER_RANKING.md` PEDAL row |
 | 2026-12-02 | `1bbb98a` | D-34 load question closed: `FFF8C910` = air g/min × 1280 (speed-density `FUN_0012C10C`, R from undefined byte `0x333CC`); `warmup_axes.spec` 23 assertions; `0x333CC` added to `data/undocumented_calibration.csv` |
 | 2026-12-02 | `1f7a445` | `OPEN_QUESTIONS_PLAN.md` regenerated with a status overlay (`data/open_questions_status.csv`, 107 items from §4 / §5); generator carries the delay-slot result paragraph and writes LF CSVs (a plain re-run reproduces the previous files byte for byte); §9 rule 1 |
 | 2026-12-02 | `e74e5a4` | `data/undocumented_calibration.csv`: 9 calibration words the code reads that no definition names (film retention `0x3CFBB` + axes, `0x3D00B`, `0x3CFFB`, film gain `0x3D040`, upper limit `0x3D050`, scale `0x3D090`, displacement `0x22BE2`); note in `LF79103P_table_map.md`; FILM record names `0x22BDE` as Injector Scaling (defined) |
@@ -194,7 +194,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `DASHPOT` | 2 | D-57, D-58 | S3 | **IN PROGRESS** | — |  |
 | `BASETIMING` | 1 | D-60 | S2 | **CONFIRMED** (forcing) | Medium-High | Clearing EGR Enable (`0x37C0A` bit5) **does** force the EGR-off base-timing set. Chain: cal bit is arg4 into `FUN_0010A02C`; zero at `0x10A3BE` forces "EGR permitted" = 0 → `FFF8ADCF` bit0 → enable of detector `FUN_0010A4D4` (call `0x10913A`) → `bst` into `FFF8ADD1` bit7 @`0x109150` → base-timing caller `0xD29F0` reads it @`0xD2A36` and passes it to selector `0xD1924`. Active = permit AND target rate (`FFF8ADD9`) ≥ `0x350C1`/2, hysteresis `0x350C0`, state `FFF85230`. Selector itself is a discrete 6-way lookup, not an EGR-rate blend (round 1). **Three caveats:** (1) `0x37C0B` bit6 (stock `0x45`, so set) — corrected 2026-12-02: **not** a second enable; it only adds the gate `FFF8ABB6` ≤ `0xFA`, so clearing it makes permit easier (`emu/specs/egr_permit.spec`); (2) `FFF99846` bit1, if set, jumps the model to permitted=1 at `0x10A33E` and **bypasses the EGR Enable switch** (writer unknown, likely a diag/test flag); (3) task `FUN_00108B98` is gated by `FFF8938A` bit7 + `FFF892DB` bit6 (writers not found). **Two-tool + emulator (2026-12-02):** Ghidra/Capstone cross-decode of `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40` (4,363 instructions, 0 mismatches); `emu/specs/basetiming_d60.spec` 34 assertions pass (incl. the `FFF99846` bit1 bypass); 11 `verify_findings.py` assertions. Meets the standard. Caveat (3) gate writers found (`FFF8938A` bit7 at `0x1E25A8`; `FFF892DB` bit6 in `FUN_0008B9C4` and siblings); caveat (2) `FFF99846` bit1 setter not found after decompiler, address-argument and dynamic write hunts (§4.1); caveat (1) corrected: `0x37C0B` bit6 is a gate selector, not an enable. |
 | `DAM` | 1 | D-61 | S3 | **IN PROGRESS** | — |  |
-| `PEDAL` | 1 | D-62 | S1 | **CONFIRMED** | High | Both pedal sensors go through `0x62AA6` (sensor 1 via axis `0x62AC6`, sensor 2 via the identical copy `0x62AE6`); sensor 1's result × `FE6`/255, min `C1CE`, is `FFF88DEE`, the pedal (X) input of the 8 Requested Torque maps (Monitor maps: `FFF89372`, same formula). Sensor 2 is used only when sensor 1 is faulted (capped at 15 %). Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/pedal_d62.spec` (37). §4.1, commit (this commit) |
+| `PEDAL` | 1 | D-62 | S1 | **CONFIRMED** | High | Both pedal sensors go through `0x62AA6` (sensor 1 via axis `0x62AC6`, sensor 2 via the identical copy `0x62AE6`); sensor 1's result × `FE6`/255, min `C1CE`, is `FFF88DEE`, the pedal (X) input of the 8 Requested Torque maps (Monitor maps: `FFF89372`, same formula). Sensor 2 is used only when sensor 1 is faulted (capped at 15 %). Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/pedal_d62.spec` (37). §4.1, commit `9c1f88e` |
 | `MONITOR` | 6 | D-63, D-64, G-15, G-16, G-17, G-18 | S3 | **IN PROGRESS** | — |  |
 | `VDC` | 1 | D-65 | S2 | **NOT STARTED** | — |  |
 | `GKWH` | 1 | D-66 | S1 | **NOT STARTED** | — |  |
@@ -210,7 +210,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
 
-#### PEDAL / D-62 — Accelerator Pedal Scaling `0x62AA6`: CONFIRMED (High) — 2026-12-02, commit (this commit)
+#### PEDAL / D-62 — Accelerator Pedal Scaling `0x62AA6`: CONFIRMED (High) — 2026-12-02, commit `9c1f88e`
 - Claim (inferred): "Shapes the accelerator pedal position before it goes into the Requested Torque maps." Plus the
   definitions' note that editing it also changes the second pedal channel.
 - Pedal task `FUN_000AFB10` (writers found by a harness watch over the whole-chain task run):
