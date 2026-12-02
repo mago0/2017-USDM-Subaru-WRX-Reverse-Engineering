@@ -22,6 +22,7 @@
 //   dump <addr> <size>         report bytes after the run
 //   trace <lo> <hi>            report every executed PC in [lo, hi), in order, with r0 and T after it
 //   expect <addr> <size> <v>   assert memory after the run (big-endian)
+//   expectmask <addr> <size> <mask> <v>  assert (memory & mask) == v after the run
 //   expectreg <name> <v>       assert a register after the run
 //   expectend <REASON>         assert the end reason starts with REASON (e.g. RETURNED)
 //   samewrites <case>          assert the final value of every written address outside the emulated
@@ -107,7 +108,8 @@ public class LF79Emu extends GhidraScript {
                 case "watch": c.watch.add(new long[] {num(t[1]), num(t[2])}); break;
                 case "dump": c.dumps.add(new long[] {num(t[1]), num(t[2])}); break;
                 case "trace": c.trace.add(new long[] {num(t[1]), num(t[2])}); break;
-                case "expect": c.expects.add(new long[] {num(t[1]), num(t[2]), num(t[3])}); break;
+                case "expect": c.expects.add(new long[] {num(t[1]), num(t[2]), num(t[3]), -1L}); break;
+                case "expectmask": c.expects.add(new long[] {num(t[1]), num(t[2]), num(t[4]), num(t[3])}); break;
                 case "expectreg": c.expectRegs.add(new String[] {t[1], t[2]}); break;
                 case "expectend": c.expectEnd = t[1]; break;
                 case "samewrites": c.sameWrites = t[1]; break;
@@ -309,9 +311,11 @@ public class LF79Emu extends GhidraScript {
         }
         for (long[] e : c.expects) {
             long got = be(emu.readMemory(toAddr(e[0]), (int) e[1]));
+            if (e[3] != -1L) got &= e[3];
             boolean ok = got == e[2];
             if (!ok) failures++;
-            out.println(String.format("%s mem 0x%08X/%d expect 0x%X got 0x%X", ok ? "PASS" : "FAIL", e[0], e[1], e[2], got));
+            out.println(String.format("%s mem 0x%08X/%d%s expect 0x%X got 0x%X", ok ? "PASS" : "FAIL", e[0], e[1],
+                e[3] != -1L ? String.format(" mask 0x%X", e[3]) : "", e[2], got));
         }
         for (String[] e : c.expectRegs) {
             long got = emu.readRegister(e[0]).longValue(), want = num(e[1]);

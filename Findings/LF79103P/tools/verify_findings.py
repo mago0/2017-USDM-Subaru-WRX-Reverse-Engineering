@@ -137,6 +137,18 @@ check(0x16203C not in {int(l.split(",")[0], 16) for l in open(__import__("os").p
 check(words(0x1623AC, "d4c66040c8800139") and u32(0x1626C8) == 0xFFF8AE6E,
       "CAM: 0x1623AC mov.l ->FFF8AE6E; mov.b @r4,r0; tst #0x80,r0; movrt r1 (1x/2x flag as a boolean)")
 
+# EGRREQ / U-03 request flag FFF8B05E bit5 (emu/specs/egrreq_u03.spec)
+check(words(0x146C04, "3c592000"), "EGRREQ: 0x146C04 bst.b #5,@(0,r12) sets FFF8B05E bit5 (FUN_001469C0, from FUN_00146F50)")
+check(words(0x146880, "0680b05c") and words(0x14688C, "36590002"),
+      "EGRREQ: FUN_00146880 movi20 #0xFFF8B05C,r6; 0x14688C bclr.b #5,@(2,r6) clears FFF8B05E bit5")
+check(u16(0x35E40) == 0xA3D and b[0x35E60] == 217 and b[0x35E68] == 40,
+      "EGRREQ: stock lookups 0x6A7C4 = 0xA3D, band 0x6A7DC..0x6A7D0 = 40..217 (first cells)")
+
+# BASETIMING caveat 3: task gates
+check(words(0x1E25A8, "3e792000"), "BASETIMING gate: 0x1E25A8 bst.b #7,@(0,r14) sets FFF8938A bit7 (FUN_001E2564)")
+check(words(0x8BA20, "31691000") and words(0x8BA70, "31690000"),
+      "BASETIMING gate: 0x8BA20 bset.b #6 / 0x8BA70 bclr.b #6 on FFF892DB (FUN_0008B9C4)")
+
 # FPSCR mode set by main (tools/cross_decode.py KNOWN-SZ class)
 check(u32(0xCFC) == 0xFFE7FFFF, "FPSCR: main masks FPSCR with 0xFFE7FFFF (clears SZ and PR) at 0xCA8-0xCB0")
 

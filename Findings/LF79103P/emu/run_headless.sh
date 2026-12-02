@@ -5,7 +5,9 @@
 #
 # Usage (inside `devbox shell` or via `devbox run --`):
 #   emu/run_headless.sh import                 # create project, import ROM, seed functions
-#   emu/run_headless.sh script <Name.java> [args...]   # run a script against the imported program
+#   emu/run_headless.sh script <Name.java> [args...]   # run a script against the imported program (read-only)
+#   emu/run_headless.sh script-rw <Name.java> [args...] # same, saving changes to the Ghidra project
+#                                                       # (project only; the ROM file is never written)
 set -euo pipefail
 STOCK=815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -47,6 +49,11 @@ case "${1:-}" in
     run_ah "$PROJ_DIR" "$PROJ" -process "$PROG" -noanalysis -readOnly \
       -scriptPath "$HERE/ghidra_scripts" -postScript "$s" "$@"
     ;;
-  *) echo "usage: $0 import | script <Name.java> [args...]" >&2; exit 64 ;;
+  script-rw)
+    shift; s="$1"; shift
+    run_ah "$PROJ_DIR" "$PROJ" -process "$PROG" -noanalysis \
+      -scriptPath "$HERE/ghidra_scripts" -postScript "$s" "$@"
+    ;;
+  *) echo "usage: $0 import | script <Name.java> [args...] | script-rw <Name.java> [args...]" >&2; exit 64 ;;
 esac
 check_hash after

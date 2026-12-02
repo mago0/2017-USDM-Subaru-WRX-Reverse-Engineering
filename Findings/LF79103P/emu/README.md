@@ -44,6 +44,16 @@ Evidence specs (each case carries its own assertions):
 | `specs/fuel_role_d34.spec` | FUEL_ROLE / D-34 | 17 assertions pass: aggregator total `FFF8B5D0` moves by exactly the warm-up delta; `FFF8C770` = clamp(`FFF8C750` - 1, 0x232, 0xFFFF), logger `FFF8C772` is its low half |
 | `specs/scale255_d23_d24.spec` | SCALE255 / D-23, D-24 | 14 assertions pass: open/closed RPM-mult blend in `FUN_000D8054` = ((65536 - w) * closed >> 16) + (w * open >> 16), stock cells 255 give 254 at every w; linear with a patched cell (227 at w = 0x8000, 199 at w = 0) |
 | `specs/cam_blends_d09_d16.spec` | CAM / D-09..D-16 (blends, flag) | 20 assertions pass: parent `0x16203C` (not catalogued); `FFF8AE6E` bit7 switches intake and exhaust outputs; A/B weight linear u16/65535 (endpoints and quarter points exact); TGV weight `FFF8BA80` is the intake `param_9` |
+| `specs/egrreq_u03.spec` | EGRREQ / U-03 | 20 assertions pass: `FFF8B05E` bit5 set at `0x146C04` (`FUN_001469C0`) when all six conditions of `FUN_00146F50` hold; each condition knocked out alone clears it |
+
+Search tools (results are leads, read the store site before citing it):
+
+| Script | Mode | What it does |
+|---|---|---|
+| `LF79AddFunctions.java` | `script-rw` | Creates functions at uncatalogued prologues (`movmu.l Rm,@-r15`, `sts.l pr,@-r15`) in the code bands; stock image: 387 added (total 10,847), incl. the CAM parent `0x16203C` |
+| `LF79DecompScan.java` | `script` | Decompiles every function and reports C lines that name target addresses (about 4 minutes) |
+| `LF79WriteHunt.java` | `script` | Emulates every function in three input variants and reports stores that set target bits (about 90 s) |
+| `LF79Decompile.java`, `LF79FuncBounds.java` | `script` | Decompiled C / Ghidra body bounds for given addresses |
 
 Two-disassembler check: export Ghidra's SLEIGH decode of byte ranges and compare it with Capstone
 (boundaries, mnemonics, registers, PC-relative literal addresses):
@@ -60,6 +70,7 @@ devbox run -- python3 Findings/LF79103P/tools/cross_decode.py build/ghidra.tsv 1
 | `120034-120e44`, `12a564-12a674`, `1af974-1af9e0`, `d40b4-d43bc`, `d63a4-d6b24`, `e24fc-e2738`, `e2dec-e3008`, `e3b48-e3c70` | CAM flag writer and latch, fuel aggregator and final hop | 3,437 | 0 (9 KNOWN-SZ) |
 | `d7abc-d8040`, `d8054-d8590` | SCALE255 cranking fuel, logical extents (functions.csv splits `D8054` at `0xD828C`) | 1,151 | 0 |
 | `161fc8-163378`, `164518-164dec`, `168370-1688ac` | CAM parent (real start `0x16203C`), intake and exhaust blends | 3,623 | 0 (20 KNOWN-SZ) |
+| `1469c0-146c58`, `146f50-147240`, `146880-1468b2`, `1e2564-1e265e`, `8b9c4-8bb84` | EGRREQ setter, condition function and clear; `FFF8938A` / `FFF892DB` gate writers | 970 | 0 |
 
 Ghidra's `fmov.s` is treated as Capstone's `fmov` (same encodings when FPSCR.SZ = 0). KNOWN-SZ: the
 32-bit `FMOV @(disp12,Rn)` forms are `fmov.s` (disp x4) when FPSCR.SZ = 0 and `fmov.d` (disp x8) when
