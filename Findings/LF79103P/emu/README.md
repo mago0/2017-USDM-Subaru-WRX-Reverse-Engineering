@@ -35,6 +35,7 @@ Self-tests (run both after any change to the harness; the wrapper exits non-zero
 | `specs/selftest_reset.spec` | Reset `0xE8` reaches `main` `0xCA0` with zeroed RAM/IO and no stubs (117,119 instructions) |
 | `specs/selftest_boot_full.spec` | Full boot to the OS idle loop `0x1E1950` with a minimal peripheral model (`iostub`, `iocounter`): initialised-data copy done, engine state `FFF893FB` = 1 (537,079 instructions) |
 | `specs/selftest_task_loop.spec` | Boot, then 30 passes of the task lists `FUN_0008AB2C` and `FUN_0008A0F4` (OS task entry; `entryframe` supplies the r13/r14/PR frame the OS pushes) without a stack fault; key-on values for the aggregator and pulse |
+| `specs/stimulus_crank.spec` | Engine-state stimulus: ignition (`FFF8A83C` bit0) and a starter pulse (`FFF8A837` bit0) pinned before each task entry drive `FFF893FB` 4 -> 1 -> 2 (crank) through the real state machine |
 
 Evidence specs (each case carries its own assertions):
 
