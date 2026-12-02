@@ -100,6 +100,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | `f6359b2` + this commit | `LF79LookupObserver.java`: dynamic lookup observation over all functions; 281 observed (site, descriptor) pairs equal S0's direct references; `data/indirect_descriptor_refs.csv` (S0 §7 contract): 22 new indexed/computed references, 13 of them to tables S0 marks UNRESOLVED (intake/exhaust cam targets and coolant offsets, exhaust temperature model retard multiplier) |
 | 2026-12-02 | `b0b0699` + this commit | Firmware integrity checks located (boot marker check `0xC54`, background FA20Sum16 `FUN_000A4C0C`, RoutineControl `0x319E`); `emu/specs/checksum_proof.spec` 38 assertions: WS1 pipeline outputs pass all three in emulation; 7 `verify_findings.py` assertions |
 | 2026-12-02 | `b7da21f` | §4 / §4.1: EGRREQ setter FOUND (two-tool + emulator); BASETIMING caveat 3 gate writers FOUND; `FFF99846` bit1 setter NOT FOUND (routes ruled out listed) |
 | 2026-12-02 | `2d80d82` | Writer hunts: `LF79AddFunctions.java` (387 uncatalogued functions), `LF79WriteHunt.java`, `script-rw`, `expectmask`; `egrreq_u03` (20 assertions); 970 more instructions cross-decoded, 0 mismatches; 5 `verify_findings.py` assertions |
