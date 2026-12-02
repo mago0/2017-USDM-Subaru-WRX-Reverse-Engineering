@@ -118,9 +118,11 @@ the one the firmware executes.
 
 `import` creates the project, adds blocks `RAM` (`0xFFF80000`-`0xFFF9FFFF`) and `IO`
 (`0xFFFE0000`-`0xFFFFFFFF`, volatile), and disassembles from every start in `data/functions.csv`
-(no auto-analysis). Result on the stock image with the 7,774-entry list: 7,700 functions, 606,553 instructions (7,511-entry list:
-7,459 functions, 599,702 instructions) (7,201-entry list: 7,199 functions, 568,637
-instructions) (first import, 10,528 seeds: 10,460 functions, 588,434 instructions).
+(no auto-analysis). Result on the stock image with the 7,774-entry list: every catalogued entry is a Ghidra function
+start (checked with `LF79FuncBounds.java`), 606,553 instructions. The import log's `functions=` value counts only the
+functions its last loop creates; entries that already have a function (created as a call target of an earlier one)
+are not counted, so it is lower than the number of entries. Earlier imports: 7,511 entries, 599,702 instructions;
+7,201 entries, 568,637 instructions; 10,528 seeds, 588,434 instructions.
 
 ## Second disassembler
 
