@@ -266,6 +266,20 @@ check(words(0x12567E, "0730f9068571") and words(0x125688, "000000c8") and words(
 check(min(u16(0x3FE0A + 2 * i) for i in range(400)) / 32 > 240 and max(u16(0x3FE0A + 2 * i) for i in range(400)) / 32 < 830,
       "D-66: stock map / 32 lies in 240.7-821.5 (a BSFC range in g/kWh)")
 
+# CRUISE_MAX / D-67..D-72 Cruise Maximum Speed (emu/specs/cruise_max_d67_d72.spec)
+check(all(u32(d + 8) == t and u32(d + 4) == 0x4BA5C and b[d] == 16 for d, t in ((0x6B5FC, 0x4BDDC), (0x6B608, 0x4BDFC),
+      (0x6B5CC, 0x4BE5C), (0x6B5D8, 0x4BE7C), (0x6B5E4, 0x4BE1C), (0x6B5F0, 0x4BE3C))),
+      "CRUISE_MAX: six 2D descriptors by meter code (axis 0x4BA5C) for the six tables")
+check(words(0x173176, "677c2778022924488d14656c") and words(0x17318A, "0460b5e4") and words(0x17319A, "0460b5f0")
+      and words(0x1731B2, "0460b5cc") and words(0x1731C2, "0460b5d8") and words(0x1731D6, "0460b5fc") and words(0x1731E6, "0460b608"),
+      "CRUISE_MAX: FUN_00173170 r7 == 0 -> km/h table; r4 (option) and r5 (alternate) pick the pair")
+check(words(0x16DA84, "3a49300004293b2930020529380930030729") and words(0x16DAA2, "d37f420b66307f04") and u32(0x16DCA0) == 0xFFF8AE56,
+      "CRUISE_MAX: caller 0x16DAA4 passes FFF81274 bit4 (r4), FFF8B119 bit2 (r5), code FFF8AE56 (r6), FFF8AE71 bit0 (r7) (loads at 0x16DA84)")
+check(words(0x173F86, "5ef85df9") and words(0x173FD0, "67ed65dd3757"),
+      "CRUISE_MAX: FUN_00173F6C cmp/gt: cruise vehicle speed (FFF8C0B6) > maximum (FFF8C0B2)")
+check(u16(0x4BDFC) == 0x391F and u16(0x4BDFC + 4) == 0x4868 and u16(0x4BDDC) == 0x3900 and u16(0x4BDDC + 4) == 0x4880,
+      "CRUISE_MAX: km/h table holds whole km/h (114, 145); mph table holds whole mph in km/h units (71, 90 mph)")
+
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),
