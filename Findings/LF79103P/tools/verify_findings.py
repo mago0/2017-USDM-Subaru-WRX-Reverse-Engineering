@@ -132,8 +132,8 @@ check(u32(0x65F1C + 16) == 0x12A52 and u32(0x65F30 + 16) == 0x12AE2 and b[0x12A5
 
 # CAM blends and 1x/2x flag test (emu/specs/cam_blends_d09_d16.spec)
 check(words(0x16203C, "48f0"), "CAM: cam-target parent starts at 0x16203C (movmu.l r8,@-r15)")
-check(0x16203C not in {int(l.split(",")[0], 16) for l in open(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "data", "functions.csv")) if l[:2] == "0x"},
-      "CAM: 0x16203C is not catalogued in data/functions.csv")
+check(0x16203C in {int(l.split(",")[0], 16) for l in open(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "data", "functions.csv")) if l[:2] == "0x"},
+      "CAM: 0x16203C (cam-target parent, added from harness evidence) is catalogued in data/functions.csv")
 check(words(0x1623AC, "d4c66040c8800139") and u32(0x1626C8) == 0xFFF8AE6E,
       "CAM: 0x1623AC mov.l ->FFF8AE6E; mov.b @r4,r0; tst #0x80,r0; movrt r1 (1x/2x flag as a boolean)")
 

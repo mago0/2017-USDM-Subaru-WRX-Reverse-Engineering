@@ -1,10 +1,15 @@
 # LF79103P — Functions
 
-The image contains **10,528 distinct functions** (`0x000074`–`0x1FF028`). The full list, each with how
+The image contains **10,529 catalogued functions** (10,528 from the upstream pass plus 1 added) (`0x000074`–`0x1FF028`). The full list, each with how
 many times it is referenced, is in `data/functions.csv` (address, ref_count). Function boundaries and
 reference counts were taken from the upstream Ghidra pass (`2017_WRX_ROM_DUMP_DISASSEMBLED.txt`) and
 spot-checked against our own Capstone disassembly; the ones documented below were disassembled directly
 (`disassembly/*.asm`).
+
+One entry was added on 2026-12-02 from harness evidence (missing from the upstream pass): `0x16203C`, the cam-target
+parent (one static reference, a literal at `0x1E374C`; `emu/specs/cam_blends_d09_d16.spec`); its `ref_count` is that
+one reference. The 387 further prologue candidates created by `emu/ghidra_scripts/LF79AddFunctions.java` are not
+added here.
 
 Confidence: **Confirmed** = we disassembled it here and the behavior is read straight from the code.
 **High** = traced but the role/name is inferred. **Medium** = inferred from call pattern / xrefs only.
