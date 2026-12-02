@@ -39,7 +39,7 @@ Self-tests (run both after any change to the harness; the wrapper exits non-zero
 | `specs/stimulus_run.spec` | Adds an engine-speed byte (`FFF8D432`): the crank counter `FFF8D552` runs up, `FFF8D554` bit7 sets, `FFF893FB` reaches 3 (run). Fuel pulse still 0 (float `C71C` inputs not stimulated); `FFF99846` never written in the run |
 | `specs/stimulus_whole_chain.spec` | All 16 OS task bodies after boot with ignition/starter/speed and `C71C`-input stimulus: state 3, per-cylinder fuel `C720` non-zero, split output `C750` follows it; pulse `C770` held at 0 by the immobilizer-like cut `FFF8ABFD` bit3 (out of scope); `FFF99846` not written |
 | `specs/cpu_selftest.spec` | CPU self-test `0xB8B94` (every pass, from task `0x1E26E0`): returns cleanly with the `mov.l Rn,@-Rn` fix-up; reports `0x66` in emulation because its FPU check needs round-to-zero (FPSCR.RM) arithmetic that SLEIGH does not model |
-| `specs/fff99846_isr_search.spec` | Every vector-table target run once after boot: no handler writes `FFF99846` |
+| `specs/fff99846_isr_search.spec` | Vector table `0x1F0000` parsed: 489 entries (0..488), 44 non-default vectors / 44 handlers, each run once after boot (43 return through rte, 1 runs on inside the OS); no handler writes `FFF99846` |
 
 Evidence specs (each case carries its own assertions):
 
