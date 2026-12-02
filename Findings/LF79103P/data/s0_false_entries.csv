@@ -1,4 +1,1 @@
 entry,containing_function,ref_count,kind,branches_in_from,first_instruction
-0xa9f38,0xa9e44,1,branch-into-body,0xa9ef4 0xa9efc 0xa9f02,rts
-0x1e5c04,0x1e540c,1,inside-body,,0007
-0x1e5c0c,0x1e540c,1,branch-into-body,0x1e5be6 0x1e5bfe,001d

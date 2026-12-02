@@ -1,8 +1,6 @@
 routine,kind,layout,y_axis,x_axis,cell,status,candidate_calls
-0x668c,?,?,,int16,?int16,ambiguous,4
 0x6778,?,?,,uint32,uint16,ambiguous,1
 0x684c,?,?,,uint16,uint8,ambiguous,1
-0x6a1c,2D,B,,int16,uint8,auto,3
 0x6aec,2D,B,,?int32,?int16,ambiguous,1
 0x6b40,2D,B,,uint16,?int16,ambiguous,12
 0x6b94,2D,B,,?int16,?int16,ambiguous,2
@@ -25,9 +23,9 @@ routine,kind,layout,y_axis,x_axis,cell,status,candidate_calls
 0x1af740,2D,A,,uint16,uint8,auto,6
 0x1af7a8,2D,A,,int8,uint8,auto,5
 0x1af820,2D,A,,int16,uint8,auto,4
-0x1af89c,2D,A,,uint8,uint16,auto,127
+0x1af89c,2D,A,,uint8,uint16,auto,126
 0x1af908,2D,A,,uint8,uint16,auto,1
-0x1af974,2D,A,,uint16,uint16,auto,391
+0x1af974,2D,A,,uint16,uint16,auto,388
 0x1af9e0,2D,A,,uint16,uint16,auto,14
 0x1afa4c,2D,A,,uint32,uint16,auto,3
 0x1afaf4,2D,A,,int8,uint16,auto,17
@@ -35,7 +33,7 @@ routine,kind,layout,y_axis,x_axis,cell,status,candidate_calls
 0x1afbfc,2D,A,,int16,uint16,auto,11
 0x1afc80,2D,A,,int16,uint16,auto,1
 0x1afd04,2D,A,,uint8,uint32,auto,4
-0x1afda8,2D,A,,uint16,uint32,auto,23
+0x1afda8,2D,A,,uint16,uint32,auto,22
 0x1afe4c,2D,A,,uint32,uint32,auto,4
 0x1afee8,2D,A,,uint8,int8,auto,1
 0x1aff6c,2D,A,,uint16,int8,auto,30
@@ -64,8 +62,8 @@ routine,kind,layout,y_axis,x_axis,cell,status,candidate_calls
 0x1b0cf8,3D,A,uint16,uint16,uint8,auto,14
 0x1b0f18,3D,A,uint16,int8,uint8,auto,1
 0x1b105c,3D,A,uint16,int16,uint8,auto,1
-0x1b1190,3D,A,uint8,uint8,uint16,auto,58
-0x1b12a4,3D,A,uint16,uint8,uint16,auto,36
+0x1b1190,3D,A,uint8,uint8,uint16,auto,59
+0x1b12a4,3D,A,uint16,uint8,uint16,auto,32
 0x1b13b4,3D,A,uint8,uint16,uint16,auto,35
 0x1b15d4,3D,A,uint16,uint16,uint16,auto,15
 0x1b16e4,3D,A,int16,uint16,uint16,auto,12
