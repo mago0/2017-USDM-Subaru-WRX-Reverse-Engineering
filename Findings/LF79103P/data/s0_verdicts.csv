@@ -7,7 +7,7 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x1071e,Base Timing: Pedal-Released Tables Enable,BitwiseSwitch,bit,VERIFIED,,,0xd2a4e,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x10732,Full-Load Reference Torque IAT Factor,2D,uint16,VERIFIED,,0x65a6c,0xd127c,0x1af89c,uint16,0x10732,0x10752,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x10752,Torque Response Filter Weight (Throttle Closing),2D,uint16,VERIFIED,,0x65ce4,0xd2562,0x1b04bc,uint16,0x10752,0x10762,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x1076a,Throttle Torque Request Cap,1D,uint16,VERIFIED,,,0xd03a2 0xd03e4 0x18adcc,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x1076a,Throttle Torque Request Cap,1D,uint16,VERIFIED,,,0xd03a2 0xd03ac 0xd03e4 0xd03ee 0x18adcc 0x18add6,,,,,own,"ACCESS:ld2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x1076c,Throttle Limit (Unused Mode),2D,uint16,VERIFIED,,0x65d30 0x6ba80,0xd3bd2 0x18c218,0x1b04bc 0x1b0520,uint16,0x1076c,0x1078c,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x1078c,Throttle Limit (Fuel Pressure Fault),2D,uint16,VERIFIED,,0x65d3c 0x6ba74,0xd3bb6 0x18c1fc,0x1b04bc 0x1b0520,uint16,0x1078c,0x107ac,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x107ac,Throttle Limit (Injector Circuit Fault),2D,uint16,VERIFIED,,0x65d48 0x6ba68,0xd3b82 0x18c1d6,0x1b04bc 0x1b0520,uint16,0x107ac,0x107cc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -281,10 +281,10 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x22082,"Knock Threshold (Event 3, Short Window)",3D,uint16,UNRESOLVED,ARRAY_MEMBER,0x68420,0xf83d2 0xf83e4 0xf83f2,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x22182,"Knock Threshold (Event 4, Short Window)",3D,uint16,UNRESOLVED,ARRAY_MEMBER,0x68434,0xf83d2 0xf83e4 0xf83f2 0xf8400,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x226dc,Knock Window Length Minimum,1D,uint16,UNRESOLVED,NO_ACCESS_FOUND,,0xf345e,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x226de,Knock Window Length Maximum,1D,uint16,VERIFIED,,,0xf3462,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x226de,Knock Window Length Maximum,1D,uint16,VERIFIED,,,0xf3462 0xf346e,,,,,own,"ACCESS:ld2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x226e0,Knock Window Length,2D,int16,VERIFIED,,0x680e0,0xf3424,0x1b06f8,int16,0x226e0,0x22700,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x22700,Knock Window Start Minimum,1D,uint16,UNRESOLVED,NO_ACCESS_FOUND,,0xf33de,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x22702,Knock Window Start Maximum,1D,uint16,VERIFIED,,,0xf33e2,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x22702,Knock Window Start Maximum,1D,uint16,VERIFIED,,,0xf33e2 0xf33ea,,,,,own,"ACCESS:ld2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x22704,Knock Window Start,2D,uint16,VERIFIED,,0x680d4,0xf33d8,0x1b0458,uint16,0x22704,0x22724,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x22730,FLKC Range Boundary Load 1,1D,uint16,UNRESOLVED,NO_ACCESS_FOUND,,0xf305c 0xf3082,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x22732,FLKC Range Boundary Load 2,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -306,7 +306,7 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x22766,"FBKC Retard Step (Secondary Knock, State 6)",1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x22767,"FBKC Retard Step (Secondary Knock, State 0x0D)",1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2276a,FBKC Window RPM Maximum,1D,uint16,VERIFIED,,,0xf411e 0xf4400 0xf8dca 0xfa5b8,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x22774,FBKC Window RPM Minimum,1D,uint16,VERIFIED,,,0xf4412 0xf443a,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x22774,FBKC Window RPM Minimum,1D,uint16,VERIFIED,,,0xf4412 0xf443a 0xfa5c4,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2277a,DAM Initial Value,1D,uint8,VERIFIED,,,0xf465a 0xf8584 0xfa162,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x227f0,Knock Correction Advance Max A (TGV Closed),3D,uint8,VERIFIED,,0x6836c,0xf7ec8,0x1b3238,uint8,0x227f0,0x22940,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x22940,Knock Correction Advance Max A (TGV Open),3D,uint8,VERIFIED,,0x68380,0xf7e2e,0x1b3238,uint8,0x22940,0x22a90,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -337,36 +337,36 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x24066,Idle Speed Torque Feedback P,3D,uint16,VERIFIED,,0x65110,0xc9924,0x1b190c,uint16,0x24066,0x24166,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x241bc,Idle Speed Torque Feedback Reference Torque,2D,uint16,VERIFIED,,0x65124,0xc9934,0x1b04bc,uint16,0x241bc,0x241dc,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2420c,Idle Speed Torque Feedback D,3D,uint16,VERIFIED,,0x65130,0xc9a80,0x1b190c,uint16,0x2420c,0x2430c,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x24316,Rev Limit Stage 2 RPM (Stage 1 Hold),1D,uint16,VERIFIED,,,0x18fe72,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x24318,Rev Limit Stage 1 RPM,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x2431a,Rev Limit Full Cut Reset RPM,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x2431c,Rev Limit Full Cut RPM,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x24316,Rev Limit Stage 2 RPM (Stage 1 Hold),1D,uint16,VERIFIED,,,0xc9f5a 0xc9fc6 0xc9fdc 0x18c600 0x18c63e 0x18fe16 0x18fe72,,,,,own,"ACCESS:gbr2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x24318,Rev Limit Stage 1 RPM,1D,uint16,VERIFIED,,,0xc9f48 0xc9fc8 0x18c602,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x2431a,Rev Limit Full Cut Reset RPM,1D,uint16,VERIFIED,,,0xc9f58,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x2431c,Rev Limit Full Cut RPM,1D,uint16,VERIFIED,,,0xc9f46,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x24334,Rev/Boost Limit Torque (Stage 1),2D,uint16,VERIFIED,,0x65144 0x6bae0,0xca038 0x18c668,0x1b04bc 0x1b0520,uint16,0x24334,0x2434a,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2434a,Rev/Boost Limit Torque (Stage 2),2D,uint16,VERIFIED,,0x65150 0x6bad4,0xca02c 0x18c65c,0x1b04bc 0x1b0520,uint16,0x2434a,0x24360,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x24360,Rev/Boost Limit Torque (Base),2D,uint16,VERIFIED,,0x6515c 0x6bac8,0xca020 0x18c650,0x1b04bc 0x1b0520,uint16,0x24360,0x24376,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x24376,Rev/Boost Limit Torque Stage 1 Reset MAP,1D,uint16,VERIFIED,,,0x18fe9e,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x24378,Rev/Boost Limit Torque Stage 1 MAP,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x24376,Rev/Boost Limit Torque Stage 1 Reset MAP,1D,uint16,VERIFIED,,,0xc9fec 0xca002 0x18c612 0x18c62e 0x18fe3e 0x18fe9e,,,,,own,"ACCESS:gbr2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x24378,Rev/Boost Limit Torque Stage 1 MAP,1D,uint16,VERIFIED,,,0xc9fee 0x18c614,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2438c,Decel Fuel Cut Delay,3D,uint8,VERIFIED,,0x65834,0xcc91e,0x1b49ac,uint8,0x2438c,0x243cc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x243cc,Vehicle Speed Limit,1D,uint8,VERIFIED,,,0xcd1fa,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x243ce,Rev Limit RPM,1D,uint16,VERIFIED,,,0x18fe66,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x243ce,Rev Limit RPM,1D,uint16,VERIFIED,,,0xc9fda 0x18c63c 0x18fe66,,,,,own,"ACCESS:gbr2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x243d0,Rev Limit Reset RPM,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x243d2,Vehicle Speed Limit Offset,1D,uint8,VERIFIED,,,0xcd1fc,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x243d4,Rev/Boost Limit Torque Stage 2 Hold MAP,1D,uint16,VERIFIED,,,0x18fe92,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x243d4,Rev/Boost Limit Torque Stage 2 Hold MAP,1D,uint16,VERIFIED,,,0xca000 0x18c62c 0x18fe92,,,,,own,"ACCESS:gbr2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x243d6,Overboost Cut Margin (Limit State),1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x243d8,Overboost Cut Hysteresis (Limit State),1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x243da,Rev Limit Full Cut Speed Threshold,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x243db,Rev Limit Full Cut Speed Threshold Hysteresis,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x243da,Rev Limit Full Cut Speed Threshold,1D,uint8,VERIFIED,,,0xc9f22 0xc9f38,,,,,own,ACCESS:gbr1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x243db,Rev Limit Full Cut Speed Threshold Hysteresis,1D,uint8,VERIFIED,,,0xc9f1e 0xc9f26,,,,,own,ACCESS:gbr1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x243dc,Vehicle Speed Limit Minimum RPM,1D,uint8,VERIFIED,,,0xcd218,,,,,own,ACCESS:ldu1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x243de,Vehicle Speed Limit Reset Maximum MAP,1D,uint16,UNRESOLVED,NO_ACCESS_FOUND,,0xcf642,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x243e0,Vehicle Speed Limit Reset Maximum MAP Hysteresis,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x243e2,Rev Limit Reset Maximum MAP,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x243e0,Vehicle Speed Limit Reset Maximum MAP Hysteresis,1D,uint16,VERIFIED,,,0xcf648,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x243e2,Rev Limit Reset Maximum MAP,1D,uint16,VERIFIED,,,0xc9f72,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x243e4,Overboost Margin,1D,uint16,VERIFIED,,,0xcff6a,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x243e6,Overboost Flag Reset Margin,1D,int16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x243e8,Overboost Delay,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x243e8,Overboost Delay,1D,uint8,VERIFIED,,,0xcff8a,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x243e9,Vehicle Speed Limit Full Cut Speed,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x24402,Maximum Torque (DAM),3D,uint16,VERIFIED,,0x6575c 0x6c09c,0xcbe16 0x18e402,0x1b503c 0x1b5150,uint16,0x24402,0x244aa,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x24506,Park/Neutral RPM Limit (AT/CVT),1D,uint16,UNRESOLVED,NO_ACCESS_FOUND,,0xcf860,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x24508,Park/Neutral RPM Limit Hysteresis (AT/CVT),1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x24506,Park/Neutral RPM Limit (AT/CVT),1D,uint16,VERIFIED,,,0xcf868,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x24508,Park/Neutral RPM Limit Hysteresis (AT/CVT),1D,uint16,VERIFIED,,,0xcf86a,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2455c,"Requested Torque (Drive Mode 2, Sport)",3D,uint16,VERIFIED,,0x652f8,0xca7b2,0x1b3758,uint16,0x2455c,0x248a4,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x248a4,"Requested Torque (Drive Mode 3, Intelligent)",3D,uint16,VERIFIED,,0x652a8,0xca5d6,0x1b3758,uint16,0x248a4,0x24bec,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x24bec,"Requested Torque (Drive Mode 1, Default)",3D,uint16,VERIFIED,,0x652d0,0xca6ba,0x1b3758,uint16,0x24bec,0x24f34,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -469,10 +469,10 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x29462,Target Torque Rise Path B Pedal-Released Low-Speed Time,2D,uint16,VERIFIED,,0x65730 0x6c078,0xcaa8a 0x18d3ea,0x1af89c,uint16,0x29462,0x29482,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x29482,Target Torque Rise Path B Low-Speed Time,2D,uint16,VERIFIED,,0x6573c 0x6c084,0xcaa9c 0x18d400,0x1af89c,uint16,0x29482,0x294a2,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2a196,Maximum Torque (Knock Event),3D,uint16,VERIFIED,,0x65770,0xcbe8e,0x1b3758,uint16,0x2a196,0x2a4de,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x2a792,Base Fuel Quantity Limit,1D,uint16,VERIFIED,,,0xc7956,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x2a792,Base Fuel Quantity Limit,1D,uint16,VERIFIED,,,0xc7956 0xc7960,,,,,own,"ACCESS:ld2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2a796,Throttle Command Term,2D,uint16,VERIFIED,,0x64f30,0xc7842,0x1af974,uint16,0x2a796,0x2a7a6,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2a7b6,Throttle Command Rate Term,2D,uint16,VERIFIED,,0x64f3c,0xc784e,0x1af974,uint16,0x2a7b6,0x2a7c6,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x2a7fc,Vehicle Speed Limit Full Cut Speed Hysteresis,1D,uint8,VERIFIED,,,0xcf676,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x2a7fc,Vehicle Speed Limit Full Cut Speed Hysteresis,1D,uint8,VERIFIED,,,0xcf676 0xcf680,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2a800,Target Torque Rise: Enable Path B,BitwiseSwitch,bit,VERIFIED,,,0xcd85c 0xce6d8 0x18f4bc,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2a82a,Cranking Fuel Secondary (First Attempt),2D,uint16,VERIFIED,,0x65df0,0xd7b92,0x1af974,uint16,0x2a82a,0x2a84a,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2a84a,"Cranking Fuel Secondary (Stall Window, First Attempt)",2D,uint16,VERIFIED,,0x65e14,0xd7bca,0x1af974,uint16,0x2a84a,0x2a86a,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -492,8 +492,8 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x2ade6,Rev/Boost Limit Torque Caps Enable,BitwiseSwitch,bit,VERIFIED,,,0xcee9a 0xcef34 0x18f8e2,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2ae4f,Cylinder Cut Torque Ratio (1 Cylinder),1D,uint8,VERIFIED,,,0xc937a 0xd0bfe 0xd0c0a 0xd0c18,,,,,own,"ACCESS:ld1,ldu1",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2ae50,Cylinder Cut Torque Ratio (2 Cylinders),1D,uint8,VERIFIED,,,0xc9382 0xd0c2c 0xd0c3a 0xd0c58,,,,,own,"ACCESS:ld1,ldu1",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x2ae51,Cylinder Cut Torque Ratio (3 Cylinders),1D,uint8,VERIFIED,,,0xd0c6c 0xd0c7a 0xd0c8c,,,,,own,"ACCESS:ld1,ldu1",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x2ae52,Cylinder Cut Torque Ratio (4 Cylinders),1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x2ae51,Cylinder Cut Torque Ratio (3 Cylinders),1D,uint8,VERIFIED,,,0xc938e 0xd0c6c 0xd0c7a 0xd0c8c,,,,,own,"ACCESS:ld1,ldu1",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x2ae52,Cylinder Cut Torque Ratio (4 Cylinders),1D,uint8,VERIFIED,,,0xd0ca0,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2ae53,Cylinder Cut Torque Ratio Hysteresis,1D,uint8,VERIFIED,,,0xd0c00 0xd0c0c,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2ae9c,Spark Air Compensation Limiter (Alt),3D,uint8,VERIFIED,,0x65b14,0xd17d8,0x1b3238,uint8,0x2ae9c,0x2af9c,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2afac,Ignition Efficiency vs Retard,2D,uint16,VERIFIED,,0x659b8 0x659c4 0x65a84,0xd038c 0xd06ac 0xd12ea,0x1af89c,uint16,0x2afac,0x2afcc,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -629,8 +629,8 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x2f08f,Knock Window Overlap Margin (Event 4),2D,uint8,VERIFIED,,0x683e0,0xf7f5a,0x1b0320,uint8,0x2f08f,0x2f09f,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2f0fa,FLKC Advance Learning Inhibit Zones,2D,uint8,VERIFIED,,0x683ec,0xf82ea,0x1af664,uint8,0x2f0fa,0x2f11d,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2f140,Knock Window Length Extension,1D,uint16,VERIFIED,,,0xf3446,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x2f142,Knock Window Extension Timing Threshold,1D,int8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x2f143,Knock Window Extension Timing Hysteresis,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x2f142,Knock Window Extension Timing Threshold,1D,int8,VERIFIED,,,0xf348e,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x2f143,Knock Window Extension Timing Hysteresis,1D,uint8,VERIFIED,,,0xf348a,,,,,own,ACCESS:ldu1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2f546,"Knock Threshold (Event 1, Full Window)",3D,uint16,UNRESOLVED,ARRAY_MEMBER,0x68448,0xf8394 0xf83d2 0xf83e4 0xf83f2 0xf8400,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2f646,"Knock Threshold (Event 2, Full Window)",3D,uint16,UNRESOLVED,ARRAY_MEMBER,0x6845c,0xf8394 0xf83a6 0xf83d2 0xf83e4 0xf83f2 0xf8400,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x2f746,"Knock Threshold (Event 3, Full Window)",3D,uint16,UNRESOLVED,ARRAY_MEMBER,0x68470,0xf8394 0xf83a6 0xf83b4 0xf83d2 0xf83e4 0xf83f2 0xf8400,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -677,8 +677,8 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x30cd2,Knock Event Feedback Correction Threshold,1D,int8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x30cd3,Knock Event Feedback Correction Hysteresis,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x30cd4,Knock Event Cylinder Count Limit (Fine Learning),1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x30cd5,Knock Event Fine Learning Correction Threshold,1D,int8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x30cd6,Knock Event Fine Learning Correction Hysteresis,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x30cd5,Knock Event Fine Learning Correction Threshold,1D,int8,VERIFIED,,,0xf96b8,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x30cd6,Knock Event Fine Learning Correction Hysteresis,1D,uint8,VERIFIED,,,0xf96b4,,,,,own,ACCESS:ldu1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x30d18,Knock Event Low Timing Floor,3D,int8,VERIFIED,,0x684b0,0xf8c60,0x1b3de0,int8,0x30d18,0x30e18,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x30e18,Knock Event Low Timing Floor (DAM Adder),3D,int8,VERIFIED,,0x684c4,0xf8c42,0x1b3de0,int8,0x30e18,0x30f18,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x30f18,Knock Event Low Timing DAM Factor,2D,uint8,VERIFIED,,0x684d8,0xf8c52,0x1af664,uint8,0x30f18,0x30f28,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -697,7 +697,7 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x313de,Boost Integral Step (Positive Error),2D,int16,VERIFIED,,0x69360,0x1165ec,0x1b0200,int16,0x313de,0x313f0,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x313f0,Boost Proportional,2D,int16,VERIFIED,,0x6936c,0x1165fc,0x1b0200,int16,0x313f0,0x31402,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x31408,Low-DAM Boost Cut Arming Count,1D,uint8,VERIFIED,,,0x116ce4,,,,,own,ACCESS:ldu1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x31409,Low-DAM Boost Cut DAM Threshold,1D,uint8,UNRESOLVED,NO_ACCESS_FOUND,,0x116d8a,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x31409,Low-DAM Boost Cut DAM Threshold,1D,uint8,VERIFIED,,,0x116d9e,,,,,own,ACCESS:ldu1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x3140a,Low-DAM Boost Cut DAM Release,1D,uint8,VERIFIED,,,0x116d8e,,,,,own,ACCESS:ldu1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x3140c,Low-DAM Boost Cut Cell Threshold,1D,int16,VERIFIED,,,0x11615e,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x31431,Target Boost IAT Compensation,2D,uint8,VERIFIED,,,0x116aac,0x7398,uint8,0x31431,0x31441,own+capstone-hand,AXIS_IMPLICIT,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -716,10 +716,10 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x31cf5,Multi-Injection Allowed During High-Pedal Latch 3,BitwiseSwitch,bit,VERIFIED,,,0x117b34 0x117b3c,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x31d1a,Catalyst Heating Readiness Idle Stability Time,3D,uint16,VERIFIED,,0x69628,0x118f08,0x1b1a4c,uint16,0x31d1a,0x31d9a,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x31d9a,Catalyst Heating Phase 2 Exit Threshold (Neutral Switch Off),2D,uint8,VERIFIED,,0x69584,0x1183f2,0x1af6d8,uint8,0x31d9a,0x31daa,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x31dc2,Catalyst Heating Coolant Maximum,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x31dc3,Catalyst Heating Coolant Minimum,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x31dc6,Catalyst Heating Rail Pressure Minimum,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x31dd4,Catalyst Heating Maximum Time,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x31dc2,Catalyst Heating Coolant Maximum,1D,uint8,VERIFIED,,,0x118466 0x1184fa 0x118f2a 0x118f36,,,,,own,ACCESS:gbr1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x31dc3,Catalyst Heating Coolant Minimum,1D,uint8,VERIFIED,,,0x118472 0x11850a 0x118f0e 0x118f18,,,,,own,ACCESS:gbr1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x31dc6,Catalyst Heating Rail Pressure Minimum,1D,uint16,VERIFIED,,,0x11847a 0x118522,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x31dd4,Catalyst Heating Maximum Time,1D,uint16,VERIFIED,,,0x11844e,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x31f4a,Start Spark Target Base (Mode 1),3D,int8,VERIFIED,,0x693e0,0x117128,0x1b3f40,int8,0x31f4a,0x3204a,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x3204a,"Start Spark Target Base (Mode 1, AT/CVT)",3D,int8,UNRESOLVED,TARGET_UNKNOWN,0x69408,0x117280,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x3214a,Start Spark Target Torque Adder (Mode 1),3D,int8,VERIFIED,,0x69430,0x11713e,0x1b2034,int8,0x3214a,0x321ca,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -743,7 +743,7 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x333bc,Manifold Model Rising Transient Gain Multiplier,2D,uint8,VERIFIED,,0x69c1c,0x12b6fc,0x1b0320,uint8,0x333bc,0x333cc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x33418,Throttle Flow Function,2D,uint32,VERIFIED,,0x69d6c,0x12bfb8,0x1afe4c,uint32,0x33418,0x33458,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x33498,Throttle Flow Filter Weight,2D,uint16,VERIFIED,,0x69d78,0x12bff8,0x1afa4c,uint16,0x33498,0x334b8,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x334b8,Throttle Flow Coefficient (Forward Flow),1D,int8,UNRESOLVED,NO_ACCESS_FOUND,,0x12bf4c,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x334b8,Throttle Flow Coefficient (Forward Flow),1D,int8,VERIFIED,,,0x12bf54,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x334b9,Throttle Flow Coefficient (Reverse Flow),1D,int8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x334ca,Throttle Flow Temperature Correction,2D,uint16,VERIFIED,,0x69d60,0x12bf1c,0x1af89c,uint16,0x334ca,0x334ea,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x33584,Volumetric Efficiency (TGV Closed),3D,uint16,VERIFIED,,0x69d90,0x12c45e,0x1b3758,uint16,0x33584,0x33844,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -770,13 +770,13 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x348ca,"Manifold Model Gain Multiplier (Falling MAP, Initial, Neutral)",3D,uint8,VERIFIED,,0x69cc0,0x12b690,0x1b3238,uint8,0x348ca,0x348da,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x348ea,"Manifold Model Gain Multiplier (Falling MAP, Recovery, Neutral)",3D,uint8,VERIFIED,,0x69cfc,0x12b5ac,0x1b3238,uint8,0x348ea,0x348fa,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x3491c,VE: Use AVCS-Not-Ready Table,BitwiseSwitch,bit,VERIFIED,,,0x12b7b2 0x12b8aa,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x34922,EGR Enable Coolant Minimum,1D,uint8,UNRESOLVED,NO_ACCESS_FOUND,,0x10a186 0x10a1b8 0x10a1ee 0x10a222 0x10a24c 0x10a27e,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x34922,EGR Enable Coolant Minimum,1D,uint8,VERIFIED,,,0x10a226,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x34924,EGR Enable Coolant Maximum,1D,uint8,VERIFIED,,,0x10a1a6,,,,,own,ACCESS:ldu1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x34926,EGR Enable RPM Minimum,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x34926,EGR Enable RPM Minimum,1D,uint16,VERIFIED,,,0x10a250,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x3492a,EGR Enable RPM Maximum,1D,uint16,VERIFIED,,,0x10a1da,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x3492e,EGR Enable Load Minimum,1D,uint8,VERIFIED,,,0x10a280 0x10a29e,,,,,own,"ACCESS:ld1,ldu1",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x34931,EGR Enable Battery Voltage Minimum,1D,uint8,VERIFIED,,,0x10a398,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x34932,EGR Target Rate Maximum,1D,uint8,VERIFIED,,,0x109306 0x1098fe,,,,,own,ACCESS:ldu1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x34932,EGR Target Rate Maximum,1D,uint8,VERIFIED,,,0x109306 0x1098fe 0x109908,,,,,own,"ACCESS:ld1,ldu1",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x3495a,EGR Valve Position from Target Flow,2D,uint16,VERIFIED,,0x68ef4,0x109a2e,0x1af974,uint16,0x3495a,0x3497a,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x349ba,"EGR Target Rate (Alternate, TGV Open)",3D,uint8,VERIFIED,,0x68e3c,0x10975c,0x1b3018,uint8,0x349ba,0x34aba,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x34aba,"EGR Target Rate (Alternate, TGV Closed)",3D,uint8,VERIFIED,,0x68e50,0x10976c,0x1b3018,uint8,0x34aba,0x34bba,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -785,16 +785,16 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x34dea,EGR Valve Flow Model,3D,uint16,VERIFIED,,0x68dcc 0x68f48,0x1095f0 0x109dbe,0x1b13b4,uint16,0x34dea,0x34f6a,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x34f9a,EGR Upstream Pressure Estimate,3D,uint8,VERIFIED,,0x68f14,0x109d10,0x1b3018,uint8,0x34f9a,0x3509a,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x350aa,EGR Valve Flow Feedback Integral Step,2D,int16,VERIFIED,,0x68dac,0x10941a,0x1b0200,int16,0x350aa,0x350ba,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x350ba,EGR Valve Feedback Integral Minimum,1D,int16,VERIFIED,,,0x1094a2,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x350bc,EGR Valve Feedback Integral Maximum,1D,int16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x350ba,EGR Valve Feedback Integral Minimum,1D,int16,VERIFIED,,,0x1094a2 0x1094a8,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x350bc,EGR Valve Feedback Integral Maximum,1D,int16,VERIFIED,,,0x1094aa,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x350c0,EGR Active Threshold Hysteresis,1D,uint8,UNRESOLVED,NO_ACCESS_FOUND,,0x10a4e4,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x350c1,EGR Active Threshold,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x350c1,EGR Active Threshold,1D,uint8,VERIFIED,,,0x10a4ec,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x350c4,EGR Target Flow Coolant Multiplier,3D,uint8,VERIFIED,,0x68db8,0x109518,0x1b0ac4,uint8,0x350c4,0x35104,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x3511c,EGR Enable Load Maximum,1D,uint8,VERIFIED,,,0x10a1f4 0x10a210,,,,,own,"ACCESS:ld1,ldu1",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x3511d,EGR Enable Exhaust Pressure Margin,1D,uint8,VERIFIED,,,0x10a13e,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x35144,EGR Target Rate Coolant Multiplier,2D,uint8,VERIFIED,,0x68edc,0x1097f8,0x1af6d8,uint8,0x35144,0x35154,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x35156,EGR Target Rate Reduction Multiplier,3D,uint8,VERIFIED,,0x68f00,0x109af4,0x1b3018,uint8,0x35156,0x35256,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x35286,EGR Enable Vehicle Speed Minimum,1D,uint8,UNRESOLVED,NO_ACCESS_FOUND,,0x10a30a,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x35286,EGR Enable Vehicle Speed Minimum,1D,uint8,VERIFIED,,,0x10a310,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x35292,EGR Target Rate DAM Multiplier,2D,uint16,VERIFIED,,0x68ee8,0x109824,0x1af89c,uint16,0x35292,0x352a6,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x352f4,"EGR Target Rate (Alternate, TGV Open, Multi-Injection)",3D,uint8,VERIFIED,,0x68e64,0x1096fe,0x1b3018,uint8,0x352f4,0x353f4,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x353f4,"EGR Target Rate (Alternate, TGV Closed, Multi-Injection)",3D,uint8,VERIFIED,,0x68e78,0x10970e,0x1b3018,uint8,0x353f4,0x354f4,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -808,7 +808,7 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x35b3c,EGR Enable Minimum Air after Start,2D,uint32,VERIFIED,,0x68f5c,0x10a12c,0x1afda8,uint32,0x35b3c,0x35b7c,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x35b9c,EGR Upstream Pressure Baro Adder Multiplier,2D,int16,VERIFIED,,0x68f3c,0x109cfe,0x1b00fc,int16,0x35b9c,0x35bbc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x35bbc,EGR Upstream Pressure Baro Adder,3D,uint8,VERIFIED,,0x68f28,0x109cee,0x1b3018,uint8,0x35bbc,0x35cbc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x35ced,EGR Enable Intake Air Temp Minimum,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x35ced,EGR Enable Intake Air Temp Minimum,1D,uint8,VERIFIED,,,0x10a2e0,,,,,own,ACCESS:ld1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x36028,Fuel Factor Correction (RPM x Load),3D,uint8,VERIFIED,,0x68fe8,0x10c6c6,0x1b2f00,uint8,0x36028,0x36268,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x362d6,"Closed Loop Target (TGVs Closed, EGR Off)",3D,uint16,VERIFIED,,0x690d4,0x10e4ae,0x1b3340,uint16,0x362d6,0x364d6,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x364e6,Closed Loop Learning Averaging Passes,3D,uint16,VERIFIED,,0x690ac,0x10e37e,0x1b3340,uint16,0x364e6,0x36566,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -994,7 +994,7 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x404c0,TGV Open Fraction from Position (Closing),2D,uint16,VERIFIED,,0x696e8,0x11af68,0x1af974,uint16,0x404c0,0x404cc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x404ec,TGV Close Delay,2D,uint16,VERIFIED,,0x69818,0x11d846,0x1af89c,uint16,0x404ec,0x404fc,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x404fc,TGV Coolant Minimum,1D,uint16,UNRESOLVED,NO_ACCESS_FOUND,,0x11cece 0x11d080,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x404fe,TGV Coolant Minimum (Warm-Up Fallback),1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x404fe,TGV Coolant Minimum (Warm-Up Fallback),1D,uint16,VERIFIED,,,0x11ced4,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x40500,TGV Air Quantity Maximum (Exit),1D,uint16,VERIFIED,,,0x11d084,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x40502,TGV Air Quantity Maximum (Enter),1D,uint16,VERIFIED,,,0x11d0a2 0x11d0b0,,,,,own,"ACCESS:ld2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x4050e,TGV IAT Threshold,2D,uint16,VERIFIED,,0x69768,0x11cdd2,0x1af89c,uint16,0x4050e,0x4051e,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -1035,7 +1035,7 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x42230,Charge Cycle Length,1D,uint32,VERIFIED,,,0x1418f4,,,,,own,ACCESS:ld4,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x42236,Battery Charged SOC Threshold,1D,uint16,VERIFIED,,,0x14199c 0x1419aa,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x42238,Battery Charged SOC Hysteresis,1D,uint16,VERIFIED,,,0x141998,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x4223c,Adaptive Charging Charge Limit,1D,uint32,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x4223c,Adaptive Charging Charge Limit,1D,uint32,VERIFIED,,,0x141914,,,,,own,ACCESS:ld4,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x42240,Adaptive Charging Integral Deadband Above,1D,uint16,UNRESOLVED,NO_ACCESS_FOUND,,0x142d0c,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x42242,Adaptive Charging Integral Deadband Below,1D,uint16,VERIFIED,,,0x142d10,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x42244,Adaptive Charging Integral Step Down,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -1044,31 +1044,31 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x4224a,Adaptive Charging Integral Maximum,1D,int16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x4224c,Adaptive Charging Integral Minimum,1D,int16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x4224e,Charging Target Voltage (Adaptive) Maximum,1D,uint16,UNRESOLVED,NO_ACCESS_FOUND,,0x14302e,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x42250,Charging Target Voltage (Adaptive) Minimum,1D,uint16,VERIFIED,,,0x143032,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x42250,Charging Target Voltage (Adaptive) Minimum,1D,uint16,VERIFIED,,,0x143032 0x14303e,,,,,own,"ACCESS:ld2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x4225e,Adaptive Charging Current Gain,1D,uint16,VERIFIED,,,0x143350,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x42260,Charging Feedback Deadband Above,1D,uint16,UNRESOLVED,NO_ACCESS_FOUND,,0x1434a4,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x42262,Charging Feedback Deadband Below,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x42264,Charging Feedback Integral Gain,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x42266,Charging Feedback Integral Step Down,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x42268,Charging Feedback Integral Step Up,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x4226a,Charging Feedback Minimum RPM,1D,uint16,VERIFIED,,,0x145578,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x42260,Charging Feedback Deadband Above,1D,uint16,VERIFIED,,,0x143528,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x42262,Charging Feedback Deadband Below,1D,uint16,VERIFIED,,,0x143514 0x143524,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x42264,Charging Feedback Integral Gain,1D,uint16,VERIFIED,,,0x1435f6 0x143658,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x42266,Charging Feedback Integral Step Down,1D,uint16,VERIFIED,,,0x14362e,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x42268,Charging Feedback Integral Step Up,1D,uint16,VERIFIED,,,0x1435cc,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x4226a,Charging Feedback Minimum RPM,1D,uint16,VERIFIED,,,0x1436ac 0x145578,,,,,own,"ACCESS:gbr2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x4227a,Charging Target Voltage (Normal),1D,uint16,VERIFIED,,,0x14340c,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x4227c,Charging Target Voltage (Mode 1),1D,uint16,VERIFIED,,,0x143418,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x4227e,Charging Target Temperature Correction Threshold,1D,uint16,VERIFIED,,,0x143432,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x42280,Charging Target Voltage (Battery Charged),1D,uint16,VERIFIED,,,0x143400,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x4228c,Battery Capacity,1D,uint8,VERIFIED,,,0x14465a 0x144852,,,,,own,"ACCESS:ld1,ldu1",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x4228c,Battery Capacity,1D,uint8,VERIFIED,,,0x14465a 0x144852 0x14485a,,,,,own,"ACCESS:ld1,ldu1",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x4237c,Adaptive Charging Target Current,2D,int32,VERIFIED,,0x6a584,0x1433ca,0x1b027c,int32,0x4237c,0x423bc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x423bc,Charging Target Temperature Correction,2D,int16,VERIFIED,,0x6a590,0x143448,0x1b00fc,int16,0x423bc,0x423dc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x423dc,Battery Charge Efficiency (Charging),2D,uint8,VERIFIED,,0x6a6c4,0x144804,0x1af6d8,uint8,0x423dc,0x423ea,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x423ea,Battery Charge Efficiency (Discharging),2D,uint8,VERIFIED,,0x6a6d0,0x1447f8,0x1af6d8,uint8,0x423ea,0x423f8,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x42438,Alternator Command from Target Voltage,2D,uint16,VERIFIED,,0x6a5a8,0x143970,0x1af974,uint16,0x42438,0x42458,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x4245a,Charging Target Voltage at Start,1D,uint16,VERIFIED,,,0x141872 0x144420,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x4245c,Charging Feedback Integral Maximum,1D,int16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x4245e,Charging Feedback Integral Minimum,1D,int16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x4245c,Charging Feedback Integral Maximum,1D,int16,VERIFIED,,,0x1435ec 0x1435f2 0x14364c 0x143654,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x4245e,Charging Feedback Integral Minimum,1D,int16,VERIFIED,,,0x1435e0 0x1435e6 0x143640 0x143648,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x42482,Charging Feedback Proportional,2D,int16,VERIFIED,,0x6a59c,0x1436fc,0x1b0200,int16,0x42482,0x424a4,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x424aa,Charging Target Voltage (Accessory Load),1D,uint16,VERIFIED,,,0x143428,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x424ae,Charging Target Voltage Maximum,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x424b0,Charging Target Voltage Minimum,1D,uint16,VERIFIED,,,0x143468,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x424b0,Charging Target Voltage Minimum,1D,uint16,VERIFIED,,,0x143468 0x143472,,,,,own,"ACCESS:ld2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x42c78,Battery State of Charge Reset Value,1D,uint16,VERIFIED,,,0x144898,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x432aa,"Charge Control Delay After Start (SOC, Battery Sensor)",3D,uint16,VERIFIED,,0x6a778,0x14540a,0x1b15d4,uint16,0x432aa,0x432bc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x432bc,Charge Control Charge After Start (SOC),2D,uint16,VERIFIED,,0x6a76c,0x145426,0x1af974,uint16,0x432bc,0x432cc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -1145,7 +1145,7 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x485b8,"Exhaust Cam Coolant Offset 3A (TGV Closed, Altitude)",3D,int16,VERIFIED,,0x6ae0c,0x168430,0x1b4460,int16,0x485b8,0x487f8,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x487f8,"Exhaust Cam Coolant Offset 2B (High Pedal, Sea Level)",3D,int16,VERIFIED,,0x6ae48,0x1684bc,0x1b4460,int16,0x487f8,0x48a38,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x48a38,"Exhaust Cam Coolant Offset 2A (High Pedal, Altitude)",3D,int16,VERIFIED,,0x6ae5c,0x1684e4,0x1b4460,int16,0x48a38,0x48c78,own+capstone-hand+emulator,PROVENANCE:harness:emulator,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x495b2,HPFP Command Minimum,1D,uint16,VERIFIED,,,0x16d132,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x495b2,HPFP Command Minimum,1D,uint16,VERIFIED,,,0x16c87e 0x16d132,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x495b4,HPFP Command Maximum Base,1D,uint16,VERIFIED,,,0x16c874,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x495ba,HPFP Command Range,1D,uint16,VERIFIED,,,0x84fb8 0x16c870 0x1ec276,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x495bc,HPFP Solenoid Window Start,3D,uint16,VERIFIED,,0x6b114,0x16cd2a,0x1b503c,uint16,0x495bc,0x497bc,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -1161,8 +1161,8 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x49c30,HPFP Integral Threshold,2D,uint16,VERIFIED,,0x6b0d0,0x16c82e,0x1af974,uint16,0x49c30,0x49c40,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x49c71,Target Rail Pressure Additive,3D,int8,VERIFIED,,0x6b13c,0x16ce0e,0x1b3c88,int8,0x49c71,0x49d71,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x49d71,Target Rail Pressure Additive Multiplier,3D,uint8,VERIFIED,,0x6b1cc,0x16ce20,0x1b2f00,uint8,0x49d71,0x49db1,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x49db2,Rail Pressure Fail-Safe Target B,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x49db4,Rail Pressure Fail-Safe Target A,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x49db2,Rail Pressure Fail-Safe Target B,1D,uint16,VERIFIED,,,0x16cf12,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x49db4,Rail Pressure Fail-Safe Target A,1D,uint16,VERIFIED,,,0x16cf0e,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x49dda,Target Rail Pressure (Combustion Mode 1),2D,uint16,VERIFIED,,0x6b150,0x16cffa,0x1af974,uint16,0x49dda,0x49dfa,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x49dfa,"Target Rail Pressure (Combustion Mode 3, Pedal Released)",2D,uint16,VERIFIED,,0x6b15c,0x16cf9c,0x1af974,uint16,0x49dfa,0x49e1a,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x49e1a,"Target Rail Pressure (Combustion Mode 3, Pedal Applied)",2D,uint16,VERIFIED,,0x6b168,0x16cfa8,0x1af974,uint16,0x49e1a,0x49e3a,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -1473,13 +1473,13 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x53e20,Full-Load Reference Torque Loss (Monitor),2D,uint16,VERIFIED,,0x6b9bc,0x18b50c,0x1b0520,uint16,0x53e20,0x53e50,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x53ede,Throttle Required Area (Monitor),3D,uint16,VERIFIED,,0x6ba24,0x18b77a,0x1b3858,uint16,0x53ede,0x543be,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x5649a,Cold Start Timing Monitor Band (Coolant),2D,int8,VERIFIED,,0x67628 0x6cfe4 0x6cff0,0xe9798 0x1cd5b2 0x1cd602,0x1aff6c,int8,0x5649a,0x564aa,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x564da,LTFT Load Range Boundary 1,1D,uint8,UNRESOLVED,NO_ACCESS_FOUND,,0x10c4cc,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x564db,LTFT Load Range Boundary 2,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x564dc,LTFT Load Range Boundary 3,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x564dd,LTFT Load Range Boundary 4,1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x564da,LTFT Load Range Boundary 1,1D,uint8,VERIFIED,,,0x10b0a2 0x10b0ae 0x10c51a,,,,,own,ACCESS:gbr1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x564db,LTFT Load Range Boundary 2,1D,uint8,VERIFIED,,,0x10b0b6 0x10b0c2 0x10c52c,,,,,own,ACCESS:gbr1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x564dc,LTFT Load Range Boundary 3,1D,uint8,VERIFIED,,,0x10b0ca 0x10b0d6 0x10c538,,,,,own,ACCESS:gbr1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x564dd,LTFT Load Range Boundary 4,1D,uint8,VERIFIED,,,0x10b0de 0x10b0ea 0x10c544,,,,,own,ACCESS:gbr1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x56538,Closed Loop Learning Step,2D,uint16,VERIFIED,,0x68fb8,0x10b52a,0x1af974,uint16,0x56538,0x56548,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x56550,LTFT RPM Range Boundary,1D,uint16,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x56555,LTFT Floor (Restricted),1D,uint8,UNRESOLVED,NO_REFERENCE,,,,,,,,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x56550,LTFT RPM Range Boundary,1D,uint16,VERIFIED,,,0x10b10a 0x10b116 0x10c550,,,,,own,ACCESS:gbr2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x56555,LTFT Floor (Restricted),1D,uint8,VERIFIED,,,0x10c5b6,,,,,own,ACCESS:gbr1,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x56557,LTFT Coolant Scaling (Positive),2D,uint8,VERIFIED,,0x68fdc,0x10c632 0x10c63c,0x1af6d8,uint8,0x56557,0x56567,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x56567,LTFT Coolant Scaling (Negative),2D,uint8,VERIFIED,,0x68fd0,0x10c64c,0x1af6d8,uint8,0x56567,0x56577,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x56680,Closed Loop Integral Gain (Positive Error),3D,uint8,VERIFIED,,0x6906c,0x10e026,0x1b2f00,uint8,0x56680,0x566c0,own+capstone-auto,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
@@ -1527,7 +1527,7 @@ storageaddress,name,type,storagetype,verdict,reasons,descriptors,call_sites,rout
 0x62bc8,P0087 Rail Pressure Deviation Limit,1D,uint16,VERIFIED,,,0x82ee8,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x62bca,P0088 Rail Pressure Deviation Limit,1D,uint16,VERIFIED,,,0x82ef0,,,,,own,ACCESS:ld2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x62bcc,P0087 Rail Pressure Low Limit,2D,uint16,VERIFIED,,0x6d2c4,0x82d90,0x7464,uint16,0x62bcc,0x62bec,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
-0x62c6e,MAF Sensor Voltage Floor,1D,uint16,VERIFIED,,,0x79e42,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
+0x62c6e,MAF Sensor Voltage Floor,1D,uint16,VERIFIED,,,0x79e42 0x79e4c,,,,,own,"ACCESS:ld2,ldu2",815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x63098,Intake Air Temp Sensor Scaling,2D,uint8,VERIFIED,,0x6d098,0x78406 0x78466,0x7408,uint8,0x63098,0x630b8,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x630b8,Intake Air Temp Sensor 2 Scaling,2D,uint8,VERIFIED,,0x6d0a4,0x7869e 0x786b4,0x7408,uint8,0x630b8,0x630d8,own+capstone-hand,,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4
 0x63122,Rail Pressure Sensor Zero-Pressure Voltage,1D,uint16,VERIFIED,,,0x7a8e6,,,,,own,ACCESS:ldu2,815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab,s0-m4

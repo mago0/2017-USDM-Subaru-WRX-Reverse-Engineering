@@ -36,10 +36,12 @@ class Insn:
     'clobber_all'                         MOVML.L/MOVMU.L @R15+, RESBANK
     'opaque' (clob=set of regs)
     Memory reads through a base register also carry mem=(base, disp, width, op, bit) with op one of
-    'ld' (sign-extending), 'ldu' (zero-extending), 'fld' (FPU single), 'bit' (bit op on a byte; bit = 0-7).
+    'ld' (sign-extending), 'ldu' (zero-extending), 'fld' (FPU single), 'bit' (bit op on a byte; bit = 0-7);
+    a trailing '+' marks post-increment (@Rm+: the base register advances by the width). Base 16 = GBR.
+    GBR writes carry gbr=('set', Rm) for LDC Rm,GBR or ('lost', None) for LDC.L @Rm+,GBR.
     """
     __slots__ = ('addr', 'size', 'kind', 'dst', 'src', 'value', 'imm', 'reg', 'target', 'slot',
-                 'clob', 'lit', 'text', 'mem')
+                 'clob', 'lit', 'text', 'mem', 'gbr')
 
     def __init__(self, addr, size, kind, **kw):
         self.addr, self.size, self.kind = addr, size, kind
@@ -122,6 +124,10 @@ def decode(b, a):
         return Insn(a, 2, 'xfer', slot=False, text='rts/n')
     if (w & 0xF0FF) in (0x402B, 0x0023):                 # JMP @Rn, BRAF Rn
         return Insn(a, 2, 'xfer', slot=True, text='jmp')
+    if (w & 0xF0FF) == 0x401E:                           # LDC Rm,GBR
+        return Insn(a, 2, 'opaque', clob=set(), gbr=('set', n), text='ldc r%d,gbr' % n)
+    if (w & 0xF0FF) == 0x4017:                           # LDC.L @Rm+,GBR
+        return Insn(a, 2, 'opaque', clob={n}, gbr=('lost', None), text='ldc.l @r%d+,gbr' % n)
     if (w & 0xF0FF) in (0x40E4, 0x40F4) or w == 0x005B:  # MOVMU.L/MOVML.L @R15+,Rn ; RESBANK
         return Insn(a, 2, 'clobber_all', text='movm/resbank')
     return Insn(a, 2, 'opaque', clob=_clobbers(w, n, m), text='%04x' % w, mem=_mem16(w, n, m))
@@ -130,16 +136,23 @@ def decode(b, a):
 def _mem16(w, n, m):
     """(base, disp, width, op, bit) for the 16-bit reads through a base register, else None."""
     hi, lo = w >> 12, w & 0xF
-    if hi == 0x6 and lo in (0x0, 0x1, 0x2, 0x4, 0x5, 0x6):       # MOV.x @Rm,Rn / @Rm+,Rn
+    if hi == 0x6 and lo in (0x0, 0x1, 0x2):                        # MOV.x @Rm,Rn
         return (m, 0, 1 << (lo & 3), 'ld', None)
+    if hi == 0x6 and lo in (0x4, 0x5, 0x6):                        # MOV.x @Rm+,Rn (Rm += width; Rm == Rn: load wins)
+        return (m, 0, 1 << (lo & 3), 'ld+', None)
     if hi == 0x5:                                                 # MOV.L @(disp,Rm),Rn
         return (m, (w & 0xF) * 4, 4, 'ld', None)
     if (w & 0xFF00) == 0x8400:                                    # MOV.B @(disp,Rm),R0
         return (m, w & 0xF, 1, 'ld', None)
     if (w & 0xFF00) == 0x8500:                                    # MOV.W @(disp,Rm),R0
         return (m, (w & 0xF) * 2, 2, 'ld', None)
-    if hi == 0xF and lo in (0x8, 0x9):                            # FMOV.S @Rm,FRn / @Rm+,FRn
+    if (w & 0xFF00) in (0xC400, 0xC500, 0xC600):                   # MOV.x @(disp,GBR),R0
+        width = 1 << ((w >> 8) & 3)
+        return (16, (w & 0xFF) * width, width, 'ld', None)
+    if hi == 0xF and lo == 0x8:                                    # FMOV.S @Rm,FRn
         return (m, 0, 4, 'fld', None)
+    if hi == 0xF and lo == 0x9:                                    # FMOV.S @Rm+,FRn
+        return (m, 0, 4, 'fld+', None)
     return None
 
 

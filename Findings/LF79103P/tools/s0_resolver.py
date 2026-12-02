@@ -11,7 +11,7 @@ Usage (from the repo root, inside devbox or any Python 3.10+):
 Environment: ROM (image path, default 2017_WRX_FA20DIT_6MTread_image.bin).
 Read-only: the image is opened read-only and never written.
 """
-import ast, csv, hashlib, os, struct, sys
+import ast, bisect, csv, hashlib, os, struct, sys
 from dataclasses import dataclass, field
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -211,6 +211,7 @@ class Code:
                 if ins.kind == 'xfer' and ins.target is not None:
                     self._pred.setdefault(ins.target, []).append(k)
             self._entries = set(function_entries())
+            self._entries_sorted = sorted(self._entries)
         return self._pred
 
     def _simulate(self, start, end, regs):
@@ -311,7 +312,8 @@ class Code:
     def accesses(self, lo=CAL[0], hi=CAL[1], limit=48):
         """Memory reads through a register that holds a constant in [lo, hi), followed forward from each
         constant load along the fall-through path (copies, ADD #imm, delay slots; r0-r7 dropped at calls;
-        stops after a control transfer and its slot, or after `limit` instructions).
+        conditional branches fall through; stops after an unconditional transfer and its slot, or after
+        `limit` instructions).
         Returns eff_addr -> [(site, width, op, bit, load_site)]."""
         out = {}
         for k0, a0 in enumerate(self.order):
@@ -322,9 +324,14 @@ class Code:
             k, stop = k0 + 1, None
             while k < len(self.order) and k - k0 <= limit and regs:
                 x = self.insns[self.order[k]]
+                if x.gbr is not None and x.gbr[0] == 'set' and x.gbr[1] in regs:
+                    self._gbr_scan(k, regs[x.gbr[1]], out)
+                postinc = None
                 if x.mem is not None and x.mem[0] in regs:
                     base, disp, width, op, bit = x.mem
-                    out.setdefault(regs[base] + disp, []).append((x.addr, width, op, bit, a0))
+                    out.setdefault(regs[base] + disp, []).append((x.addr, width, op.rstrip('+'), bit, a0))
+                    if op.endswith('+'):
+                        postinc = (base, regs[base] + width)
                 if x.kind == 'const':
                     regs.pop(x.dst, None)
                 elif x.kind == 'add':
@@ -340,17 +347,39 @@ class Code:
                 elif x.kind == 'opaque':
                     for r in x.clob:
                         regs.pop(r, None)
+                if postinc and not (x.text and len(x.text) == 4 and int(x.text, 16) >> 8 & 0xF == postinc[0]):
+                    regs[postinc[0]] = postinc[1]      # @Rm+ advances Rm (unless Rm is also the destination)
                 if stop is not None and k >= stop:
                     break
                 if x.kind == 'call':
                     for r in range(8):
                         regs.pop(r, None)
-                elif x.kind == 'xfer':
-                    stop = k + 1 if x.slot else k
+                elif x.kind == 'xfer' and not x.text.startswith('bcc'):
+                    stop = k + 1 if x.slot else k    # unconditional: the path ends (after the slot)
                     if stop == k:
                         break
                 k += 1
         return out
+
+    def _gbr_scan(self, k, value, out):
+        """GBR = value set by the LDC at order[k]. Only if that LDC is in the entry block of its function
+        (so it dominates the function body): record every @(disp,GBR) read up to the next GBR write or the
+        next function entry. Assumes callees preserve GBR (noted as op 'gbr')."""
+        self._preds()
+        s = self.block_start(k)
+        if self.order[s] not in self._entries:
+            return
+        ent = self._entries_sorted
+        i = bisect.bisect_right(ent, self.order[k])
+        end = ent[i] if i < len(ent) else CODE_HI
+        j = k + 1
+        while j < len(self.order) and self.order[j] < end:
+            x = self.insns[self.order[j]]
+            if x.gbr is not None:
+                break
+            if x.mem is not None and x.mem[0] == 16:
+                out.setdefault(value + x.mem[1], []).append((x.addr, x.mem[2], 'gbr', None, self.order[k]))
+            j += 1
 
     def const_loads(self):
         """value -> [site] for every constant-load instruction (1D / switch references)."""
