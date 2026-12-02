@@ -14,8 +14,9 @@ In scope:
 1. Parameter-level behavior from the RomRaider defs and guide (Jengacat `subaru-dit-defs`), quoted as their claims.
 2. Mechanism-level summary of results that `CAMPAIGN.md` already holds as CONFIRMED or REFUTED, with addresses and
    evidence.
-3. A "keep these protections intact" table (§6, data in `data/failsafe_protected_cells.csv`).
-4. Open dependencies and read-only LIVE logging proposals.
+3. A "keep these protections intact" table (§7, data in `data/failsafe_protected_cells.csv`).
+4. A DTC-to-limit map, including the EGR-related DTCs (§6).
+5. Open dependencies and read-only LIVE logging proposals.
 
 Out of scope (by decision 2026-12-02): new instruction-level decoding of the cut and limiter internals (hysteresis
 mechanics, latch and clear paths, bypass conditions). No fault is provoked on a car. Nothing here flashes or talks to an
@@ -28,7 +29,7 @@ ECU.
 | **STATIC** | Byte-exact chain in Capstone and Ghidra SLEIGH (0 mismatches) plus a `tools/verify_findings.py` assertion. The `CAMPAIGN.md` §4.1 entry is cited. |
 | **EMULATOR** | Observed in the Ghidra P-code harness (`emu/`), spec file cited. |
 | **DEFS** | Stated by the RomRaider defs or guide. Not independently verified here. |
-| **LIVE-needed** | Can only be settled by read-only logging on the car. See §8. |
+| **LIVE-needed** | Can only be settled by read-only logging on the car. See §9. |
 | *inferred* | Not proven by any of the above. Kept until a STATIC, EMULATOR or LIVE result replaces it. |
 
 ROM: `2017_WRX_FA20DIT_6MTread_image.bin`, SHA-256 `815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab`.
@@ -59,7 +60,7 @@ The throttle-cap axis is `0x2B894` (shared by both tables); read as uint16 × 0.
 
 The guide itself calls the DTC-to-limit bit mapping "inferred" and mentions a "second fault-latched cut source"
 ("probably limp mode, not in the definition") without defining it. §3 replaces the first point with STATIC evidence;
-the second stays open (§7).
+the second stays open (§8).
 
 ## 3. The fail-safe rev limit (confirmed)
 
@@ -93,7 +94,7 @@ stateDiagram-v2
     NoFault --> Limited: FFF8926A.7 set (P0087/P0088 group)\nor FFF892DA.1 set (P062D/P2146 group)\n[FFF892DA.2 never set in stock]
     Limited --> Cut: rpm > limit (DEFS)
     Cut --> Limited: rpm < limit - 0x107CC (100 rpm) (DEFS)
-    Limited --> NoFault: all input flags clear\n(clear path not documented, see §7)
+    Limited --> NoFault: all input flags clear\n(clear path not documented, see §8)
 ```
 
 ### 3.2 DTC to flag to consumer
@@ -161,7 +162,50 @@ assumes the status bitmap uses the same layout as the Enabled bitmap: *inferred*
 The limp throttle caps (`0x1078C`, `0x107AC`) and the rail-pressure fail-safe targets (`0x49DB4`, `0x49DB2`) are
 **DEFS** only: their consumers have not been traced to a flag. Mapping them needs the descriptor resolver (S0).
 
-## 6. Keep these protections intact
+## 6. Which DTCs drive which fail-safe limit
+
+"Drives" means: the DTC's cells are inputs to the flag that selects the limit. Cell addresses are Enabled =
+`0x4CA70` + offset and Fail-Safe = `0x632F0` + offset (= Enabled + `0x16880`), same mask. Stock values are from the ROM;
+DTC names and offsets are from the defs-derived table map.
+
+| Fail-safe limit or flag | DTCs | Enabled / Fail-Safe cells (mask) | Stock En / FS | Link evidence |
+|---|---|---|---|---|
+| Rev limit `0x107D0` via `FFF8926A` bit7 | P0087, P0088 | `0x4CAD4` / `0x63354` (`0x01`, `0x02`) | 1 / 1 each | STATIC + EMULATOR (§3) |
+| Rev limit `0x107D2` via `FFF892DA` bit1 | P062D, P2146 | `0x4CAD4` / `0x63354` (`0x04`); `0x4CAD6` / `0x63356` (`0x40`) | 1 / 1 each | STATIC + EMULATOR (§3) |
+| Rev limit `0x107D4` via `FFF892DA` bit2 | none (bit never set) | - | - | STATIC + EMULATOR (§3) |
+| `FFF892DA` bit0 (readers not traced) | P1261, P1262, P1263, P1264 | `0x4CAD4` / `0x63354` (`0x08`-`0x40`) | 1 / 1 each | STATIC (setter `0x8F810`) |
+| Throttle cap `0x1078C` | P0087, P0088, P0192, P0193 "and related" | `0x4CAD4`, `0x4CAD5` / `0x63354`, `0x63355` | 1 / 1 each | DEFS only |
+| Throttle cap `0x107AC` | P1261-P1264, P2146, P062D | as above | 1 / 1 each | DEFS only |
+| Rail fail-safe target `0x49DB4` | P062D, P2146 | as above | 1 / 1 each | DEFS only |
+| Generic fail-safe request `FFF893A0` bit0 | every DTC whose Fail-Safe cell is set (119 of 228 defs-mapped bits in stock) | whole `0x632F0` bitmap, all offsets 0-102 | per DTC | STATIC (producer; `FINDINGS.md` §6, `can_diag.md` §3); effect open (§4) |
+| `FFF893A0` bit1 (no stock effect) | status offset 97 bits 0-2 = P0072, P0073, P0071 (*inferred*, §4) | `0x4CAD1` / `0x63351` (`0x01`-`0x04`) | 1 / 0 each | STATIC (producer); DTC identity *inferred* |
+
+### 6.1 EGR-related DTCs
+
+The defs-derived map holds two EGR DTCs. Their stock state was already recorded in `FINDINGS.md` §2; the Fail-Safe
+addresses below follow the `+0x16880` rule and match the stock bytes recorded there (`0xD0`, `0x84`).
+
+| DTC | Enabled cell | Stock | Fail-Safe cell | Stock | Fail-safe limit driven | Evidence |
+|---|---|---|---|---|---|---|
+| P0400 EGR Flow | `0x4CA82` mask `0x10` (byte `0xD9`) | 1 (armed) | `0x63302` mask `0x10` (byte `0xD0`) | 1 | None of the rev limits, throttle caps or rail targets above. Its Fail-Safe bit only feeds the generic flag `FFF893A0` bit0, whose effect is open (§4). | STATIC (`FINDINGS.md` §6: no EGR-specific action from the Fail-Safe bit, High) |
+| P0403 EGR Control Circuit | `0x4CAC8` mask `0x04` (byte `0xF8`) | 0 (disabled in stock) | `0x63348` mask `0x04` (byte `0x84`) | 1 | None found. With Enabled = 0 the code never sets (DEFS meaning), so its Fail-Safe bit has no input to act on (*inferred*). | STATIC (cells); effect *inferred* |
+
+Related EGR controls (not DTCs), from `CAMPAIGN.md` §4.1 BASETIMING:
+
+| Item | Address | Stock | What is known | Evidence |
+|---|---|---|---|---|
+| EGR Enable switch | `0x37C0A` bit5 | 1 | Clearing it forces the EGR-off base-timing set, with three caveats (second enable bit, a diagnostic bypass flag, task gating) | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`) |
+| Second EGR enable (undefined in defs) | `0x37C0B` bit6 | 1 (byte `0x45`) | Tested as an enable in `FUN_0010A02C` at `0x10A388` | STATIC |
+| EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Speed gate inside `FUN_0010A02C` | STATIC, single tool (CAMPAIGN EGRVSS) |
+
+Not documented here, open dependencies on the harness thread (§8): the full EGR-enable permit (the AND of ~12 flag
+arguments inside `FUN_0010A02C`), the EGRREQ setter of `FFF8B05E` bit5, and the writer of `FFF99846` bit1.
+
+EGR is an emissions control, and P0400 / P0403 are OBD emissions monitors. This section records their cells and what
+they are linked to so that edits elsewhere do not change them by accident. It is not a procedure for removing EGR or
+suppressing its codes; §7 lists these cells as keep-stock.
+
+## 7. Keep these protections intact
 
 Every cell below carries (or feeds) a fault protection. A tune built from this project should leave them at stock.
 `FLASH_DANGER_RANKING.md` §5 already gates edits to Tier 1/2 tables on a CONFIRMED cluster; this table adds the
@@ -176,19 +220,21 @@ fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_p
 | `0x49DB4`, `0x49DB2` | 50.8 psi | Fail-safe rail-pressure target | DEFS | keep stock |
 | `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | DEFS | keep stock; re-check if target rail pressure is ever raised |
 | Enabled and Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146 links); DEFS (others) | keep stock (both cells) |
+| P0400 / P0403 cells (`0x4CA82`, `0x63302` mask `0x10`; `0x4CAC8`, `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, `0x37C0B` bit6 | as §6.1 | Emissions monitors and EGR permit | STATIC | keep stock |
 | All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `FFF893A0` bit0 | STATIC (`can_diag.md` §3) | keep stock until the bit0 consumers are known |
 
 Proposed for `FLASH_DANGER_RANKING.md`: list the cells above as "protection-carrying, keep stock" (owner decision; not
 edited by this workstream).
 
-## 7. Open dependencies and notes
+## 8. Open dependencies and notes
 
 | Item | Owner | Why it matters here |
 |---|---|---|
 | Physical role of `FFF893A0` bit0 consumers (`0x121304` → `FUN_00128DE4`, others) | harness thread (`ws/harness`) | Tells what the per-DTC Fail-Safe cells actually limit |
 | Plausibility state machine (not found as a distinct unit) | harness thread | WS3 item (2) |
-| EGR-enable state machine: permit AND inside `FUN_0010A02C`, ~12 flag arguments not all traced | harness thread | WS3 item (2); see `CAMPAIGN.md` §4.1 BASETIMING |
-| EGRREQ `FFF8B05E` bit5 setter | harness thread | EGR request path |
+| EGR-enable state machine: permit AND inside `FUN_0010A02C`, ~12 flag arguments not all traced | harness thread | WS3 item (2), §6.1; see `CAMPAIGN.md` §4.1 BASETIMING |
+| EGRREQ `FFF8B05E` bit5 setter | harness thread | EGR request path (§6.1) |
+| Writer of `FFF99846` bit1 (EGR permit bypass) | harness thread | §6.1 caveat |
 | The guide's "second fault-latched cut source" | harness thread | Not identified |
 | Readers of `FFF892DA` bit0 (P1261-P1264) and bit3 | harness thread / later WS3 pass | §5 |
 | Consumers of `0x1078C`, `0x107AC`, `0x49DB4`, `0x49DB2` | S0 (`ws/descriptor-resolver`) | Map the DEFS-only rows to flags |
@@ -201,7 +247,7 @@ Open notes (not reviewed, not part of this document's claims):
 - `tools/track.py` crashes Capstone 5.0.6 (segfault) on eight words of the image when it scans the full range. Scans for
   this document were run in 64 KiB chunks with those words masked in memory (scratch wrapper, not committed).
 
-## 8. LIVE proposals (read-only logging only)
+## 9. LIVE proposals (read-only logging only)
 
 No fault is provoked. These are logging proposals for normal drives, to be pre-registered in `LIVE_LOGGING_PROTOCOLS.md`
 before any session.
