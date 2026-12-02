@@ -7,12 +7,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from . import cvn as cvnmod
 from . import image as im
 from .resolver import NullResolver, POLICIES, POLICY_WARN, gate
 from .tablemap import TableMap, TableEntry
 
 LABEL = "NOT VALIDATED FOR FLASHING"
-TOOL_VERSION = "write_pipeline v1.1"
+TOOL_VERSION = "write_pipeline v1.2"
 EDIT_SCHEMA = "lf79-write-pipeline-edits/1"
 REPORT_SCHEMA = "lf79-write-pipeline-report/1"
 
@@ -93,6 +94,42 @@ def _runs(allowed: dict[int, int]) -> list[tuple[int, int, int]]:
     return [tuple(r) for r in out]
 
 
+def _axis_entry(table: TableEntry, axis: str, spec: dict, tmap: TableMap, resolver) -> TableEntry:
+    """A plain TableEntry for one axis of a table. Guarded: raw units only; the parent table must be
+    S0 VERIFIED (whatever the policy) and the S0 descriptors must agree on the axis type and length."""
+    if axis not in ("x", "y"):
+        raise im.PipelineAbort(f"{table.name}: axis must be 'x' or 'y'")
+    if spec.get("units") != "raw":
+        raise im.PipelineAbort(f"{table.name}: axis edits need units 'raw' (the table map has no axis scaling)")
+    if table.layout != "plain":
+        raise im.PipelineAbort(f"{table.name}: axis edits are only for plain tables")
+    if not hasattr(resolver, "axis_type"):
+        raise im.PipelineAbort(f"{table.name}: axis edits need the S0 resolver (axis storage type)")
+    v = resolver.verdict(table)
+    if v.status != "VERIFIED":
+        raise im.PipelineAbort(f"{table.name}: axis edits need an S0 VERIFIED table, got {v.status}")
+    addr, npts = tmap.axis_ref(table, axis)
+    st = resolver.axis_type(addr, npts)
+    if st is None:
+        raise im.PipelineAbort(f"{table.name}: S0 descriptors do not give one type for the {axis} axis "
+                               f"at 0x{addr:X} with {npts} points")
+    row = {"_parent": table}
+    return TableEntry(f"{table.name} [axis {axis}]", table.category, "2D", st, addr, 0, npts, "x",
+                      "raw axis", "", "", "big", row)
+
+
+def _require_monotonic_axis(entry: TableEntry, old: list[int], new: list[int]) -> None:
+    """The lookup routines bisect axes, so an edited axis must keep the stock direction, strictly."""
+    inc = all(b > a for a, b in zip(old, old[1:]))
+    dec = all(b < a for a, b in zip(old, old[1:]))
+    if not (inc or dec):
+        raise im.PipelineAbort(f"{entry.name}: stock axis is not strictly monotonic; refusing to edit it")
+    ok = all((b > a) if inc else (b < a) for a, b in zip(new, new[1:]))
+    if not ok:
+        raise im.PipelineAbort(f"{entry.name}: edited axis is not strictly "
+                               f"{'increasing' if inc else 'decreasing'} like stock")
+
+
 def _parse_addr(v):
     if v is None:
         return None
@@ -118,7 +155,7 @@ def _targets(entry: TableEntry, spec: dict) -> dict[int, float]:
 
 
 def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = POLICY_WARN,
-        _mutate=None) -> Result:
+        _mutate=None, cvn_report: bool = False) -> Result:
     """Apply an edit list to a copy of stock. `_mutate` is a test-only fault-injection hook."""
     resolver = resolver or NullResolver()
     if policy not in POLICIES:
@@ -136,8 +173,13 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
     buf = bytearray(stock)
     declared: dict[int, int] = {}  # byte address -> bits the edit list may change
     edit_reports = []
+    axis_ranges: dict[tuple[int, int], list[str]] = {}
     for n, spec in enumerate(edits.get("edits", [])):
         entry = tmap.lookup(spec.get("table"), _parse_addr(spec.get("address")))
+        axis = spec.get("axis")
+        if axis is not None:
+            entry = _axis_entry(entry, axis, spec, tmap, resolver)
+            axis_ranges[entry.byte_range] = tmap.axis_users(entry.address)
         why = entry.editable_reason()
         if why:
             raise im.PipelineAbort(f"{entry.name}: {why}")
@@ -148,7 +190,7 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
                 if declared.get(a, 0) & m:
                     raise im.PipelineAbort(f"{entry.name}: bits 0x{declared[a] & m:02X} at 0x{a:06X} "
                                            "overlap an earlier edit (aliasing tables)")
-        verdict = resolver.verdict(entry)
+        verdict = resolver.verdict(entry.row["_parent"]) if axis is not None else resolver.verdict(entry)
         reason = gate(verdict, policy)
         if reason:
             raise im.PipelineAbort(f"{entry.name}: {reason}")
@@ -177,11 +219,13 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
                 "rounding_error_eng": err,
                 "changed": raw != old[idx],
             })
+        if axis is not None:
+            _require_monotonic_axis(entry, old, entry.read_raw(buf))
         for s0, e0, m in regions:
             for a in range(s0, e0):
                 declared[a] = declared.get(a, 0) | m
         edit_reports.append({
-            "n": n, "table": entry.name, "category": entry.category, "type": entry.type,
+            "n": n, "table": entry.name, "axis": axis, "category": entry.category, "type": entry.type,
             "address": f"0x{entry.address:06X}",
             "range": [f"0x{entry.byte_range[0]:06X}", f"0x{entry.byte_range[1]:06X}"],
             "layout": entry.layout,
@@ -213,7 +257,11 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
         if s >= im.CORRECTION_ADDR:
             owners = ["FA20Sum16 correction word"]
         else:
-            owners = sorted({n for a in range(s, e) for n in tmap.owners(a, stock[a] ^ out[a])})
+            owners = {n for a in range(s, e) for n in tmap.owners(a, stock[a] ^ out[a])}
+            for (s1, e1), users in axis_ranges.items():
+                if s < e1 and s1 < e:
+                    owners.update(users)
+            owners = sorted(owners)
         changed_ranges.append({"start": f"0x{s:06X}", "end": f"0x{e:06X}", "bytes": e - s,
                                "old": stock[s:e].hex(), "new": out[s:e].hex(), "owners": owners})
 
@@ -232,7 +280,8 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
             "stock_sum": f"0x{stock_sum:04X}", "output_sum": f"0x{out_sum:04X}",
         },
         "markers": {"stock": stock_markers, "output": out_markers},
-        "resolver": {"name": getattr(resolver, "name", type(resolver).__name__), "policy": policy},
+        "resolver": {"name": getattr(resolver, "name", type(resolver).__name__), "policy": policy,
+                     "verdicts": {e["table"]: e["resolver"]["status"] for e in edit_reports}},
         "whitelist": [[f"0x{s:06X}", f"0x{e:06X}", f"0x{m:02X}"] for s, e, m in _runs(declared)]
                      + [[f"0x{im.CORRECTION_ADDR:06X}", f"0x{im.CORRECTION_ADDR + 2:06X}", "0xFF"]],
         "changed_bytes": len(changed),
@@ -244,4 +293,12 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
             "on_vehicle": "NOT RUN (L0/L1)",
         },
     }
+    if cvn_report:
+        before, after = cvnmod.summary(stock), cvnmod.summary(out)
+        report["cvn"] = {
+            "note": "computed by the ECU at start-up, not stored in the image and not compared to a stored "
+                    "value (static reading, CVN_NOTE.md); reported only. A changed CVN is visible to an "
+                    "OBD mode 09 InfoType 06 request.",
+            "stock": before, "output": after, "cvn_changed": before["cvn"] != after["cvn"],
+        }
     return Result(out, report, declared)

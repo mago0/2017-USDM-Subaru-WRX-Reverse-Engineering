@@ -20,8 +20,8 @@ of the stock LF79103P image, then guards, checksums and reports the result. Pyth
    table data is edited), shapes outside the supported layouts, regions outside the image, regions that
    overlap a protected region (below `0x6000`, `0x6000`-`0x6011`, the ROM ID string at `0x37C51`, and
    `0x1FFFE0`-`0x1FFFFF`), and two edits that declare the same bit.
-4. **Resolver gate (v2 hook):** each table gets a verdict (`VERIFIED / MISMATCH / UNRESOLVED / NOT_CHECKED`).
-   v1 uses `NullResolver` (`NOT_CHECKED`); see "Descriptor resolver hook" below.
+4. **Resolver gate:** each table gets a WS2 / S0 verdict (`VERIFIED / MISMATCH / UNRESOLVED`, or
+   `NOT_CHECKED` without a resolver); see "Descriptor resolver (S0)" below.
 5. **Stock read-back and conversion:** the stock raw values are read from the image; engineering values
    are converted to raw with the definition's `scaling_expression` (see "Scaling").
 6. **Write into the copy**, then hard checks: markers, then the **bit-level whitelist** (every bit that
@@ -30,7 +30,9 @@ of the stock LF79103P image, then guards, checksums and reports the result. Pyth
    From Input Port" (bit 6).
 7. **Recompute the FA20Sum16 correction word** at `0x1FFFFE`, then re-assert markers, sum = `0x5AA5`, and
    the whitelist again.
-8. **Write** the image and two reports (only after every check passed), then re-check the stock file hash.
+8. **Report the CVN and flash CRC** the ECU will compute from the output (CLI; never edited, see
+   `../../CVN_NOTE.md`).
+9. **Write** the image and two reports (only after every check passed), then re-check the stock file hash.
 
 Any failure raises `PipelineAbort`; nothing is written. Markers are never edited to make a check pass.
 
@@ -60,8 +62,9 @@ python3 -m write_pipeline apply write_pipeline/examples/one_cell_test_edit.json 
 python3 -m write_pipeline verify ../../../build/wp/test.NOT_VALIDATED_FOR_FLASHING.bin
 ```
 
-Options: `--stock PATH` and `--table-map PATH` (before the subcommand), `--force` to overwrite an output,
-`--policy warn|require-verified`.
+Options: `--stock PATH` and `--table-map PATH` (before the subcommand); for `apply`: `--force` to overwrite
+an output, `--resolver s0|none` (default `s0`), `--s0-verdicts PATH` (default `data/s0_verdicts.csv`),
+`--policy warn|require-verified` (default `warn`).
 
 Output path rules:
 - under `build/` (gitignored) or **outside the repo**; any other path inside the repo is refused;
@@ -109,6 +112,19 @@ shape is refused.
 - **Cell index is the flat storage order** (plain: `address + index * width`; dtcpair: 0 = enable,
   1 = fail-safe). No row/column mapping is assumed; use `show` to see the stock values and regions.
 - Bit switches and DTC switches take `units: "raw"` values 0/1 (their scale is `x`).
+- `axis: "x"` or `"y"` edits that table's axis instead of its data (see "Axis edits").
+
+### Axis edits
+
+`{"table": "<name>", "axis": "x", "units": "raw", "cells": {"3": 1234}}` (or `values`). Guards, all hard:
+
+- raw units only (the table map carries no axis scaling);
+- plain tables only, and the S0 resolver must be in use with the table **VERIFIED** (under any policy);
+- the axis address comes from the table map (`axis_x_address` / `axis_y_address`, size `sizex` / `sizey`);
+  its storage type comes from the S0 descriptors, which must all agree on type and length;
+- the edited axis must stay strictly monotonic in the stock direction (the lookup routines bisect it);
+- the report lists every table that uses the same axis address (axes can be shared), so one axis edit is
+  visible as a change to all of them.
 
 ### Scaling
 
@@ -126,7 +142,7 @@ table in the map (1,539 tables).
 `<image>.report.json` fields: `label` (`NOT VALIDATED FOR FLASHING`), `tool`, `description`, `stock`
 (file name, sha256, size), `output` (repo-relative path or bare name, sha256, size), `identical_to_stock`,
 `checksum` (stock/new correction word, stock/output sum), `markers` (stock and output results), `resolver`
-(name, policy), `whitelist` (declared `[start, end, byte mask]` runs + correction word), `changed_bytes`, `changed_ranges` (start,
+(name, policy, verdict per edited table), `cvn` (CLI: stock and output CVN, halves, CRC-16, `cvn_changed`), `whitelist` (declared `[start, end, byte mask]` runs + correction word), `changed_bytes`, `changed_ranges` (start,
 end, old/new hex, owning tables; overlapping tables are all listed), `edits` (per table: address, range,
 layout, regions with masks, storage type, scale, resolver verdict, per cell old/new raw and engineering values and rounding error),
 `validation` (status of the external gates; all `NOT RUN` in v1). Paths in reports are repo-relative or
@@ -148,17 +164,24 @@ bit 6 application sum per upstream notes for other images). The harness may fill
 `examples/no_edit.json` (byte-identical to stock) and `examples/one_cell_test_edit.json` (2 changed
 bytes: `0x031DD5` and `0x1FFFFF`) are the intended first inputs.
 
-## Descriptor resolver hook (v2)
+## Descriptor resolver (S0)
 
 `resolver.py` defines the contract: an object with `name` and `verdict(entry) -> Verdict(status, detail,
-source)`, where `entry` is a `tablemap.TableEntry` (name, address, storage type, sizes, byte range, raw CSV
-row). Pass it as `pipeline.run(..., resolver=obj, policy=...)`.
+source)`, where `entry` is a `tablemap.TableEntry`. Pass it as `pipeline.run(..., resolver=obj, policy=...)`.
 
-- `warn` (v1 default): record the verdict; abort only on `MISMATCH`.
-- `require-verified` (v2 target): abort unless `VERIFIED`.
+- `S0CsvResolver` (CLI default, `--resolver s0`) reads the WS2 verdicts from `data/s0_verdicts.csv`
+  (written by `tools/s0_resolver.py report`), keyed by (address, name). It refuses a file whose
+  `rom_sha256` is not the stock image; a table with no row is UNRESOLVED. It also reads
+  `data/s0_descriptors.csv` for axis types (axis edits only).
+- `NullResolver` (`--resolver none`, and the library default) returns `NOT_CHECKED`.
+- `warn` (default): record the verdict; abort only on `MISMATCH`.
+- `require-verified`: abort unless `VERIFIED`. This is the WS2 proposed gate; for Tier 1/2 tables WS2 also
+  proposes requiring a Ghidra cross-decode of every reference, and `FLASH_DANGER_RANKING.md` §5 still
+  applies on top.
 
-The S0 resolver (branch `ws/descriptor-resolver`) plugs in here; the CLI wiring for it is added when the
-resolver lands.
+The verdict file is read as data, not by importing the resolver code, so the pipeline does not re-run the
+resolver. When WS2 lands its Python API (`resolve()`, `load_verdicts()`), an adapter with the same
+`verdict()` method can replace the CSV reader.
 
 ## Tests
 
@@ -175,15 +198,18 @@ with disjoint bits are allowed and the same bit twice is refused; dtcpair layout
 DTC tables and an edit changes only the mask bit of both cells;
 tampering with each marker aborts; protected ranges refused; out-of-range values and bad edit lists abort;
 unsafe scaling expressions refused; resolver gate; output path policy; CLI end to end (writes only under
-`build/wp-test/`). The stock file hash is checked before and after the run.
+`build/wp-test/`); CVN/CRC model (pinned stock values, table CRC equals the firmware's bit loop, an edit
+changes only the expected CVN half); S0 plug-in (warn records, require-verified gates, wrong-image and
+missing files refused); guarded axis edits. The stock file hash is checked before and after the run.
 
-## Limitations (v1.1)
+## Limitations (v1.2)
 
-- No axis edits. Masked / `skipCells` tables only in the dtcpair shape.
+- Axis edits only in raw units and only for S0 VERIFIED tables. Masked / `skipCells` tables only in the
+  dtcpair shape.
 - No row/column semantics for 2D/3D cells (flat storage order only).
 - Table addresses come from the definition (no descriptor verification until S0).
-- CVN: upstream notes for other images say the CVN and a CRC-16 are computed by the ECU and not stored in the
-  image; not yet established for LF79103P (WS1 item 6, open).
+- CVN: established statically (`../../CVN_NOTE.md`): computed at start-up, not stored, not compared; the
+  pipeline reports it. Not yet checked against a live mode 09 read.
 
 ## Discrepancy note (flagged, not fixed)
 

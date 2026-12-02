@@ -327,6 +327,26 @@ class TableMap:
                                 f"({[h.name for h in hits]}); name the table explicitly")
         return hits[0]
 
+    def axis_ref(self, entry: "TableEntry", axis: str) -> tuple[int, int]:
+        """(address, points) of a table's axis from the CSV ('x' -> axis_x_address/sizex, 'y' -> y)."""
+        key, n = ("axis_x_address", entry.sizex) if axis == "x" else ("axis_y_address", entry.sizey)
+        a = (entry.row.get(key) or "").strip()
+        if not a:
+            raise PipelineAbort(f"{entry.name}: no {axis} axis address in the table map")
+        if n <= 0:
+            raise PipelineAbort(f"{entry.name}: {axis} axis has no size in the table map")
+        return int(a, 16), n
+
+    def axis_users(self, addr: int) -> list[str]:
+        """'<table> [axis x|y]' for every table whose CSV axis starts at addr (axes can be shared)."""
+        out = []
+        for e in self.entries:
+            for ax, key in (("x", "axis_x_address"), ("y", "axis_y_address")):
+                a = (e.row.get(key) or "").strip()
+                if a and int(a, 16) == addr:
+                    out.append(f"{e.name} [axis {ax}]")
+        return out
+
     def owners(self, addr: int, bits: int = 0xFF) -> list[str]:
         """Names of every table that owns any of `bits` at addr (tables can overlap)."""
         out = []

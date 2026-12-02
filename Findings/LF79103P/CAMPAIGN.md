@@ -91,6 +91,7 @@
 | `egr_timing_path.md` | EGR-Enable → EGR-active flag → base-timing-map path; PROVEN/UNPROVEN verdict | initial |
 | `can_diag.md` | CAN band, A-DMAC alias region, DTC/fail-safe bitmaps, shared flag `0xFFF893A0` | updated (pointer to `rcan_registers.md`) |
 | `FAILSAFE_STATE_MACHINE.md` | WS3: fail-safe rev limit, `FFF893A0` producers and consumers, DTC-to-flag map, "keep these protections intact" table (`data/failsafe_protected_cells.csv`), open dependencies | new (WS3 skeleton) |
+| `CVN_NOTE.md` | WS1: CVN and flash CRC-16 computed at start-up (`FUN_00078C0C`), mode 09 InfoType 06 path, stock values, why the write pipeline only reports them | new (WS1) |
 | `S0_DESCRIPTOR_RESOLVER.md` | WS2: S0 descriptor resolver design (data model, verdict rules, harness CSV contract, tests, milestones) and status | new (WS2, M1 done) |
 | `rcan_registers.md` | **RCAN-TL1 per-channel register offsets (first pass)**, ROM use of channel A, interrupt vectors | new |
 | `LF79103P_table_map.md` / `.csv` | The 1,539-table map merged from the RomRaider defs | initial |
@@ -414,6 +415,16 @@ ECU's own boot check (`0x000C54`) matches them. Minor doc inconsistency noticed:
   `0x632F0` = `0x4CA70` + `0x16880`; layout from upstream defs `swapxy="true"` + RomRaider `Table3D`, asserted for every pair). The
   whitelist is now bit-level. 28/28 tests; all 1,539 map tables pass the scale round-trip. Tier 1/2 edits (EGR Enable included) are
   exercised in memory only; nothing is cleared for flashing.
+- **v1.2 (2026-12-02): CVN note, S0 plug-in, guarded axis edits.** (6) **CVN established, STATIC two-tool** (`CVN_NOTE.md`):
+  `FUN_00078C0C` (called once via the pointer at `0x1E0920`) computes CVN = rotate-left-and-add over `0x10000`-`0x64F30` and
+  `0x64F30`-`0x1FFFE0` (stock `0xAD4918CF`, served by mode 09 InfoType 06 at `0xBDB1C`) and a CRC-16/0x1021 over
+  `0x6014`-`0x1FFFF1` minus `0x6080`-`0x60A1` (stock `0x978E`); nothing stored, no compare found, so the pipeline only reports
+  them. Ghidra/Capstone cross-decode 219 instructions, 0 mismatches; 6 `verify_findings.py` assertions. The §1 pointer
+  "`FUN_00078C04` ... seed `0xE6F8456C`" does not match this reading (`0x78C04` is pool data; no seed) - for the harness thread
+  to reconcile. Live check (L0): stock mode 09 CVN should read `AD4918CF`. The WS2 verdicts (`data/s0_verdicts.csv`, s0-m4) are
+  the CLI default resolver; `--policy require-verified` gates edits to VERIFIED tables. Axis edits: raw only, S0 VERIFIED parent,
+  S0-typed axis (all 1,462 axes of VERIFIED tables), strictly monotonic like stock, shared-axis users reported. 34/34 tests.
+
 
 #### WS2 — Descriptor resolver (plan **S0**)
 
@@ -476,7 +487,7 @@ FOSS tools only, no upstream PRs, no personal or machine-specific identifiers in
 | Workstream | Branch | Owns |
 |---|---|---|
 | Harness + decompiler-blocked writers | `ecu-findings-lf79103p` | Extend `emu/`; find the setters of CAM `FFF8AE6E` bit7, EGRREQ `FFF8B05E` bit5, `FFF99846` bit1, and the FUEL_ROLE `FUN_000D40B4` → injector pulse `FFF8C772` link; cross-decode SCALE255 (`FUN_000D8054` / `D7ABC`) and CAM (`0x1623AC`, `FUN_00164518` / `FUN_00168370`); re-derive the checksum from the boot check at `0x000C54`; in-emulation proof for WS1 output; resolve indirect descriptors needed by S0 |
-| WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1.1 built + tested (28/28; bit switches + DTC pairs); waiting on harness for the `0x000C54` proof, on S0 for v2** |
+| WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1.2 (34/34): bit switches, DTC pairs, S0 verdict gate, guarded axis edits, CVN reported; firmware sum checks proven in emulation by the harness (`b0b0699`)** |
 | WS2 descriptor resolver (S0) | `ws/descriptor-resolver` | §7.1 WS2; design, milestones and status in `S0_DESCRIPTOR_RESOLVER.md`. **M1, M2, M4 done:** 1,129 of 1,539 tables VERIFIED, 0 MISMATCH (`data/s0_verdicts.csv`); plan items 98 VERIFIED / 7 UNRESOLVED; 22 harness rows ingested, 0 disagreements. **Open requests to `ws/harness`:** `data/s0_harness_requests.csv` (plan items D-31/32/33, U-02, D-37 first). **Next:** M3 (axis/output RAM endpoints), M5 (Ghidra cross-decode of sites and routines; WS1 `resolve()` gate) |
 | WS3 failsafe state machine docs | `ws/failsafe-docs` | §7.1 WS3; state machine with addresses, conditions, DTC links and a diagram; dependencies on the harness: `FFF893A0` bit0 consumers (both bits' producer is the evaluator, `can_diag.md` §3), plausibility and EGR-enable machines, second fault-latched cut source. **Skeleton landed 2026-12-02** (`FAILSAFE_STATE_MACHINE.md`); scope reduced to protection documentation, no new decoding of cut/limiter internals. Updated with the harness results of `2b502d9` (`0x37C0B` bit6 correction, bit0 cam-flag path, EGR permit inhibits); protection cells mapped into `FLASH_DANGER_RANKING.md` §2.1 |
 
