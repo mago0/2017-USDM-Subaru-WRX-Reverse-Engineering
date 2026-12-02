@@ -166,6 +166,12 @@ def main():
         v = verdict_at(res, addr)
         check(v.verdict == 'VERIFIED' and ('ACCESS:' + width) in ';'.join(v.notes),
               'T7 1D %#x VERIFIED by a %s read at the address (%s)' % (addr, width, v.notes))
+    v = verdict_at(res, 0x35286)
+    check(v.verdict == 'VERIFIED' and 0x10A310 in v.calls,
+          'T7 D-17 0x35286 VERIFIED: byte read at 0x10A310 past a conditional branch (%s)' % v.verdict)
+    v = verdict_at(res, 0x2431A)
+    check(v.verdict == 'VERIFIED' and 0xC9F58 in v.calls and 'ACCESS:gbr2' in ';'.join(v.notes),
+          'T7 G-01 0x2431A VERIFIED: mov.w @(4,gbr) at 0xC9F58, GBR = 0x24316 (%s %s)' % (v.verdict, v.notes))
     expect(res.verdict(row(type='1D', storagetype='uint16', storageaddress='0x1071E', sizex='', sizey='',
                            axis_x_address='', axis_y_address='')), 'ACCESS_WIDTH', '(h) 1D byte switch as uint16')
 
