@@ -79,7 +79,7 @@
 | `LF79103P_table_map.md` / `.csv` | The 1,539-table map merged from the RomRaider defs | initial |
 | `disassembly/` | Capstone SH-2A listings for every cited region (+ `rcan_*.asm`) | updated |
 | `data/` | `functions.csv`, `strings.csv`, `open_questions_items.csv`, `open_questions_appendix.csv`, `delay_slot_screen.txt`, `rcan_register_map.csv`, `rcan_accesses.csv`, `rcan_literal_refs.csv` | updated |
-| `tools/` | `shdis.py`, `memmap.py`, `xref.py`, `near.py`, `track.py`, `verify_findings.py`, `gen_open_questions.py`, `delay_slot_screen.py`, `rcan_scan.py`, `rcan_trace.py` | updated |
+| `tools/` | `shdis.py`, `memmap.py`, `xref.py`, `near.py`, `track.py`, `verify_findings.py`, `gen_open_questions.py`, `delay_slot_screen.py`, `rcan_scan.py`, `rcan_trace.py`, `write_pipeline/` (WS1 edit pipeline, own README) | updated |
 | `rea-headerless/` | REA 7.0.0 fork (`mago0/rea@sh2a-headerless`) that ingests this headerless SH-2A ROM via Ghidra 12.2; `VALIDATION_STATUS.md` pruned to tuning scope | `e46d509` (fork) |
 
 ## 3. Change log (newest first — append here)
@@ -341,6 +341,15 @@ ECU's own boot check (`0x000C54`) matches them. Minor doc inconsistency noticed:
   checksum proof; L0/L1 stock read + round-trip flash for on-vehicle validation (nothing proves the checksum on a car yet).
   **Gate:** per `FLASH_DANGER_RANKING.md` §5, no Tier 1/2 table is *edited for flashing* until its cluster is CONFIRMED —
   the pipeline may be built and tested on harmless/stock-identical edits first.
+- **Status (2026-12-02): v1 core BUILT** on `ws/write-pipeline` — `tools/write_pipeline/` (CLI + library, stdlib only, README):
+  edit list by table name → in-memory copy → byte whitelist → FA20Sum16 correction word → hard marker re-assertion
+  (`0x5555`, `0xAAAA`, `0x006C`=`0x6010`, size, ID string, plus the expected-sum words `0x1FFFE0`/`0x1FFFE2` = `0x5AA5`) → output
+  under `build/` or outside the repo, always labelled *NOT VALIDATED FOR FLASHING*, with JSON + Markdown diff report. 22/22 tests pass
+  (no-edit output byte-identical; one-cell edit = cell + `0x1FFFFF` only, sum `0x5AA5`; whitelist, marker and protected-range aborts;
+  scale round-trip on 1,293 tables; stock hash unchanged); `verify_findings.py` 0 failures. **Open:** items (5) boot-check
+  re-derivation and in-emulation proof (harness; interface in the README), (6) CVN, S0 resolver plug-in (hook `resolver.py`, v2),
+  axis / bit / masked-table edits. Upstream doc addresses for other images (`0x31CC`, `0x095A3A`, `0x27FFF2`) flagged in the README,
+  not changed.
 
 #### WS2 — Descriptor resolver (plan **S0**)
 
@@ -403,7 +412,7 @@ FOSS tools only, no upstream PRs, no personal or machine-specific identifiers in
 | Workstream | Branch | Owns |
 |---|---|---|
 | Harness + decompiler-blocked writers | `ws/harness` | Extend `emu/`; find the setters of CAM `FFF8AE6E` bit7, EGRREQ `FFF8B05E` bit5, `FFF99846` bit1, and the FUEL_ROLE `FUN_000D40B4` → injector pulse `FFF8C772` link; cross-decode SCALE255 (`FUN_000D8054` / `D7ABC`) and CAM (`0x1623AC`, `FUN_00164518` / `FUN_00168370`); re-derive the checksum from the boot check at `0x000C54`; in-emulation proof for WS1 output; resolve indirect descriptors needed by S0 |
-| WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips |
+| WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1 core built + tested (22/22); waiting on harness for the `0x000C54` proof, on S0 for v2** |
 | WS2 descriptor resolver (S0) | `ws/descriptor-resolver` | §7.1 WS2; design + milestones first |
 | WS3 failsafe state machine docs | `ws/failsafe-docs` | §7.1 WS3; state machine with addresses, conditions, DTC links and a diagram; dependencies on the harness: `FFF893A0` producer, plausibility and EGR-enable machines, second fault-latched cut source |
 

@@ -1,0 +1,5 @@
+{
+  "schema": "lf79-write-pipeline-edits/1",
+  "description": "No edits: output must be byte-identical to stock",
+  "edits": []
+}
