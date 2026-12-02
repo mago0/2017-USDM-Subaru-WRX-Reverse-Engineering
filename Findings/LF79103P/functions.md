@@ -8,7 +8,9 @@ spot-checked against our own Capstone disassembly; the ones documented below wer
 
 One entry was added on 2026-12-02 from harness evidence (missing from the upstream pass): `0x16203C`, the cam-target
 parent (one static reference, a literal at `0x1E374C`; `emu/specs/cam_blends_d09_d16.spec`); its `ref_count` is that
-one reference. The 387 further prologue candidates created by `emu/ghidra_scripts/LF79AddFunctions.java` are not
+one reference. The entry `0x08A0F0` was corrected to `0x08A0F4` on 2026-12-02: `0x8A0D0`-`0x8A0F3` is the literal pool of the
+preceding function, and the task body (an OS task entry with no prologue) starts at `0x8A0F4`
+(`emu/specs/selftest_task_loop.spec`). The 387 further prologue candidates created by `emu/ghidra_scripts/LF79AddFunctions.java` are not
 added here.
 
 Confidence: **Confirmed** = we disassembled it here and the behavior is read straight from the code.
