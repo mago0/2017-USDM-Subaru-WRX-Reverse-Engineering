@@ -1000,3 +1000,46 @@ author, or emulation and live data. It is not an S0 question. With the stock dat
 everywhere.
 
 T15 pins the descriptors, the selector bytes and literals, and the absence of a definition.
+
+### Push gate (2026-12-02)
+
+`tools/s0_gated_push.sh <commit>` is the only way S0 commits reach `ecu-findings-lf79103p`. It is fast-forward only
+and never force-pushes.
+
+**Preconditions:**
+
+- The commit sits directly on the base it was tested on.
+- It touches only S0 outputs, S0 tools and tests, this doc, or `CAMPAIGN.md`.
+- `build/s0_ci/stamp` records a **full** (`--ghidra`) pass for the commit's exact tree. `s0_ci.sh` writes that stamp
+  only when no tracked file was modified before or during the run.
+
+**Modes:**
+
+- **Tip unchanged:** push as is (`mode=full`).
+- **Tip moved, and an S0 input changed:** refuse. Rebase, then run `s0_ci.sh --ghidra` on the exact new tree.
+- **Tip moved, and no S0 input changed:** cherry-pick onto the tip, run the fast CI stages on that exact tree, and
+  push (`mode=fast`). This repeats at most 3 times if the tip keeps moving.
+
+**S0 inputs** (in the script; checked by `--self-test`, which runs as a CI stage). The list was derived from an
+audit-hook trace of every file the S0 CI stages open, plus their subprocesses and the Ghidra stage:
+
+- the ROM image;
+- `data/functions.csv`;
+- `LF79103P_table_map.csv`;
+- `data/indirect_descriptor_refs.csv`;
+- `data/s0_*`, `tools/s0_*`, `tools/test_s0_resolver.py`, `tools/cross_decode.py`;
+- `emu/run_headless.sh`, `emu/ghidra_scripts/LF79Listing.java` and `LF79Import.java`;
+- `devbox.json` and `devbox.lock`.
+
+Three files are read only by fast stages, so a fast run re-validates them:
+
+- `tools/verify_findings.py` (CI stage `verify_findings`, test T2);
+- `tools/write_pipeline/**` (test T12);
+- `data/open_questions_items.csv`, which is used only for the `plan_items` column of `s0_harness_requests.csv`. The
+  fast run checks that file's freshness. The verdicts, and so the Ghidra evidence set, do not depend on it.
+
+The first gated push was refused correctly for this file before it was reclassified (`9c1f88e`, `da33645` change it
+with every validation).
+
+**Logging.** Each pushed commit carries an `S0-CI:` trailer giving the mode, the tree the full run was on and, for
+fast mode, the tree the fast run was on and the non-S0 files that changed. `build/s0_push_log.txt` keeps a local log.

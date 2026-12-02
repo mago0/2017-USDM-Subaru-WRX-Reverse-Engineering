@@ -2,6 +2,9 @@
 """Generate OPEN_QUESTIONS_PLAN.md + CSVs from a read-only clone of Jengacat/subaru-dit-defs.
 
 Usage: gen_open_questions.py <subaru-dit-defs clone> <out dir (Findings/LF79103P)>
+Status overlay: <out dir>/data/open_questions_status.csv (id, status, campaign_ref), maintained by hand from the
+CAMPAIGN.md section 4 / 5 verdicts, sets each item's Status column; items without a row keep the built-in default.
+Do not edit OPEN_QUESTIONS_PLAN.md or data/open_questions_*.csv by hand: edit the overlay or this script and re-run.
 Enumerates, programmatically, every "inferred" marker that applies to LF79103P:
   * RomRaider chain FA20DIT_BASE -> LF79100P -> LF79103P (definitions/romraider/FA20DIT_RomRaider.xml)
   * cross-checked against EcuFlash FA20DIT_BASE_EcuFlash.xml + FA20DIT_LF79103P_EcuFlash.xml
@@ -350,17 +353,26 @@ for e in hedges:
     app.append(dict(kind='hedge', ref=f'FA20DIT_RomRaider.xml ({e["src"]})', item=e['name'], quote=sent(e['desc'], HEDGE), cls='STATIC',
                     method='Lower-tier hedge ("likely/probably"): same S-procedure if it becomes tuning-relevant.'))
 
+STATUS_CSV = OUT / 'data/open_questions_status.csv'
+if STATUS_CSV.exists():
+    overlay = {r['id']: r for r in csv.DictReader(open(STATUS_CSV, newline=''))}
+    unknown = set(overlay) - {r['id'] for r in rows}
+    if unknown: raise SystemExit('status overlay ids not in the plan: ' + ', '.join(sorted(unknown)))
+    for r in rows:
+        if r['id'] in overlay:
+            o_ = overlay[r['id']]
+            r['status'] = o_['status'] + (f" ({o_['campaign_ref']})" if o_.get('campaign_ref') else '')
 OUT.joinpath('data').mkdir(exist_ok=True)
 with open(OUT / 'data/open_questions_items.csv', 'w', newline='') as fh:
-    w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+    w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator='\n'); w.writeheader(); w.writerows(rows)
 with open(OUT / 'data/open_questions_appendix.csv', 'w', newline='') as fh:
-    w = csv.DictWriter(fh, fieldnames=list(app[0])); w.writeheader(); w.writerows(app)
+    w = csv.DictWriter(fh, fieldnames=list(app[0]), lineterminator='\n'); w.writeheader(); w.writerows(app)
 
 # ---------- markdown ----------
 def esc(s): return s.replace('|', '\\|').replace('\n', ' ')
 cnt = collections.Counter(r['cls'] for r in rows)
 cnt_def = collections.Counter(r['cls'] for r in rows if r['kind'] == 'definition')
-partial = [r for r in rows if r['status'] != 'OPEN']
+partial = [r for r in rows if r['status'] != 'OPEN' and not r['status'].startswith('NOT STARTED')]
 L = []
 A = L.append
 A('# LF79103P: plan to resolve Jengacat\'s "inferred" items and other open unknowns')
@@ -404,6 +416,14 @@ A('|---|---|---|---|')
 A('| G3 | Wrong address for a PC-relative load (`mov.w @(disp,PC)`, `mov.l @(disp,PC)`, `mova`) in the delay slot of a delayed branch (`bra`, `bsr`, `braf`, `bsrf`, `jmp`, `jsr`, `rts`, `rte`, `bt/s`, `bf/s`) | **ISSUE: hard gate** | The ROM-wide screen (`tools/delay_slot_screen.py`, output in `data/delay_slot_screen.txt`) flags 100 of 10,528 catalogued functions. Every function in our existing traces passes: `FUN_000D1924`, `FUN_0010A4D4`, `FUN_0010A02C`, `FUN_0010922C`, `FUN_00108B98` (writer `0x109150`), `FUN_0008E7EA` (fail-safe setters `0x08F61C`/`0x08FA2E`), `FUN_00120E44` (reader `0x121304`), `FUN_00128DE4`. |')
 A('| G1 | No PREF instruction | **Non-issue for LF79103P** (kept for completeness) | Jengacat: "these ROMs never use" PREF. Our sweep found 1 PREF-shaped word (`0x1F8C54`), and it lies in non-code bytes (surrounding words do not decode as a plausible instruction stream). No PREF was found in any real code path. Re-check if a screened function ever hits it. |')
 A('| G2 | No double-precision FPU mode | **Non-issue for LF79103P** (kept for completeness) | Jengacat: "these ROMs run the FPU in single precision". The only FPSCR mode-toggle instructions are 2 × `fschg` in an FPSCR self-test (`FUN_000B970C`, `0x0B97D0`/`0x0B97DA`). It loads FPSCR = `0x00040001` (PR bit 19 = 0, single precision), toggles SZ (transfer size, not precision), reads it back and compares against `0x00140001`. Exclude `FUN_000B970C` from emulation, or verify it manually. |')
+A('')
+A('**Result (2026-12-02, harness `emu/`, `data/delay_slot_resolution.csv`):** Ghidra classification of all 134 flagged pairs')
+A('(100 functions) found **no real delay-slot PC-relative load** in code (74 literal-pool words, 28 tails of 32-bit SH-2A')
+A('bit-manipulation instructions, 31 pointer-table entries, 1 hand-checked constant table at `0x006278`). The two candidate')
+A('address rules therefore cannot be told apart on this image; the harness keeps the gate by **halting** on any executed')
+A('delay-slot PC-relative load. **Tool-pair decision:** radare2 6.2.0 cannot decode this image as an independent SH-2A decoder')
+A('(native `sh` plugin rejects `mov.l @(disp,PC)` and lacks SH-2A forms; `sh.cs` is Capstone-backed), so the two-disassembler')
+A('standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).')
 A('')
 A('**The gate (applies to every D0/D1 run):**')
 A('1. List every function the emulation will execute: the target plus all callees reached in the run (take them from the emulator trace and re-check after the run).')
