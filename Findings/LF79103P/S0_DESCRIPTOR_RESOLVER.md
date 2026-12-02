@@ -963,3 +963,40 @@ attribution are off. A fixed `functions.csv` corrects both.
 - `delay_slot_screen.py` with the new file: 34 containing functions still have a truncated per-function extent. For 2
   of them (`0x9FBEE`: `bra` at `0x9FC86`; `0xA9E44`: `bra` at `0xA9FD2`) the corrected extent turns a PASS into one
   hit. Both addresses are already classified `POOL` in `data/delay_slot_resolution.csv`.
+
+### Undefined descriptors `0x1F81D4` / `0x1F81E0` (2026-12-02)
+
+These two appeared once `3b96d3d` listed `0x1D4CD8`. **They are real tables, not artifacts.** Neither the table map
+nor any definition names them.
+
+**Bytes and decode (own decoder, Capstone and Ghidra SLEIGH agree: 22 instructions, 0 mismatches; the upstream Ghidra
+dump also cross-references both pointers).**
+
+- `0x1F81D4` = `00030F2D 00006284 10000000` and `0x1F81E0` = `00030F3D 00006284 10000000`. Both are layout B2: data,
+  then axis, then n = 16.
+- Both use the shared uint8 axis `0x6284` (0, 16, …, 240).
+- The data are 16 uint8 cells each:
+  - `0x30F2D`: `0A 0A 0A 08 07 05 05 05 05 05 05 05 05 05 05 05`;
+  - `0x30F3D`: all zero.
+- They sit between the definitions of Knock Event Low Timing DAM Factor (`0x30F18`) and MAF Sensor Scaling
+  (`0x30F64`), with no overlap.
+
+**Reader: function `0x1D4CD8`.**
+
+- It is reached only through the code-pointer list at `0x1E9660`… (entry `0x1E967C`); all 15 entries of that list are
+  listed functions. There is no direct call.
+- If `FFF9DD68` bit 7 is set, it reads input `FFF8D749` (uint8).
+- `FFF8CD1A` bit 3 then selects the curve: clear gives `0x1F81D4`, set gives `0x1F81E0`.
+- It calls the hand-reviewed B2 routine `0x7340` (uint8 axis, uint8 cells).
+- It stores the result byte to `FFF8CD23`.
+- A reset path at `0x1D4DBC` writes 127 or another value to `FFF8CD23`.
+
+**S0 status.** The chain is complete statically: descriptor → literal load → reviewed routine → output RAM. They need
+no emulation for S0, so I have not added them to `s0_harness_requests.csv`. That file is generated from the verdicts
+of defined tables anyway, so a manual row would be overwritten.
+
+What they are for is unknown: the meaning of `FFF8D749`, `FFF8CD1A` bit 3 and `FFF8CD23`. That needs a definition
+author, or emulation and live data. It is not an S0 question. With the stock data, the second curve outputs 0
+everywhere.
+
+T15 pins the descriptors, the selector bytes and literals, and the absence of a definition.
