@@ -107,7 +107,7 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-02 | this commit | FUEL_ROLE warm-up axes (`warmup_axes.spec`, 5); `BA58` = ×1.0 in stock; `C71C` writer; `FFF8ABFD` bit3 cut = key-authentication (immobilizer-like) state machine `FUN_0009D418`, recorded as keep-stock |
+| 2026-12-02 | `71b6285` | FUEL_ROLE warm-up axes (`warmup_axes.spec`, 5); `BA58` = ×1.0 in stock; `C71C` writer; `FFF8ABFD` bit3 cut = key-authentication (immobilizer-like) state machine `FUN_0009D418`, recorded as keep-stock |
 | 2026-12-02 | (this commit) | WS2 S0 post-M5: 50 harness rows ingested (0 disagreements); DTC enable/fail-safe pairs verified against the code (all 228; plan item U-06); path-sensitive 1D reads, exact clobbers, stack fallback for spilled call targets; 1,500 tables VERIFIED, 0 MISMATCH; `tools/s0_ci.sh` regression runner |
 | 2026-12-02 | `5014121`, `aa3de38` + this commit | FUEL_ROLE aggregator → pulse link found (`fuel_role_link.spec`, 20); fuel-cut sources in `FUN_000E3B48` and the engine-state machine `FFF893FB` (`fuel_cut_sources.spec`, 10); §4 FUEL_ROLE row; also fills the WS2 placeholder with `5a3508c` |
 | 2026-12-02 | `5a3508c` | WS2 S0 resolver M3 + M5: recursive-descent decode; D-17, D-37, G-01 VERIFIED (1D reads past branches, GBR-relative); axis/output RAM endpoints (`data/s0_endpoints.csv`); Ghidra cross-check (`data/s0_crosscheck*.csv`, 0 disagreements); 7 S0 assertions in `verify_findings.py`; with the harness rows all 105 plan items VERIFIED, 1,201 tables VERIFIED, 0 MISMATCH |
@@ -181,7 +181,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
 
-#### WS3 cut candidate — `FFF8ABFD` bit3 is an immobilizer-like authentication cut — 2026-12-02, this commit
+#### WS3 cut candidate — `FFF8ABFD` bit3 is an immobilizer-like authentication cut — 2026-12-02, commit `71b6285`
 - `FUN_0009D418` increments attempt counters `FFF80BEC`/`FFF80BED` while state `FFF80BEA` == 0 and `FFF8D42C` > 7; after 5
   failures the wait timer `FFF8A00C` goes from `0x6A4` to 5000. `FFF80BEA` is set to 1/2 by `FUN_0009F800`/`FUN_0009F9C6`
   and zeroed by `FUN_0009D7D4`… The cut flag `FFF8ABFD` bit3 (`FUN_000E4EA8`) uses copies of these (`FFF806C2`-`C4`) and
