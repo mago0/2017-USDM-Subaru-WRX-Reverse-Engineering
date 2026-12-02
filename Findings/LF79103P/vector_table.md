@@ -26,7 +26,7 @@ numbers map 1:1 to `offset = vector_no * 4`.
 | 26 | `0x000068` | `0x00000000` | Unpopulated / zero | Confirmed |
 
 From `0x74` onward the image is **code, not more vectors**: `0x74` begins a function
-(`STS.L PR,@-r15` = `4F 22`, a standard SH-2A prologue). The peripheral interrupt vectors are **not**
+(`STS.L PR,@-r15` = `4F 22`, a standard SH-2A prologue). **(Superseded: see the addendum at the end — the application later switches VBR to a second table at `0x1F0000`.)** The peripheral interrupt vectors are **not**
 a second big ROM table here — the INTC on this part is used with VBR = 0 and the handlers are reached
 through the same low table plus the INTC priority registers; vectors 4–23 all collapse onto the single
 `0xE8` entry, which is the catch-all exception path.

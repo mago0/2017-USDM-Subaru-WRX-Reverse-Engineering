@@ -12,12 +12,20 @@ MCU = SH72543R (SH7254R group): 2 MiB flash at base 0, 128 KiB on-chip RAM, peri
 
 | Region | Range | Contents | Confidence |
 |---|---|---|---|
-| Vector table | `0x000000`–`0x000073` | Reset/exception vectors (see `vector_table.md`) | Confirmed |
+| Vector table (power-on) | `0x000000`–`0x000073` | Reset/exception vectors (see `vector_table.md`) | Confirmed |
+| **Live interrupt vector table** | `0x1F0000`– (first 512 entries read; RCAN_A entries at `0x1F0720`–`0x1F0734`) | VBR is switched from 0 to `0x001F0000` by the routine at `0xD0C` (`ldc r2,vbr` at `0xD1C`; the other branch loads VBR from ROM `0x68` = 0). Same reset/SP header as the power-on table, `0xE8` catch-all in unused slots. See `vector_table.md` addendum and `rcan_registers.md` §3 | High (bytes read); which runtime mode uses VBR = 0 vs `0x1F0000` not established |
 | Boot / C runtime startup | `0x000074`–`0x000C9F` | Reset entry `0xE8`, init routines `0x290/0x3DC/0x464/0x4A4/0x4C0`, jump to `main` at `0xCA0` | Confirmed |
-| **Application code (band A)** | `~0x000CA0`–`~0x02FFFF` and `~0x067000`–`~0x0BFFFF` | Engine-management code: main loop, sensor/actuator, fuel/ign/boost, DTC logic. Densest `0x70000`–`0xBFFFF` | Confirmed (code), High (purpose) |
-| **Calibration block** | `~0x030000`–`~0x066FFF` | The tuning maps. CAL ID `LF79103P` at `0x037C51`; calibration switches near `0x034900`; DTC-enable bitmap `0x4CA70`; DTC fail-safe bitmap `0x632F0`; MOVI20 descriptor/pointer tables `~0x65Bxx`. 1,539 tables mapped in `LF79103P_table_map.csv` | Confirmed |
+| **Application code (band A)** | `~0x000CA0`–`~0x02FFFF` (see note below) and `~0x067000`–`~0x0BFFFF` | Engine-management code: main loop, sensor/actuator, fuel/ign/boost, DTC logic. Densest `0x70000`–`0xBFFFF` | Confirmed (code), High (purpose) |
+| **Calibration block** | `~0x010000`–`~0x066000` (S1 scope, widened from `0x30000` on 2026-12-01; see note below) | The tuning maps. CAL ID `LF79103P` at `0x037C51`; calibration switches near `0x034900`; DTC-enable bitmap `0x4CA70`; DTC fail-safe bitmap `0x632F0`; MOVI20 descriptor/pointer tables `~0x65Bxx`. 1,539 tables mapped in `LF79103P_table_map.csv` | Confirmed |
 | Mixed code + constant pools | `~0x0C0000`–`~0x1BFFFF` | Sparser application code (EGR gate `0x10A02C`, base-timing selector `0xD1924`, fail-safe reader `0x121304`) interleaved with large constant/axis-data regions | Confirmed (code sites), Medium (region split) |
 | **Hitachi runtime / OS library (band B)** | `~0x1C0000`–`0x1FFFFF` | Dense library code. `Copyright 1999 Hitachi,Ltd.Ho7058 Operating System, Version 1.0.00.000` banner at `0x1CE98C`. Most-called high-address helpers live here | Confirmed |
+
+**Note — calibration scope.** The calibration region used for the open-questions plan (S1) is `0x10000`–`0x66000`,
+widened from `0x30000` because all four Base Timing maps (`0x1000C`–`0x1042C`), the open-loop fueling maps and most
+knock tables (647 tuning-relevant tables) sit below `0x30000` (owner decision, `44cd7e4`; `OPEN_QUESTIONS_PLAN.md` §0).
+The band-A range above that overlaps `0x10000`–`0x2FFFF` comes from the earlier prologue-density sweep and is
+superseded there by the table map: treat `0x10000`–`0x66000` as calibration/constant data; any code in that range
+is to be confirmed individually.
 
 Two clear code bands by `STS.L PR,@-r15` prologue density: band A `0x70000`–`0xBFFFF`
 (~310 prologues) and band B `0x1C0000`–`0x1FFFFF` (~290 prologues). Ghidra's own pass over this image
