@@ -196,6 +196,19 @@ def _clobbers(w, n, m):
         return {n, m} if lo in (0x4, 0x5, 0x6) else {n}
     if hi == 0xC:                     # GBR / R0-implicit forms (loads, MOVA, logic #imm)
         return {0}
+    if hi == 0x8:
+        sub = (w >> 8) & 0xF
+        if sub in (0x0, 0x1, 0x8):            # MOV.B/W R0,@(disp,Rn) ; CMP/EQ #imm,R0
+            return set()
+        if sub in (0x4, 0x5):                 # MOV.B/W @(disp,Rm),R0
+            return {0}
+        if sub in (0x6, 0x7):                 # BCLR/BSET/BST/BLD #imm3,Rn (Rn in bits 4-7)
+            return {m}
+    if hi == 0x0 and lo in (0xC, 0xD, 0xE):   # MOV.x @(R0,Rm),Rn writes Rn only
+
+        return {n}
+    if hi == 0x0 and lo in (0x4, 0x5, 0x6, 0x7):   # MOV.x Rm,@(R0,Rn) stores; MUL.L writes MACL
+        return set()
     return {n, m, 0}
 
 

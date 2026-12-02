@@ -695,3 +695,90 @@ The harness thread added rows for D-31, D-32 and D-33 and 23 further TARGET_UNKN
 T6 now runs the static resolver without the harness CSV and checks that D-31 and U-02 stay UNRESOLVED there, and
 VERIFIED only through the harness rows. The remaining UNRESOLVED tables and their reasons are in `s0_verdicts.csv`;
 the ones the harness can help with are in `s0_harness_requests.csv`.
+
+### Post-M5 round (2026-12-02): harness rows, DTC pairs, read tracking, CI runner
+
+**Harness rows.** `data/indirect_descriptor_refs.csv` has 50 rows: the first 22, plus 28 added by the harness thread.
+They cover 46 distinct data addresses, 36 of them defined tables. All 50 pass the section 7 checks, with 0
+disagreements. They change 30 tables from UNRESOLVED to VERIFIED: 1,171 VERIFIED without the harness CSV, 1,201 with
+it, at the time of the rerun.
+
+**DTC switch pairs (plan item U-06).** The definitions encode each DTC switch as 3D uint8 2x1 with a single-bit mask
+and `skipCells` = 92287:
+
+- the enable bit at the address, in the bitmap at `0x4CA70`;
+- the fail-safe bit at the address + `0x16880`, in the bitmap at `0x632F0`.
+
+They are not descriptor tables, so they used to fall into `NO_DESCRIPTOR`. A dedicated rule (`_verdict_dtc_pair`)
+gives VERIFIED when all of these hold:
+
+- the mask is a single bit, else MISMATCH `MASK`;
+- exactly one pair of bitmap bases covers the address and its pair. The bases must be constant-loaded addresses the
+  code reads at offset 0, exactly one stride apart, and the extents the code reads through those bases must contain
+  both bytes. Several pairs give MISMATCH `DESC_CONFLICT`; none gives UNRESOLVED `OUTSIDE_OBSERVED_EXTENT`;
+- both bytes are read by the code.
+
+Both bitmaps read as 103 bytes. **All 228 pairs are VERIFIED**, and 43 of them also have a bit op on the mask bit
+(`BIT_TESTED`). Test T13 includes a two-bit-mask case and a wrong-stride case.
+
+**1D / switch reads:**
+
+- **Path walk.** The forward tracker is now a bounded depth-first walk over real control-flow paths: fall-through,
+  both successors of conditional branches, and BRA targets, with a budget of 512 instructions per constant load. It
+  also reads `@(R0,Rm)` when R0 holds a constant on the path.
+- **Exact clobber sets** in the decoder for:
+  - the `0x0nm4..7` and `0x0nmC..E` indexed forms (they write only Rn, or no general register);
+  - the `0x8` group (`MOV.B/W @(disp,Rm),R0` writes only R0; `BCLR/BSET/BST/BLD #imm,Rn` affect only Rn).
+
+  These over-conservative clobbers used to erase base registers.
+- `1D NO_REFERENCE` went from 34 to 0.
+
+**Stack fallback.** Calls whose target or r4 is not a register constant are re-evaluated with the stack-aware
+dataflow of `s0_endpoints.Sym`, which recovers spilled function pointers. The same dataflow now also models
+`FMOV.S FRm,@-R15` and `FMOV.S @R15+,FRn` (FPSCR.SZ = 0, as `verify_findings.py` asserts).
+
+**Result** (resolver version `s0-m6`):
+
+| | VERIFIED | MISMATCH | UNRESOLVED |
+|---|---|---|---|
+| All 1,539 tables | 1,500 | 0 | 39 |
+| Plan items with a ROM address (105) | 105 | 0 | 0 |
+
+- 1,477 of the VERIFIED rows are Ghidra cross-checked: 18,156 instructions, own decoder vs Ghidra, 0 disagreements.
+- Routine bodies, Ghidra vs Capstone: 0 mismatches.
+- The other 23 VERIFIED rows rest on emulator rows only.
+- No table VERIFIED before this round was lost.
+
+**The 39 still UNRESOLVED:**
+
+| Reason | Count |
+|---|---|
+| `TARGET_UNKNOWN` | 22 |
+| `NO_DESCRIPTOR` | 8 (Idle Base Air tables loaded directly by code with a call target that stays unknown; MAF Sensor Scaling uint32; one int16 3D) |
+| `ARRAY_MEMBER` | 5 |
+| `DESC_UNREFERENCED` | 2 |
+| `NO_ACCESS_FOUND` | 2 (P0088 Rail Pressure High Limit, Rail Pressure Sensor Maximum) |
+
+All of them are in `s0_harness_requests.csv`.
+
+**Plan coverage:**
+
+- 105 of the 107 plan items have a ROM address, and all 105 are VERIFIED.
+- U-06 has no single address. It is covered by the DTC pair verdicts.
+- U-07 is the LIVE item, outside S0.
+
+**Regression runner.** `tools/s0_ci.sh` (`devbox run -- Findings/LF79103P/tools/s0_ci.sh [--ghidra] [--update]`) runs
+these stages:
+
+1. ROM hash before.
+2. Capstone available.
+3. `verify_findings.py`.
+4. The proposer, and the freshness of `s0_routines.csv`.
+5. With `--ghidra`, the full cross-check and the freshness of `s0_crosscheck*.csv`.
+6. The resolver report, and the freshness of all committed `s0_*` outputs.
+7. `test_s0_resolver.py` (T0-T13).
+8. No bytecode left in `Findings/`.
+9. ROM hash after.
+
+It exits non-zero on any failure. `--update` regenerates stale outputs for review instead of failing. Run it before
+every commit that touches the S0 tools or their inputs (the table map, `functions.csv`, the harness CSV).

@@ -168,7 +168,7 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0xdd7ae,0x1af664,0x667dc,0x1643e,2D,,ram:0xfff8d435/1 via 0xd5ee6,stack,
 0xd7b34,0x1af664,0x65dbc,0x1644e,2D,,ram:0xfff8d435/1 via 0xd5e1a,unknown,
 0xdd7ba,0x1af664,0x667e8,0x1644e,2D,,ram:0xfff8d435/1 via 0xd5ee6,stack,
-0xdd7e6,0x1af974,0x66808,0x1645e,2D,,ram:0xfff88dd4/2 via 0xd5ee6,stack,Cranking Fuel Base (Unused Routine)
+0xdd7e6,0x1af974,0x66808,0x1645e,2D,,ram:0xfff88dd4/2 via 0xd5ee6,ram:0xfff8449a/2 | stack,Cranking Fuel Base (Unused Routine)
 0xe1098,0x1b22e4,0x672b8,0x16497,3D,ram:0xfff8ad24/1 via 0xd4f52,ram:0xfff88dd4/2 via 0xd4f52,stack,Catalyst Heating Phase 2 Injection Angle Base Spark Adder (TGV Normal)
 0xd86f4,0x1b3448,0x660d4,0x16598,3D,param:r4 (no resolved caller of 0xd85fc),param:r5 (no resolved caller of 0xd85fc),unknown,Exhaust Temperature Estimate 2 Map (Standstill High Load)
 0xdbefe,0x1af974,0x6677c,0x16738,2D,,ram:0xfff895b6/2 via 0xd63c2,ram:0xfff8b636/2 via 0xd63c2,Injector Flow Compensation (Injectors 2/4)
@@ -261,6 +261,8 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0xdf5be,0x1af974,0x66d6c,0x1ac48,2D,,ram:0xfff8d424/2 via 0xd4e5c,ram:0xfff8b686/2 via 0xd4e5c | stack,
 0xdf5d2,0x1af974,0x66d78,0x1ac58,2D,,ram:0xfff8d424/2 via 0xd4e5c,ram:0xfff8b688/2 via 0xd4e5c | stack,
 0xd996a,0x1af974,0x664d8,0x1ac68,2D,,unknown,store-base-unknown,Exhaust Temperature Model Fuel Cut Decay
+0xd97b0,0x1afaf4,0x66490,0x1ac80,2D,,param:r7 (no resolved caller of 0xd961c),unknown,Exhaust Temperature Model Retard Multiplier B (Enriched)
+0xd97e2,0x1afaf4,0x6649c,0x1aca0,2D,,param:r7 (no resolved caller of 0xd961c),unknown,Exhaust Temperature Model Retard Multiplier B (No Enrichment)
 0xd9800,0x1af7a8,0x664a8,0x1acc0,2D,,param:r7 (no resolved caller of 0xd961c),unknown,
 0xd96d4,0x1afaf4,0x664b4,0x1acd0,2D,,param:r7 (no resolved caller of 0xd961c),unknown,Exhaust Temperature Model Retard Multiplier A (Enriched)
 0xd970a,0x1afaf4,0x664c0,0x1acf0,2D,,param:r7 (no resolved caller of 0xd961c),unknown,Exhaust Temperature Model Retard Multiplier A (No Enrichment)
@@ -335,10 +337,12 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0xe10b2,0x1b09a0,0x6727c,0x1ed0a,3D,ram:0xfff88e2d/1 via 0xd4f52,stack via 0xd4f52,stack,
 0xe1220,0x1b09a0,0x6736c,0x1ed4a,3D,ram:0xfff88e2d/1 via 0xd4fb4,ram:0xfff889f2/1 via 0xd4fb4,stack,
 0xddfaa,0x1b0be4,0x6691c,0x1ed8a,3D,stack,stack,ram:0xfff844d8/1,After-Start Enrichment Decay 1 (TGV Closed)
+0xde016,0x1b0be4,0x66944,0x1edca,3D,stack,stack,ram:0xfff844da/1,After-Start Enrichment Decay 2 (TGV Closed)
 0xddf3c,0x1b13b4,0x66890,0x1ee4a,3D,stack,stack,ram:0xfff844d2/2 | stack,After-Start Enrichment 1 (TGV Open)
 0xddf66,0x1b13b4,0x668b8,0x1eeca,3D,stack,stack,ram:0xfff844d6/2 | stack,After-Start Enrichment 2 (TGV Open)
 0xddf90,0x1b13b4,0x668e0,0x1ef4a,3D,stack,stack,ram:0xfff844d4/2,After-Start Enrichment 3 (TGV Open)
 0xddfc0,0x1b0be4,0x66908,0x1efca,3D,stack,stack,ram:0xfff844d8/1,After-Start Enrichment Decay 1 (TGV Open)
+0xde02a,0x1b0be4,0x66930,0x1f00a,3D,stack,stack,ram:0xfff844da/1,After-Start Enrichment Decay 2 (TGV Open)
 0xe10dc,0x1b4460,0x67254,0x1f08a,3D,ram:0xfff8d424/2 via 0xd4f52,ram:0xfff8abb6/1 via 0xd4f52,stack,Catalyst Heating Phase 2 Injection Angle Base Adder (TGV Closed)
 0xe123e,0x1b4870,0x672f4,0x1f18a,3D,ram:0xfff8d426/1 via 0xd4fb4,ram:0xfff8ad24/1 via 0xd4fb4,unknown,Catalyst Heating Phase 2 Injection Angle Adder (TGV Closed)
 0xe11da,0x1b4870,0x6731c,0x1f28a,3D,ram:0xfff8d426/1 via 0xd4fb4,ram:0xfff8ad24/1 via 0xd4fb4,unknown,Catalyst Heating Phase 2 Injection Angle (TGV Closed)
@@ -379,6 +383,42 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0xeef22,0x1aff6c,0x67d44,0x21d88,2D,,ram:0xfff88dd4/2 via 0xf08c4,unknown,Spark Angle Before Running (Coolant)
 0xeefd6,0x1af6d8,0x67d5c,0x21dbe,2D,,unknown,unknown,Catalyst Heating Spark Retard
 0xef544,0x1b0be4,0x67dc4,0x21e0c,3D,ram:0xfff8abc1/1,ram:0xfff88dc4/2,ram:0xfff84910/2 (derived),Tip-Out Timing Retard
+0xf83dc,0x1b3340,0x683f8,0x21e82,3D,ram:0xfff8d492/1,ram:0xfff8abb6/1 via 0xf547a,ram:0xfff8c88c/2,"Knock Threshold (Event 1, Short Window)"
+0xf83ec,0x1b3340,0x6840c,0x21f82,3D,ram:0xfff8d492/1,ram:0xfff8abb6/1 via 0xf547a,ram:0xfff8c88e/2,"Knock Threshold (Event 2, Short Window)"
+0xf83fa,0x1b3340,0x68420,0x22082,3D,ram:0xfff8d492/1,ram:0xfff8abb6/1 via 0xf547a,ram:0xfff8c890/2,"Knock Threshold (Event 3, Short Window)"
+0xf8408,0x1b3340,0x68434,0x22182,3D,ram:0xfff8d492/1,ram:0xfff8abb6/1 via 0xf547a,ram:0xfff8c892/2,"Knock Threshold (Event 4, Short Window)"
+0xf381a,0x74bc,,0x222d0,2D,,ram:0xfff8d492/1,stack,
+0xf3826,0x74bc,,0x222f0,2D,,ram:0xfff8d492/1,stack,
+0xf3832,0x74bc,,0x22310,2D,,ram:0xfff8d492/1,stack,
+0xf383e,0x74bc,,0x22330,2D,,ram:0xfff8d492/1,stack,
+0xf384a,0x74bc,,0x22350,2D,,ram:0xfff8d492/1,stack,
+0xf3856,0x74bc,,0x22370,2D,,ram:0xfff8d492/1,stack,
+0xf3862,0x74bc,,0x22390,2D,,ram:0xfff8d492/1,stack,
+0xf386e,0x74bc,,0x223b0,2D,,ram:0xfff8d492/1,unknown,
+0xf387e,0x74bc,,0x223d0,2D,,ram:0xfff8d492/1,stack,
+0xf388c,0x74bc,,0x223f0,2D,,ram:0xfff8d492/1,stack,
+0xf389a,0x74bc,,0x22410,2D,,ram:0xfff8d492/1,stack,
+0xf38a8,0x74bc,,0x22430,2D,,ram:0xfff8d492/1,stack,
+0xf38b6,0x74bc,,0x22450,2D,,ram:0xfff8d492/1,stack,
+0xf38c4,0x74bc,,0x22470,2D,,ram:0xfff8d492/1,stack,
+0xf38d2,0x74bc,,0x22490,2D,,ram:0xfff8d492/1,stack,
+0xf38e0,0x74bc,,0x224b0,2D,,ram:0xfff8d492/1,unknown,
+0xf38f0,0x74bc,,0x224d0,2D,,ram:0xfff8d492/1,stack,
+0xf38fe,0x74bc,,0x224f0,2D,,ram:0xfff8d492/1,stack,
+0xf390c,0x74bc,,0x22510,2D,,ram:0xfff8d492/1,stack,
+0xf391a,0x74bc,,0x22530,2D,,ram:0xfff8d492/1,stack,
+0xf3928,0x74bc,,0x22550,2D,,ram:0xfff8d492/1,stack,
+0xf3936,0x74bc,,0x22570,2D,,ram:0xfff8d492/1,stack,
+0xf3944,0x74bc,,0x22590,2D,,ram:0xfff8d492/1,stack,
+0xf3952,0x74bc,,0x225b0,2D,,ram:0xfff8d492/1,unknown,
+0xf3964,0x74bc,,0x225d0,2D,,ram:0xfff8d492/1,stack,
+0xf3972,0x74bc,,0x225f0,2D,,ram:0xfff8d492/1,stack,
+0xf3980,0x74bc,,0x22610,2D,,ram:0xfff8d492/1,stack,
+0xf398e,0x74bc,,0x22630,2D,,ram:0xfff8d492/1,stack,
+0xf399c,0x74bc,,0x22650,2D,,ram:0xfff8d492/1,stack,
+0xf39aa,0x74bc,,0x22670,2D,,ram:0xfff8d492/1,stack,
+0xf39b8,0x74bc,,0x22690,2D,,ram:0xfff8d492/1,stack,
+0xf39c6,0x74bc,,0x226b0,2D,,ram:0xfff8d492/1,stack,
 0xf3424,0x1b06f8,0x680e0,0x226e0,2D,,ram:0xfff8d492/1,ram:0xfff8b788/2,Knock Window Length
 0xf33d8,0x1b0458,0x680d4,0x22704,2D,,ram:0xfff8d492/1,unknown,Knock Window Start
 0xf7ec8,0x1b3238,0x6836c,0x227f0,3D,ram:0xfff8d424/2,ram:0xfff8b3e6/2,unknown,Knock Correction Advance Max A (TGV Closed)
@@ -413,7 +453,7 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0xcf164,0x1b3448,0x65904,0x23b6c,3D,ram:0xfff8d424/2 via 0xced3a,unknown,pointer-unknown via 0xced3a,Throttle Opening from Target Torque (TGV Closed)
 0xcf120,0x1b04bc,0x658f8,0x23fb6,2D,,ram:0xfff8d424/2 via 0xced3a,unknown,Throttle Opening Map Reference Torque
 0xc9520,0x1af6d8,0x650e4,0x24002,2D,,ram:0xfff88dd4/2 via 0xce1be,stack,Decel Fuel Cut Resume RPM Adder (Coolant)
-0xc9544,0x1af6d8,0x650d8,0x24032,2D,,ram:0xfff88dd4/2 via 0xce1be,stack,Decel Fuel Cut Resume RPM Adder (Low Speed)
+0xc9544,0x1af6d8,0x650d8,0x24032,2D,,ram:0xfff88dd4/2 via 0xce1be,pointer-unknown via 0xce1be | stack,Decel Fuel Cut Resume RPM Adder (Low Speed)
 0xc95a6,0x1af664,0x650f0,0x2404f,2D,,unknown via 0xce1be,pointer-unknown via 0xce1be,"Decel Fuel Cut Resume RPM Adder (A/C, Alternate)"
 0xc9924,0x1b190c,0x65110,0x24066,3D,ram:0xfff8b8b2/2 via 0xcd8ca,unknown,unknown,Idle Speed Torque Feedback P
 0xc9934,0x1b04bc,0x65124,0x241bc,2D,,unknown via 0xcd8ca,unknown,Idle Speed Torque Feedback Reference Torque
@@ -758,7 +798,14 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x102398,0x1b00fc,0x68ac0,0x2c04c,2D,,unknown,unknown,"Idle Target Ramp Rate (AT/CVT, Mode 1 to 6)"
 0x10370a,0x1af974,0x68bac,0x2c098,2D,,ram:0xfff88dd6/2 via 0xff0e2,unknown,Idle Post-Start Mode Exit Coolant
 0xfe8f2,0x75cc,,0x2c0ba,2D,,ram:0xfff88dd4/2 via 0xfeaa2,ram:0xfff8b86e/2 via 0xfeaa2,
-0x10109c,0x75cc,,0x2c25a,2D,,unknown,store-base-unknown,"Idle Base Air (Warm-Up Drive-Off, Mode 7)"
+0x101116,0x75cc,,0x2c0da,2D,,unknown via 0xff5f6,unknown,"Idle Base Air (Post-Start, Modes 1/2, TGV Closed)"
+0x1010da,0x75cc,,0x2c17a,2D,,unknown via 0xff5f6,unknown,"Idle Base Air (Warm-Up Drive-Off, Mode 7, TGV Closed)"
+0x1010f8,0x75cc,,0x2c19a,2D,,unknown via 0xff5f6,unknown,"Idle Base Air (Warm-Up Drive-Off, AT/CVT, Mode 8, TGV Closed)"
+0x101134,0x75cc,,0x2c1ba,2D,,unknown via 0xff5f6,unknown,"Idle Base Air (Post-Start, Modes 1/2)"
+0x1011f2,0x75cc,,0x2c1da,2D,,unknown via 0xff5f6,unknown,"Idle Base Air (Warm Start, Mode 3)"
+0x101204,0x75cc,,0x2c1fa,2D,,unknown via 0xff5f6,unknown,"Idle Base Air (Cold Idle, Mode 4)"
+0x10109c,0x75cc,,0x2c25a,2D,,unknown via 0xff5f6,stack,"Idle Base Air (Warm-Up Drive-Off, Mode 7)"
+0x1010bc,0x75cc,,0x2c27a,2D,,unknown via 0xff5f6,stack,"Idle Base Air (Warm-Up Drive-Off, AT/CVT, Mode 8)"
 0xfe28a,0x1af664,0x68790,0x2c2ac,2D,,ram:0xfff99835/1 via 0xfeeec,unknown,
 0xfe098,0x1b2f00,0x6877c,0x2c2b4,3D,unknown via 0xfff6a,ram:0xfff8d435/1 via 0xfff6a,pointer-unknown via 0xfff6a,Minimum Idle Air (Moving in Gear)
 0x10353e,0x1af6d8,0x68ba0,0x2c440,2D,,ram:0xfff8501c/2,unknown,
@@ -772,11 +819,13 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0xfd354,0x1b00fc,0x686d8,0x2c846,2D,,unknown via 0xff3e4,stack,"Idle Converter Slip Threshold (In Gear, AT/CVT)"
 0xfd36e,0x75cc,,0x2c866,2D,,unknown via 0xff3e4,unknown,
 0xfd254,0x1af6d8,0x686cc,0x2c886,2D,,ram:0xfff88dd4/2 via 0xff4d2,stack,
+0xfd22a,0x75cc,,0x2c896,2D,,ram:0xfff88dd4/2 via 0xff4d2,pointer-unknown via 0xff4d2,
+0xfd2ae,0x75cc,,0x2c8b6,2D,,ram:0xfff88dd4/2 via 0xff4d2,unknown,
 0xfd212,0x75cc,,0x2c8d6,2D,,ram:0xfff88dd4/2 via 0xff4d2,unknown,
 0xfb5b2,0x1afbfc,0x68558,0x2c910,2D,,ram:0xfff8d576/2 via 0x10023c,ram:0xfff84e78/2,Idle Feedback Carry-Over Decay (Positive)
 0xfb5c4,0x1afbfc,0x68564,0x2c928,2D,,ram:0xfff8d576/2 via 0x10023c,ram:0xfff84e7a/2,Idle Feedback Carry-Over Decay (Negative)
 0xfb5dc,0x1af6d8,0x68570,0x2c958,2D,,unknown via 0x10023c,ram:0xfff84e74/2 (derived),Idle Feedback Carry-Over Limit (Positive)
-0xfb606,0x1af6d8,0x6857c,0x2c962,2D,,unknown via 0x10023c,unknown,Idle Feedback Carry-Over Limit (Negative)
+0xfb606,0x1af6d8,0x6857c,0x2c962,2D,,unknown via 0x10023c,ram:0xfff84e76/2 (derived),Idle Feedback Carry-Over Limit (Negative)
 0x101734,0x1af974,0x68908,0x2c9d0,2D,,unknown via 0xffb34,unknown,Post-Start Staged Air IAT Add
 0x10183a,0x75cc,,0x2c9f0,2D,,unknown,unknown,
 0xfb3e2,0x75cc,,0x2ca22,2D,,ram:0xfff88dd4/2 via 0xffb9e,unknown,
@@ -809,6 +858,8 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x102586,0x1af974,0x68b64,0x2d542,2D,,unknown via 0xff8de,pointer-unknown via 0xff8de | stack,
 0x10259c,0x1af974,0x68b70,0x2d552,2D,,unknown via 0xff8de,pointer-unknown via 0xff8de | stack,
 0x102608,0x1af974,0x68b7c,0x2d562,2D,,unknown via 0xff8de,pointer-unknown via 0xff8de | stack,
+0xfc35a,0x1afbfc,0x685e4,0x2d5c8,2D,,unknown,unknown,
+0xfc368,0x1afbfc,0x685f0,0x2d5d8,2D,,unknown,unknown,
 0xfc28c,0x1afbfc,0x685cc,0x2d5f8,2D,,unknown via 0xffeaa,stack,Idle RPM-Drop Recovery Air (Drop Slowing)
 0xfc29a,0x1afbfc,0x685d8,0x2d608,2D,,unknown via 0xffeaa,stack,Idle RPM-Drop Recovery Air (Drop Continuing)
 0xfc644,0x1afbfc,0x68620,0x2d618,2D,,unknown,unknown,Pull-Away Anti-Stall Air
@@ -842,15 +893,21 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x1016b0,0x1b13b4,0x688f4,0x2e424,3D,unknown via 0xffb34,unknown via 0xffb34,unknown,Post-Start Staged Air Ramp Step (TGV Closed)
 0x1017b8,0x1b13b4,0x689a0,0x2e4c4,3D,unknown,unknown,unknown,Post-Start Idle Air Decay Delay (TGV Closed)
 0xfd204,0x75cc,,0x2e564,2D,,ram:0xfff88dd4/2 via 0xff4d2,unknown,
-0x10108c,0x75cc,,0x2e644,2D,,unknown,store-base-unknown,
+0xfd2a0,0x75cc,,0x2e584,2D,,ram:0xfff88dd4/2 via 0xff4d2,unknown,
+0x101108,0x75cc,,0x2e5a4,2D,,unknown via 0xff5f6,unknown,
+0x101126,0x75cc,,0x2e5c4,2D,,unknown via 0xff5f6,unknown,
+0x1010ea,0x75cc,,0x2e5e4,2D,,unknown via 0xff5f6,unknown,
+0x1010ae,0x75cc,,0x2e604,2D,,unknown via 0xff5f6,stack,
+0x1010cc,0x75cc,,0x2e624,2D,,unknown via 0xff5f6,unknown,
+0x10108c,0x75cc,,0x2e644,2D,,unknown via 0xff5f6,stack,
 0x101d98,0x75cc,,0x2e664,2D,,ram:0xfff88dd4/2 via 0xff442,unknown,
 0x101da8,0x75cc,,0x2e684,2D,,ram:0xfff88dd4/2 via 0xff442,unknown,
 0x101dc6,0x75cc,,0x2e6a4,2D,,ram:0xfff88dd4/2 via 0xff442,unknown,
 0x1023c8,0x1b00fc,0x68b20,0x2e6c4,2D,,unknown,ram:0xfff84fd4/2 | store-base-unknown,"Idle Target Ramp Rate (Fallback Latch, AT/CVT)"
 0x1023aa,0x1b00fc,0x68b2c,0x2e6e4,2D,,unknown,unknown,Idle Target Ramp Rate (Fallback Latch)
-0x101148,0x1b15d4,0x68818,0x2e764,3D,unknown,unknown,ram:0xfff84f96/2,
-0x101158,0x1b15d4,0x6882c,0x2e964,3D,unknown,unknown,ram:0xfff84f96/2,
-0x101dfa,0x1b15d4,0x689d8,0x2eb64,3D,unknown via 0xff442,ram:0xfff88dd4/2 via 0xff442,stack,
+0x101148,0x1b15d4,0x68818,0x2e764,3D,unknown via 0xff5f6,unknown via 0xff5f6,ram:0xfff84f96/2,
+0x101158,0x1b15d4,0x6882c,0x2e964,3D,unknown via 0xff5f6,unknown via 0xff5f6,ram:0xfff84f96/2,
+0x101dfa,0x1b15d4,0x689d8,0x2eb64,3D,unknown via 0xff442,ram:0xfff88dd4/2 via 0xff442,pointer-unknown via 0xff442 | stack,
 0x101dec,0x1b15d4,0x689ec,0x2ed64,3D,unknown via 0xff442,ram:0xfff88dd4/2 via 0xff442,stack,
 0x1120b8,0x7398,,0x2ef7c,2D,,ram:0xfff88e34/1 via 0x113532,pointer-stackptr via 0x113532,
 0x1120ac,0x7398,,0x2ef8c,2D,,ram:0xfff88e34/1 via 0x113532,pointer-stackptr via 0x113532,
@@ -864,11 +921,59 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0xf7f8a,0x1b0320,0x683c8,0x2f06f,2D,,ram:0xfff8d492/1,ram:0xfff84cdd/1,Knock Window Overlap Margin (Event 2)
 0xf7f72,0x1b0320,0x683d4,0x2f07f,2D,,ram:0xfff8d492/1,ram:0xfff84cde/1,Knock Window Overlap Margin (Event 3)
 0xf7f5a,0x1b0320,0x683e0,0x2f08f,2D,,ram:0xfff8d492/1,ram:0xfff84cdf/1,Knock Window Overlap Margin (Event 4)
+0xf7206,0x7398,,0x2f09f,2D,,ram:0xfff8d492/1,unknown,
+0xf6bda,0x7398,,0x2f0af,2D,,ram:0xfff8d492/1,unknown,
+0xf65da,0x7398,,0x2f0bf,2D,,ram:0xfff8d492/1,unknown,
+0xf6054,0x7398,,0x2f0cf,2D,,ram:0xfff8d492/1,unknown,
 0xf82ea,0x1af664,0x683ec,0x2f0fa,2D,,unknown,ram:0xfff8ad69/1,FLKC Advance Learning Inhibit Zones
+0xf3606,0x74bc,,0x2f146,2D,,ram:0xfff8d492/1,stack,
+0xf3612,0x74bc,,0x2f166,2D,,ram:0xfff8d492/1,stack,
+0xf361e,0x74bc,,0x2f186,2D,,ram:0xfff8d492/1,stack,
+0xf362a,0x74bc,,0x2f1a6,2D,,ram:0xfff8d492/1,stack,
+0xf3636,0x74bc,,0x2f1c6,2D,,ram:0xfff8d492/1,stack,
+0xf3642,0x74bc,,0x2f1e6,2D,,ram:0xfff8d492/1,stack,
+0xf364e,0x74bc,,0x2f206,2D,,ram:0xfff8d492/1,stack,
+0xf365a,0x74bc,,0x2f226,2D,,ram:0xfff8d492/1,unknown,
+0xf366a,0x74bc,,0x2f246,2D,,ram:0xfff8d492/1,stack,
+0xf3678,0x74bc,,0x2f266,2D,,ram:0xfff8d492/1,stack,
+0xf3686,0x74bc,,0x2f286,2D,,ram:0xfff8d492/1,stack,
+0xf3694,0x74bc,,0x2f2a6,2D,,ram:0xfff8d492/1,stack,
+0xf36a2,0x74bc,,0x2f2c6,2D,,ram:0xfff8d492/1,stack,
+0xf36b0,0x74bc,,0x2f2e6,2D,,ram:0xfff8d492/1,stack,
+0xf36be,0x74bc,,0x2f306,2D,,ram:0xfff8d492/1,stack,
+0xf36cc,0x74bc,,0x2f326,2D,,ram:0xfff8d492/1,unknown,
+0xf36dc,0x74bc,,0x2f346,2D,,ram:0xfff8d492/1,stack,
+0xf36ea,0x74bc,,0x2f366,2D,,ram:0xfff8d492/1,stack,
+0xf36f8,0x74bc,,0x2f386,2D,,ram:0xfff8d492/1,stack,
+0xf3706,0x74bc,,0x2f3a6,2D,,ram:0xfff8d492/1,stack,
+0xf3714,0x74bc,,0x2f3c6,2D,,ram:0xfff8d492/1,stack,
+0xf3722,0x74bc,,0x2f3e6,2D,,ram:0xfff8d492/1,stack,
+0xf3730,0x74bc,,0x2f406,2D,,ram:0xfff8d492/1,stack,
+0xf373e,0x74bc,,0x2f426,2D,,ram:0xfff8d492/1,unknown,
+0xf3750,0x74bc,,0x2f446,2D,,ram:0xfff8d492/1,stack,
+0xf375e,0x74bc,,0x2f466,2D,,ram:0xfff8d492/1,stack,
+0xf376c,0x74bc,,0x2f486,2D,,ram:0xfff8d492/1,stack,
+0xf377a,0x74bc,,0x2f4a6,2D,,ram:0xfff8d492/1,stack,
+0xf3788,0x74bc,,0x2f4c6,2D,,ram:0xfff8d492/1,stack,
+0xf3796,0x74bc,,0x2f4e6,2D,,ram:0xfff8d492/1,stack,
+0xf37a4,0x74bc,,0x2f506,2D,,ram:0xfff8d492/1,stack,
+0xf37b2,0x74bc,,0x2f526,2D,,ram:0xfff8d492/1,unknown,
+0xf839e,0x1b3340,0x68448,0x2f546,3D,ram:0xfff8d492/1,ram:0xfff8abb6/1 via 0xf547a,ram:0xfff8c88c/2,"Knock Threshold (Event 1, Full Window)"
+0xf83ae,0x1b3340,0x6845c,0x2f646,3D,ram:0xfff8d492/1,ram:0xfff8abb6/1 via 0xf547a,ram:0xfff8c88e/2,"Knock Threshold (Event 2, Full Window)"
+0xf83bc,0x1b3340,0x68470,0x2f746,3D,ram:0xfff8d492/1,ram:0xfff8abb6/1 via 0xf547a,ram:0xfff8c890/2,"Knock Threshold (Event 3, Full Window)"
+0xf83ca,0x1b3340,0x68484,0x2f846,3D,ram:0xfff8d492/1,ram:0xfff8abb6/1 via 0xf547a,ram:0xfff8c892/2,"Knock Threshold (Event 4, Full Window)"
 0xf7e74,0x1b3238,0x68394,0x2f9da,3D,ram:0xfff8d424/2,ram:0xfff8b3e6/2,unknown,Knock Correction Advance Max B (TGV Closed)
 0xf7e46,0x1b3238,0x683a8,0x2fb2a,3D,ram:0xfff8d424/2,ram:0xfff8b3e6/2,unknown,Knock Correction Advance Max B (TGV Open)
 0xf334e,0x1af664,0x680bc,0x2fc9c,2D,,ram:0xfff8123e/1,unknown,KCA DAM Curve A
 0xf333a,0x1af664,0x680c8,0x2fcad,2D,,ram:0xfff8123e/1,unknown,KCA DAM Curve B
+0xf7228,0x1b4310,0x680ec,0x2fcce,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 1, Channel 1)"
+0xf7238,0x1b4310,0x68100,0x2fd4e,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 1, Channel 2)"
+0xf7248,0x1b4310,0x68114,0x2fdce,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 1, Channel 3)"
+0xf7258,0x1b4310,0x68128,0x2fe4e,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 1, Channel 4)"
+0xf7268,0x1b4310,0x6813c,0x2fece,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 1, Channel 5)"
+0xf7278,0x1b4310,0x68150,0x2ff4e,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 1, Channel 6)"
+0xf7288,0x1b4310,0x68164,0x2ffce,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 1, Channel 7)"
+0xf7298,0x1b4310,0x68178,0x3004e,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 1, Channel 8)"
 0xf6bfa,0x1b4310,0x6818c,0x300ce,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 2, Channel 1)"
 0xf6c0a,0x1b4310,0x681a0,0x3014e,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 2, Channel 2)"
 0xf6c1a,0x1b4310,0x681b4,0x301ce,3D,ram:0xfff8d492/1,unknown,store-base-unknown,"Knock Background Window Step (Event 2, Channel 3)"
@@ -935,21 +1040,21 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x1171ea,0x1b0cf8,0x69480,0x32508,3D,unknown,unknown,unknown,
 0x1171d0,0x1b4088,0x69494,0x32558,3D,unknown,unknown,store-base-unknown,
 0x118a88,0x1b312c,0x6959c,0x326d3,3D,unknown via 0x117eb2,derived from ram:0xfff88dd4/2 via 0x117eb2 | derived from ram:0xfff88dd6/2 via 0x117eb2,ram:0xfff85564/1,Start Split Injection Second Share (Idle)
-0x11a0d0,0x1b312c,0x69648,0x326d3,3D,unknown,unknown,unknown,Start Split Injection Second Share (Idle)
+0x11a0d0,0x1b312c,0x69648,0x326d3,3D,unknown,derived from ram:0xfff88dd4/2 via 0x117e28 | derived from ram:0xfff88dd6/2 via 0x117e28,unknown,Start Split Injection Second Share (Idle)
 0x118aa8,0x1b312c,0x695b0,0x32714,3D,unknown via 0x117eb2,derived from ram:0xfff88dd4/2 via 0x117eb2 | derived from ram:0xfff88dd6/2 via 0x117eb2,ram:0xfff85564/1,Start Split Injection Second Share
-0x11a0ec,0x1b312c,0x6965c,0x32714,3D,unknown,unknown,unknown,Start Split Injection Second Share
+0x11a0ec,0x1b312c,0x6965c,0x32714,3D,unknown,derived from ram:0xfff88dd4/2 via 0x117e28 | derived from ram:0xfff88dd6/2 via 0x117e28,unknown,Start Split Injection Second Share
 0x1183cc,0x1af6d8,0x69578,0x32758,2D,,ram:0xfff88dd4/2 via 0x117ae2,unknown,Catalyst Heating Phase 2 Exit Threshold (Neutral Switch On)
 0x118414,0x1af974,0x69590,0x32768,2D,,ram:0xfff88dd4/2 via 0x117ae2,unknown,Catalyst Heating Phase 2 Maximum Time
 0x117164,0x1b2188,0x6951c,0x327a8,3D,unknown,unknown,unknown,Start Spark Target Re-Entry Adder (Mode 1)
 0x1172b0,0x1b2188,0x69544,0x328c8,3D,unknown,unknown,unknown,"Start Spark Target Re-Entry Adder (Mode 1, AT/CVT)"
-0x119816,0x74bc,,0x329c8,2D,,ram:0xfff8d436/1 via 0x11776e,ram:0xfff855b2/1 (derived),
+0x119816,0x74bc,,0x329c8,2D,,ram:0xfff8d436/1 via 0x11776e,ram:0xfff855b2/1 (derived) | ram:0xfff855b8/1 (derived),
 0x1180e6,0x1b04bc,0x6956c,0x32a0a,2D,,ram:0xfff8d424/2 via 0x1179a0,unknown,
 0x119f4a,0x1b04bc,0x6963c,0x32a4e,2D,,ram:0xfff88dd4/2 via 0x117bf2,unknown,
 0x116f4e,0x1af974,0x694a8,0x32a7a,2D,,ram:0xfff889f8/2 via 0x117d00,ram:0xfff85514/2 | stack,
 0x116f5e,0x1af974,0x694b4,0x32a8a,2D,,ram:0xfff889f8/2 via 0x117d00,ram:0xfff85516/2,
 0x116f72,0x1af6d8,0x694c0,0x32a9a,2D,,ram:0xfff889f8/2 via 0x117d00,ram:0xfff8551b/1 | stack,
 0x118a64,0x1b312c,0x695c4,0x32ab4,3D,unknown via 0x117eb2,derived from ram:0xfff88dd4/2 via 0x117eb2 | derived from ram:0xfff88dd6/2 via 0x117eb2,ram:0xfff85564/1,
-0x11a0b0,0x1b312c,0x69670,0x32ab4,3D,unknown,unknown,unknown,
+0x11a0b0,0x1b312c,0x69670,0x32ab4,3D,unknown,derived from ram:0xfff88dd4/2 via 0x117e28 | derived from ram:0xfff88dd6/2 via 0x117e28,unknown,
 0x1170c2,0x1b3f40,0x693f4,0x32af4,3D,ram:0xfff8d42c/1 via 0x117d00,ram:0xfff88dd4/2 via 0x117d00,unknown,"Start Spark Target Base (Mode 1, Warm-Up Fallback)"
 0x1170d8,0x1b2034,0x69444,0x32cf4,3D,ram:0xfff8ae21/1 via 0x117d00,ram:0xfff88dd4/2 via 0x117d00,unknown,"Start Spark Target Torque Adder (Mode 1, Warm-Up Fallback)"
 0x1170fe,0x1b2188,0x69530,0x32e14,3D,unknown,ram:0xfff88dd4/2 via 0x117d00,unknown,"Start Spark Target Re-Entry Adder (Mode 1, Warm-Up Fallback)"
@@ -957,9 +1062,9 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x1170ee,0x1b2188,0x694e0,0x33034,3D,stack,ram:0xfff88dd4/2 via 0x117d00,stack,"Start Spark Target Run-Time Adder (Mode 1, Warm-Up Fallback)"
 0x117256,0x1b2188,0x69508,0x33134,3D,unknown,unknown,store-base-unknown,"Start Spark Target Run-Time Adder (Mode 1, AT/CVT, Warm-Up Fallback)"
 0x118a74,0x1b312c,0x695d8,0x33234,3D,unknown via 0x117eb2,derived from ram:0xfff88dd4/2 via 0x117eb2 | derived from ram:0xfff88dd6/2 via 0x117eb2,ram:0xfff85564/1,"Start Split Injection Second Share (Idle, Alternate)"
-0x11a0be,0x1b312c,0x69684,0x33234,3D,unknown,unknown,unknown,"Start Split Injection Second Share (Idle, Alternate)"
+0x11a0be,0x1b312c,0x69684,0x33234,3D,unknown,derived from ram:0xfff88dd4/2 via 0x117e28 | derived from ram:0xfff88dd6/2 via 0x117e28,unknown,"Start Split Injection Second Share (Idle, Alternate)"
 0x118a98,0x1b312c,0x695ec,0x33274,3D,unknown via 0x117eb2,derived from ram:0xfff88dd4/2 via 0x117eb2 | derived from ram:0xfff88dd6/2 via 0x117eb2,ram:0xfff85564/1,
-0x11a0de,0x1b312c,0x69698,0x33274,3D,unknown,unknown,unknown,
+0x11a0de,0x1b312c,0x69698,0x33274,3D,unknown,derived from ram:0xfff88dd4/2 via 0x117e28 | derived from ram:0xfff88dd6/2 via 0x117e28,unknown,
 0x136a4a,0x1af974,0x69edc,0x332bc,2D,,ram:0xfff88dd4/2 via 0x136f24,unknown,
 0x136aa0,0x1af974,0x69ee8,0x332bc,2D,,ram:0xfff88dd4/2 via 0x136d36,unknown,
 0x1376bc,0x1af974,0x69ef4,0x332e0,2D,,ram:0xfff88dd4/2 via 0x136f48,unknown,
@@ -970,7 +1075,7 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x12bfb8,0x1afe4c,0x69d6c,0x33418,2D,,unknown,unknown,Throttle Flow Function
 0x12bff8,0x1afa4c,0x69d78,0x33498,2D,,unknown,unknown,Throttle Flow Filter Weight
 0x12bf1c,0x1af89c,0x69d60,0x334ca,2D,,unknown,unknown,Throttle Flow Temperature Correction
-0x12c294,0x1af89c,0x69d84,0x334fe,2D,,unknown,store-base-unknown,
+0x12c294,0x1af89c,0x69d84,0x334fe,2D,,unknown,ram:0xfff8bb70/2 via 0x12b7f0,
 0x12c370,0x7398,,0x3351e,2D,,ram:0xfff8d436/1 via 0x12b7f0,unknown,
 0x12c45e,0x1b3758,0x69d90,0x33584,3D,ram:0xfff8d424/2 via 0x12b80c,ram:0xfff889f6/2 via 0x12b80c,unknown,Volumetric Efficiency (TGV Closed)
 0x12c434,0x1b3758,0x69da4,0x33844,3D,ram:0xfff8d424/2 via 0x12b80c,ram:0xfff889f6/2 via 0x12b80c,unknown,Volumetric Efficiency (TGV Open)
@@ -980,8 +1085,8 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x12b23c,0x1b03ec,0x69c28,0x33e3a,2D,,stack via 0x12b946,stack,
 0x12b24e,0x1b0388,0x69ca0,0x33e6a,2D,,ram:0xfff889f6/2 via 0x12b946,stack,
 0x12b216,0x1b0388,0x69c94,0x33e9a,2D,,ram:0xfff889f6/2 via 0x12b946,ram:0xfff8aec8/1 via 0x12b946 | stack,
-0x12acec,0x1af6d8,0x69bec,0x33efa,2D,,unknown,unknown,Manifold Model Start Correction MAF Gain
-0x12abde,0x1af6d8,0x69be0,0x33f0a,2D,,unknown,unknown,Manifold Model Start Correction RPM Threshold
+0x12acec,0x1af6d8,0x69bec,0x33efa,2D,,ram:0xfff88dd6/2 via 0x12b858,unknown,Manifold Model Start Correction MAF Gain
+0x12abde,0x1af6d8,0x69be0,0x33f0a,2D,,ram:0xfff88dd6/2 via 0x12b858,unknown,Manifold Model Start Correction RPM Threshold
 0x12b618,0x1b3238,0x69d24,0x33f2a,3D,unknown,unknown,unknown,Manifold Model Falling-MAP Initial Duration (TGV Closed)
 0x12b624,0x1b3238,0x69d4c,0x3402a,3D,unknown,unknown,unknown,Manifold Model Falling-MAP Initial Duration
 0x12b6a8,0x1b3238,0x69cac,0x341aa,3D,unknown,unknown,store-base-unknown,"Manifold Model Gain Multiplier (Falling MAP, Initial, TGV Closed)"
@@ -1011,7 +1116,7 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x109518,0x1b0ac4,0x68db8,0x350c4,3D,ram:0xfff88dd4/2 via 0x10916c,ram:0xfff8abb6/1 via 0x10916c,unknown,EGR Target Flow Coolant Multiplier
 0x1097f8,0x1af6d8,0x68edc,0x35144,2D,,ram:0xfff88dd4/2 via 0x109116,unknown,EGR Target Rate Coolant Multiplier
 0x109af4,0x1b3018,0x68f00,0x35156,3D,ram:0xfff8d56c/2 via 0x10900e,ram:0xfff8abb6/1 via 0x10900e,unknown,EGR Target Rate Reduction Multiplier
-0x109824,0x1af89c,0x68ee8,0x35292,2D,,unknown,unknown,EGR Target Rate DAM Multiplier
+0x109824,0x1af89c,0x68ee8,0x35292,2D,,unknown via 0x109116,unknown,EGR Target Rate DAM Multiplier
 0x1092b0,0x1b04bc,0x68da0,0x352d4,2D,,unknown via 0x1090a0,pointer-unknown via 0x1090a0,
 0x1096fe,0x1b3018,0x68e64,0x352f4,3D,ram:0xfff8d424/2 via 0x108d1c,ram:0xfff8d447/1 via 0x108d1c,unknown,"EGR Target Rate (Alternate, TGV Open, Multi-Injection)"
 0x10970e,0x1b3018,0x68e78,0x353f4,3D,ram:0xfff8d424/2 via 0x108d1c,ram:0xfff8d447/1 via 0x108d1c,unknown,"EGR Target Rate (Alternate, TGV Closed, Multi-Injection)"
@@ -1085,6 +1190,9 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0xed28c,0x1af974,0x679fc,0x38412,2D,,ram:0xfff88dd4/2 via 0xefb3e,unknown,
 0xed2ac,0x1af974,0x67a08,0x3841a,2D,,ram:0xfff88dd4/2 via 0xefb3e,ram:0xfff8b77c/2 via 0xefb3e,
 0xeb60c,0x1b3238,0x67760,0x38476,3D,unknown,unknown,unknown,"Primary Ignition (TGV Closed, AVCS Active)"
+0xeb678,0x1b3238,0x67774,0x385d6,3D,unknown,unknown,unknown,"Primary Ignition (TGV Closed, AVCS Inactive)"
+0xeb644,0x1b3238,0x67788,0x38736,3D,unknown,unknown,unknown,"Primary Ignition (TGV Open, AVCS Active)"
+0xeb6fa,0x1b3238,0x6779c,0x38896,3D,unknown,unknown,unknown,"Primary Ignition (TGV Open, AVCS Inactive)"
 0xebc64,0x1b3238,0x67834,0x389f6,3D,ram:0xfff8d424/2,ram:0xfff8b3e6/2,unknown,Base Timing DAM Blend B (DAM 1)
 0xed81a,0x1af664,0x67a5c,0x38b8f,2D,,ram:0xfff8ad17/1 via 0xf074a,stack,Surge Damping Timing Phase Factor (AT/CVT Gear 1)
 0xed78a,0x1af664,0x67a68,0x38b98,2D,,ram:0xfff8ad17/1 via 0xf074a,stack,"Surge Damping Timing Phase Factor (Gear 1, Below 1800 RPM)"
@@ -1153,15 +1261,15 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0xeed8a,0x1b3238,0x67d10,0x3a5d8,3D,ram:0xfff8d424/2 via 0xeffc0,unknown,unknown,"EGR Timing Advance (Multi-Injection, TGV Open)"
 0xeed3a,0x1b3238,0x67d24,0x3a738,3D,ram:0xfff8d424/2 via 0xeffc0,ram:0xfff8b3e6/2 via 0xeffc0,unknown,"EGR Timing Advance DAM Term (Multi-Injection, TGV Open)"
 0xf14ae,0x1b3238,0x67f24,0x3a8a2,3D,unknown,unknown,unknown,
-0xf1494,0x1b3238,0x67f38,0x3a8e2,3D,unknown,unknown,unknown,
+0xf1494,0x1b3238,0x67f38,0x3a8e2,3D,unknown,stack,unknown,
 0xf1cee,0x1b3340,0x67fe8,0x3a922,3D,unknown,unknown,unknown,Base Timing Coolant Compensation Weight (TGV Closed)
 0xf1cb2,0x1b3340,0x67ffc,0x3abe2,3D,unknown,unknown,unknown,Base Timing Coolant Compensation Weight (TGV Open)
-0xeed00,0x1b0388,0x67cc4,0x3b122,2D,,ram:0xfff8d424/2 via 0xeffc0,store-base-unknown,
-0xeecdc,0x1b0388,0x67cd0,0x3b132,2D,,ram:0xfff8d424/2 via 0xeffc0,store-base-unknown,
-0xeecee,0x1b0388,0x67cdc,0x3b142,2D,,ram:0xfff8d424/2 via 0xeffc0,store-base-unknown,
-0xf1464,0x1b0388,0x67f00,0x3b152,2D,,ram:0xfff8d424/2 via 0xf0078,store-base-unknown,
-0xf143c,0x1b0388,0x67f0c,0x3b162,2D,,ram:0xfff8d424/2 via 0xf0078,store-base-unknown,
-0xf144e,0x1b0388,0x67f18,0x3b172,2D,,ram:0xfff8d424/2 via 0xf0078,store-base-unknown,
+0xeed00,0x1b0388,0x67cc4,0x3b122,2D,,ram:0xfff8d424/2 via 0xeffc0,ram:0xfff8ad21/1 via 0xeffc0 | stack,
+0xeecdc,0x1b0388,0x67cd0,0x3b132,2D,,ram:0xfff8d424/2 via 0xeffc0,ram:0xfff8ad21/1 via 0xeffc0 | stack,
+0xeecee,0x1b0388,0x67cdc,0x3b142,2D,,ram:0xfff8d424/2 via 0xeffc0,ram:0xfff8ad21/1 via 0xeffc0 | stack,
+0xf1464,0x1b0388,0x67f00,0x3b152,2D,,ram:0xfff8d424/2 via 0xf0078,ram:0xfff8ad39/1 via 0xf0078,
+0xf143c,0x1b0388,0x67f0c,0x3b162,2D,,ram:0xfff8d424/2 via 0xf0078,ram:0xfff8ad39/1 via 0xf0078,
+0xf144e,0x1b0388,0x67f18,0x3b172,2D,,ram:0xfff8d424/2 via 0xf0078,ram:0xfff8ad39/1 via 0xf0078,
 0xf1cd2,0x1b00fc,0x68028,0x3b182,2D,,unknown,unknown,Base Timing Coolant Compensation (TGV Closed)
 0xf1c94,0x1b00fc,0x68034,0x3b1a2,2D,,ram:0xfff88dd4/2 via 0xf0478,unknown,Base Timing Coolant Compensation (TGV Open)
 0xecb42,0x1b0cf8,0x679a4,0x3b28a,3D,unknown,ram:0xfff88dd8/2 via 0xefaf0,ram:0xfff8ad09/1 via 0xefaf0,
@@ -1228,7 +1336,7 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x10539e,0x1af6d8,0x68be4,0x3cf0e,2D,,ram:0xfff88dd4/2 via 0x1061ae,unknown,
 0x1058a4,0x1af6d8,0x68c60,0x3cf1f,2D,,param:r5 (no resolved caller of 0x105878),unknown,
 0x1065d6,0x1af89c,0x68ce4,0x3cf3c,2D,,unknown via 0x1063d6,unknown,Transient Fuel Throttle-Rate Term Minimum
-0x106c28,0x1b0388,0x68d4c,0x3cf66,2D,,unknown,unknown,Transient Fuel Throttle-Rate RPM Multiplier
+0x106c28,0x1b0388,0x68d4c,0x3cf66,2D,,ram:0xfff8d56c/2 via 0x1062e2,unknown,Transient Fuel Throttle-Rate RPM Multiplier
 0x106c64,0x1af6d8,0x68d34,0x3cf7b,2D,,unknown,unknown,Transient Fuel Throttle-Rate Gain (AT/CVT)
 0x106c70,0x1af6d8,0x68d40,0x3cf8b,2D,,unknown,unknown,Transient Fuel Throttle-Rate Gain (MT Coding)
 0x106c52,0x1af6d8,0x68d28,0x3cf9b,2D,,unknown,unknown,Transient Fuel Throttle-Rate Gain
@@ -1385,6 +1493,9 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0xef696,0x1af6d8,0x67df8,0x40954,2D,,ram:0xfff88dd4/2,unknown,
 0xef5dc,0x1afda8,0x67dd8,0x40964,2D,,ram:0xfff895b8/2,unknown,
 0xef7fe,0x1af664,0x67e04,0x409bd,2D,,ram:0xfff88c5f/1 via 0xf02a6,ram:0xfff8491e/1,Tip-In Timing Retard Temperature Adder
+0xef91c,0x1b0320,0x67e10,0x409ed,2D,,ram:0xfff8d42c/1 via 0xf02a6,unknown,Tip-In Timing Retard Start (Below 200 km/h)
+0xef92a,0x1b0320,0x67e1c,0x409fd,2D,,ram:0xfff8d42c/1 via 0xf02a6,unknown,Tip-In Timing Retard Start (From 200 km/h)
+0xef94e,0x1b0320,0x67e28,0x40a0d,2D,,ram:0xfff8d42c/1 via 0xf02a6,unknown,Tip-In Timing Retard End (Below 200 km/h)
 0xef794,0x1b0320,0x67e40,0x40a2d,2D,,ram:0xfff8d42c/1 via 0xf02a6,unknown,Tip-In Timing Retard Decay (From 200 km/h)
 0xef786,0x1b0320,0x67e4c,0x40a3d,2D,,ram:0xfff8d42c/1 via 0xf02a6,unknown,Tip-In Timing Retard Decay (Below 200 km/h)
 0xf19e6,0x1b3238,0x67f4c,0x40a57,3D,ram:0xfff8d424/2 via 0xf0116,ram:0xfff8b3e6/2 via 0xf0116,unknown,Base Timing IAT Compensation Multiplier
@@ -1454,6 +1565,9 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x144a0e,0x1af974,0x6a6e8,0x42bda,2D,,ram:0xfff8bdde/2 via 0x142244,unknown,
 0x145714,0x1af974,0x6a78c,0x42bea,2D,,ram:0xfff8bdde/2 via 0x1420c6,unknown,
 0x1449d0,0x1af974,0x6a6dc,0x42bfa,2D,,unknown,unknown,
+0x144a7c,0x1b0070,0x6a6f4,0x42c0a,2D,,ram:0xfff89734/1 via 0x142244,unknown,
+0x144ab0,0x1b0070,0x6a700,0x42c1a,2D,,ram:0xfff89734/1 via 0x142244,unknown,
+0x1449ea,0x1b0070,0x6a70c,0x42c2a,2D,,ram:0xfff89734/1 via 0x142244,unknown,
 0x1449c4,0x1b0070,0x6a718,0x42c3a,2D,,ram:0xfff89734/1 via 0x142244,unknown,
 0x1449a8,0x1b0070,0x6a724,0x42c4a,2D,,ram:0xfff89734/1 via 0x142244,unknown,
 0x145184,0x1b04bc,0x6a760,0x42c5a,2D,,ram:0xfff8d424/2 via 0x141cf6,unknown,
@@ -1475,8 +1589,8 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x167a24,0x1af974,0x6ad38,0x4424a,2D,,unknown,store-base-unknown,AVCS Activation Delay After Start / AVCS Activation Delay After Start (Cam 2)
 0x163aea,0x1af6d8,0x6a990,0x4426a,2D,,unknown,unknown,AVCS Minimum Oil Temp (IAT at Start)
 0x167a40,0x1af6d8,0x6ad50,0x4426a,2D,,unknown,unknown,AVCS Minimum Oil Temp (IAT at Start)
-0x1645ee,0x1b4460,0x6a9d8,0x442f0,3D,unknown,unknown,unknown,"Intake Cam Target 3B (TGV Closed, Sea Level)"
-0x16463c,0x1b4460,0x6aa78,0x44a70,3D,unknown,unknown,unknown,Intake Cam Coolant Offset B (Sea Level)
+0x1645ee,0x1b4460,0x6a9d8,0x442f0,3D,stack,stackarg:+15 (no resolved caller of 0x164518),unknown,"Intake Cam Target 3B (TGV Closed, Sea Level)"
+0x16463c,0x1b4460,0x6aa78,0x44a70,3D,stack,unknown,unknown,Intake Cam Coolant Offset B (Sea Level)
 0x1645b0,0x1af6d8,0x6a9cc,0x44cf0,2D,,param:r6 (no resolved caller of 0x164518),unknown,Intake Cam Coolant Factor
 0x1649e6,0x1b00fc,0x6a9a8,0x44d00,2D,,unknown,unknown,
 0x164a0c,0x1b00fc,0x6a9b4,0x44d20,2D,,unknown,store-base-unknown,
@@ -1493,8 +1607,8 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x167136,0x1b0200,0x6ac90,0x45120,2D,,unknown,unknown,Intake AVCS OCV Current Integral Step
 0x167588,0x1b0200,0x6ace4,0x45120,2D,,unknown,unknown,Intake AVCS OCV Current Integral Step
 0x1670f0,0x1afbfc,0x6ac9c,0x4513a,2D,,unknown,unknown,Intake AVCS OCV Adaptation Step (Cam 1)
-0x166fbe,0x1af974,0x6ac60,0x45154,2D,,param:r4 (no resolved caller of 0x166fa4),store-base-unknown,Intake AVCS OCV Battery Voltage Compensation
-0x167374,0x1af974,0x6aca8,0x45154,2D,,param:r4 (no resolved caller of 0x167358),store-base-unknown,Intake AVCS OCV Battery Voltage Compensation
+0x166fbe,0x1af974,0x6ac60,0x45154,2D,,param:r4 (no resolved caller of 0x166fa4),pointer-arg (no resolved caller) | stack,Intake AVCS OCV Battery Voltage Compensation
+0x167374,0x1af974,0x6aca8,0x45154,2D,,param:r4 (no resolved caller of 0x167358),pointer-arg (no resolved caller) | stack,Intake AVCS OCV Battery Voltage Compensation
 0x166fd2,0x1af974,0x6ac84,0x45162,2D,,param:r7 (no resolved caller of 0x166fa4),unknown,Intake AVCS OCV Expected Current
 0x167388,0x1af974,0x6accc,0x45162,2D,,param:r7 (no resolved caller of 0x167358),unknown,Intake AVCS OCV Expected Current
 0x1674a4,0x1afbfc,0x6acd8,0x45194,2D,,unknown,unknown,Intake AVCS OCV Adaptation Step (Cam 2)
@@ -1528,8 +1642,8 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x16b400,0x1b0200,0x6aff0,0x4600c,2D,,unknown,unknown,Exhaust AVCS OCV Current Integral Step
 0x16b84e,0x1b0200,0x6b044,0x4600c,2D,,unknown,unknown,Exhaust AVCS OCV Current Integral Step
 0x16b3ba,0x1afbfc,0x6affc,0x46026,2D,,unknown,unknown,Exhaust AVCS OCV Adaptation Step (Cam 1)
-0x16b292,0x1af974,0x6afc0,0x46040,2D,,param:r4 (no resolved caller of 0x16b278),store-base-unknown,Exhaust AVCS OCV Battery Voltage Compensation
-0x16b644,0x1af974,0x6b008,0x46040,2D,,param:r4 (no resolved caller of 0x16b628),store-base-unknown,Exhaust AVCS OCV Battery Voltage Compensation
+0x16b292,0x1af974,0x6afc0,0x46040,2D,,param:r4 (no resolved caller of 0x16b278),pointer-arg (no resolved caller) | stack,Exhaust AVCS OCV Battery Voltage Compensation
+0x16b644,0x1af974,0x6b008,0x46040,2D,,param:r4 (no resolved caller of 0x16b628),pointer-arg (no resolved caller) | stack,Exhaust AVCS OCV Battery Voltage Compensation
 0x16b2ae,0x1af974,0x6afe4,0x4604e,2D,,param:r7 (no resolved caller of 0x16b278),unknown,Exhaust AVCS OCV Expected Current
 0x16b660,0x1af974,0x6b02c,0x4604e,2D,,param:r7 (no resolved caller of 0x16b628),unknown,Exhaust AVCS OCV Expected Current
 0x16b76a,0x1afbfc,0x6b038,0x46080,2D,,unknown,unknown,Exhaust AVCS OCV Adaptation Step (Cam 2)
@@ -1543,10 +1657,10 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x16bb32,0x1af974,0x6b080,0x460fa,2D,,param:r5 (no resolved caller of 0x16babc),unknown,
 0x16bcfc,0x1af89c,0x6b098,0x4613e,2D,,derived from ram:0xfff88dd6/2 via 0x1633f4,unknown,
 0x16bce8,0x1af89c,0x6b0a4,0x4615e,2D,,derived from ram:0xfff88dd6/2 via 0x1633f4,unknown,
-0x166a6e,0x1b3a50,0x6ac4c,0x4622a,3D,unknown,unknown,unknown,Intake AVCS Rate Feedback Duty (Cam 2)
+0x166a6e,0x1b3a50,0x6ac4c,0x4622a,3D,unknown,stackarg:+12 (no resolved caller of 0x16693c),unknown,Intake AVCS Rate Feedback Duty (Cam 2)
 0x166402,0x1b3a50,0x6abc8,0x4624a,3D,unknown,unknown,unknown,Intake AVCS Rate Feedback Duty (Cam 1)
 0x16adba,0x1b3a50,0x6afac,0x4626a,3D,unknown,unknown,unknown,Exhaust AVCS Rate Feedback Duty (Cam 2)
-0x16a7da,0x1b3a50,0x6af28,0x4628a,3D,param:r6 (no resolved caller of 0x16a6b4),unknown,unknown,Exhaust AVCS Rate Feedback Duty (Cam 1)
+0x16a7da,0x1b3a50,0x6af28,0x4628a,3D,param:r6 (no resolved caller of 0x16a6b4),stackarg:+12 (no resolved caller of 0x16a6b4),unknown,Exhaust AVCS Rate Feedback Duty (Cam 1)
 0x16adec,0x1af820,0x6afa0,0x462aa,2D,,unknown,unknown,
 0x16a80c,0x1af820,0x6af1c,0x462ae,2D,,unknown,unknown,
 0x16a7f0,0x1af6d8,0x6aeb8,0x462b2,2D,,param:r7 (no resolved caller of 0x16a6b4),unknown,
@@ -1561,15 +1675,15 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x167a30,0x1af974,0x6ad44,0x46548,2D,,unknown,store-base-unknown,"AVCS Activation Delay After Start (Second) / AVCS Activation Delay After Start (Second, Cam 2)"
 0x1652c4,0x1b15d4,0x6ab44,0x465a2,3D,stackarg:+24 (no resolved caller of 0x165270),stackarg:+28 (no resolved caller of 0x165270),unknown,Exhaust AVCS Enable Delay After Start / Intake AVCS Enable Delay After Start
 0x169614,0x1b15d4,0x6aea4,0x465a2,3D,stackarg:+24 (no resolved caller of 0x1695c0),stackarg:+28 (no resolved caller of 0x1695c0),unknown,Exhaust AVCS Enable Delay After Start / Intake AVCS Enable Delay After Start
-0x164622,0x1b4460,0x6a9ec,0x465f8,3D,unknown,unknown,unknown,"Intake Cam Target 3A (TGV Closed, Altitude)"
+0x164622,0x1b4460,0x6a9ec,0x465f8,3D,stack,unknown,unknown,"Intake Cam Target 3A (TGV Closed, Altitude)"
 0x168444,0x1b4460,0x6ad94,0x46ff8,3D,unknown,unknown,unknown,"Exhaust Cam Target 3A (TGV Closed, Altitude)"
 0x1684a2,0x1b4460,0x6adbc,0x47238,3D,unknown,unknown,unknown,"Exhaust Cam Target 1A (TGV Open, Normal, Altitude)"
 0x16848a,0x1b4460,0x6ae34,0x476b8,3D,unknown,unknown,unknown,Exhaust Cam Coolant Offset A (Altitude)
 0x1638ea,0x1af974,0x6a960,0x478f8,2D,,stackarg:+78 (no resolved caller of 0x163678),pointer-arg (no resolved caller),AVCS Barometric Blend
 0x16bd2e,0x1afda8,0x6b0b0,0x47938,2D,,stack via 0x1633f4,unknown,
-0x1645da,0x1b4460,0x6aa50,0x47e78,3D,unknown,unknown,unknown,Intake Cam Coolant Offset 3B
-0x16460a,0x1b4460,0x6aa64,0x480f8,3D,unknown,unknown,unknown,"Intake Cam Coolant Offset 3A (TGV Closed, Altitude)"
-0x168400,0x1b4460,0x6adf8,0x48378,3D,unknown,unknown,unknown,Exhaust Cam Coolant Offset 3B
+0x1645da,0x1b4460,0x6aa50,0x47e78,3D,stack,stackarg:+15 (no resolved caller of 0x164518),unknown,Intake Cam Coolant Offset 3B
+0x16460a,0x1b4460,0x6aa64,0x480f8,3D,stack,unknown,unknown,"Intake Cam Coolant Offset 3A (TGV Closed, Altitude)"
+0x168400,0x1b4460,0x6adf8,0x48378,3D,unknown,stackarg:+12 (no resolved caller of 0x168370),unknown,Exhaust Cam Coolant Offset 3B
 0x168430,0x1b4460,0x6ae0c,0x485b8,3D,unknown,unknown,unknown,"Exhaust Cam Coolant Offset 3A (TGV Closed, Altitude)"
 0x1684bc,0x1b4460,0x6ae48,0x487f8,3D,unknown,unknown,unknown,"Exhaust Cam Coolant Offset 2B (High Pedal, Sea Level)"
 0x1649b4,0x1b00fc,0x6a9c0,0x48cf8,2D,,unknown,store-base-unknown,
@@ -1704,11 +1818,11 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x1875a4,0x1b3758,0x6b85c,0x4d264,3D,param:r7 (no resolved caller of 0x187524),stackarg:+0 (no resolved caller of 0x187524),pointer-arg (no resolved caller),A/F Sensor Exhaust Temp Model Base
 0x18754a,0x1afaf4,0x6b844,0x4d464,2D,,param:r6 (no resolved caller of 0x187524),pointer-arg (no resolved caller),A/F Sensor Exhaust Temp Model Timing Factor
 0x186f1c,0x1afa4c,0x6b838,0x4d484,2D,,param:r4 (no resolved caller of 0x186f0c),pointer-arg (no resolved caller),A/F Sensor Exhaust Model Condensation Flow Factor
-0x185f3c,0x1afda8,0x6b7b0,0x4d4a4,2D,,param:r5 (no resolved caller of 0x185f14),store-base-unknown,
+0x185f3c,0x1afda8,0x6b7b0,0x4d4a4,2D,,param:r5 (no resolved caller of 0x185f14),pointer-arg (no resolved caller),
 0x185bfe,0x1afda8,0x6b798,0x4d4e4,2D,,param:r5 (no resolved caller of 0x185be8),pointer-arg (no resolved caller),
 0x18629e,0x1afe4c,0x6b7e0,0x4d524,2D,,unknown,store-base-unknown,
 0x18615e,0x1afe4c,0x6b7d4,0x4d564,2D,,unknown,store-base-unknown,
-0x1863da,0x1afda8,0x6b7ec,0x4d5a4,2D,,param:r4 (no resolved caller of 0x1863bc),store-base-unknown,
+0x1863da,0x1afda8,0x6b7ec,0x4d5a4,2D,,param:r4 (no resolved caller of 0x1863bc),pointer-arg (no resolved caller),
 0x1864b4,0x1afe4c,0x6b7f8,0x4d5e4,2D,,unknown,store-base-unknown,
 0x1868b2,0x1b0184,0x6b818,0x4d624,2D,,unknown,pointer-arg (no resolved caller),
 0x185ad0,0x1afda8,0x6b78c,0x4d634,2D,,param:r6 (no resolved caller of 0x185abc),pointer-arg (no resolved caller),A/F Sensor Exhaust Model Saturation Vapour Pressure
@@ -1906,16 +2020,16 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x1cb676,0x1b12a4,0x6cd20,0x55986,3D,stackarg:+18 (no resolved caller of 0x1cb5a8),stackarg:+20 (no resolved caller of 0x1cb5a8),pointer-arg (no resolved caller) | ram:0xfff88888/2,
 0x1cb608,0x1b12a4,0x6cd34,0x55b86,3D,stackarg:+18 (no resolved caller of 0x1cb5a8),stackarg:+20 (no resolved caller of 0x1cb5a8),unknown,
 0x1cbd92,0x1b15d4,0x6ce44,0x55d86,3D,unknown,unknown,unknown,
-0x1cbd32,0x1b15d4,0x6ce58,0x55e86,3D,unknown,unknown,unknown,
+0x1cbd32,0x1b15d4,0x6ce58,0x55e86,3D,unknown,stackarg:+4 (no resolved caller of 0x1cbc78),unknown,
 0x1cb5d8,0x1af974,0x6cd00,0x55f86,2D,,param:r7 (no resolved caller of 0x1cb5a8),unknown,
 0x1cb704,0x1af974,0x6cd48,0x55f86,2D,,param:r5 (no resolved caller of 0x1cb6f0),unknown,
-0x1cbcd4,0x1af974,0x6ce2c,0x55f86,2D,,unknown,unknown,
+0x1cbcd4,0x1af974,0x6ce2c,0x55f86,2D,,stackarg:+4 (no resolved caller of 0x1cbc78),unknown,
 0x1cb760,0x1af974,0x6cd54,0x55f96,2D,,stackarg:+4 (no resolved caller of 0x1cb6f0),pointer-arg (no resolved caller) | ram:0xfff88890/2,
 0x1cb72e,0x1af974,0x6cd60,0x55fb6,2D,,stackarg:+4 (no resolved caller of 0x1cb6f0),unknown,
 0x1cbe42,0x1af974,0x6ce08,0x55fd6,2D,,unknown,unknown,
 0x1cbdea,0x1af974,0x6ce14,0x55ff6,2D,,unknown,unknown,
-0x1cbcbe,0x1af974,0x6ce20,0x56016,2D,,unknown,unknown,
-0x1cbcee,0x1afda8,0x6ce38,0x56028,2D,,unknown,unknown,
+0x1cbcbe,0x1af974,0x6ce20,0x56016,2D,,stackarg:+4 (no resolved caller of 0x1cbc78),unknown,
+0x1cbcee,0x1afda8,0x6ce38,0x56028,2D,,stackarg:+4 (no resolved caller of 0x1cbc78),unknown,
 0x1cb19c,0x1af974,0x6cc64,0x56048,2D,,param:r6 (no resolved caller of 0x1cb168),unknown,
 0x1cb7b8,0x1af974,0x6cd6c,0x56048,2D,,param:r6 (no resolved caller of 0x1cb784),unknown,
 0x1cc5d8,0x1af974,0x6ce6c,0x56048,2D,,param:r6 (no resolved caller of 0x1cc5b8),unknown,
@@ -1996,6 +2110,7 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x10e35e,0x1af974,0x690a0,0x567e4,2D,,param:r7 (no resolved caller of 0x10e330),pointer-arg (no resolved caller),
 0x13188e,0x1af974,0x69e20,0x567e4,2D,,stackarg:+4 (no resolved caller of 0x13183c),pointer-arg (no resolved caller),
 0x10e494,0x1b3340,0x690c0,0x56814,3D,param:r4 (no resolved caller of 0x10e414),param:r5 (no resolved caller of 0x10e414),unknown,"Closed Loop Target (TGVs Closed, EGR Active)"
+0x10e638,0x1b3340,0x69110,0x56a14,3D,param:r4 (no resolved caller of 0x10e414),param:r5 (no resolved caller of 0x10e414),unknown,Closed Loop Target (Catalyst Monitor Active)
 0x10f072,0x1b0320,0x69234,0x56c3e,2D,,stackarg:+24 (no resolved caller of 0x10efbc),pointer-arg (no resolved caller),
 0x110824,0x1af974,0x6924c,0x56cc8,2D,,param:r6 (no resolved caller of 0x1107b0),ram:0xfff853cc/2,
 0x110814,0x1af974,0x69240,0x56cd8,2D,,param:r6 (no resolved caller of 0x1107b0),ram:0xfff853ca/2,
@@ -2014,7 +2129,7 @@ call_site,routine,descriptor,data,kind,y_input,x_input,output,tables
 0x160278,0x1b07f4,0x6a954,0x56fb8,2D,,ram:0xfff8d424/2 via 0x160cee,unknown,
 0x1601d6,0x1b027c,0x6a930,0x56fd8,2D,,ram:0xfff88dd4/2 via 0x160cd6,unknown,
 0x160256,0x1b027c,0x6a948,0x56ff8,2D,,ram:0xfff88dd4/2 via 0x160cee,unknown,
-0x13be0a,0x1b0458,0x6a3c4,0x57198,2D,,ram:0xfff8d426/1,ram:0xfff8bd0a/2,
+0x13be0a,0x1b0458,0x6a3c4,0x57198,2D,,ram:0xfff8d426/1,ram:0xfff8bd08/2 | ram:0xfff8bd0a/2,
 0x13ca68,0x1b067c,0x6a3d0,0x5728a,2D,,ram:0xfff8d56c/2,unknown,
 0x13ca5c,0x1b067c,0x6a3dc,0x572a0,2D,,ram:0xfff8d56c/2,stack,
 0x13cafe,0x1b3758,0x6a3fc,0x57416,3D,unknown,ram:0xfff88dc6/2,unknown,

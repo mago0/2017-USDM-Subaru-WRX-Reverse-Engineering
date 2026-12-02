@@ -79,7 +79,7 @@ routine,kind,layout,y_axis,x_axis,cell,status,candidate_calls
 0x1b3018,3D,A,uint16,uint8,uint8,auto,58
 0x1b312c,3D,A,uint8,uint16,uint8,auto,23
 0x1b3238,3D,A,uint16,uint16,uint8,auto,63
-0x1b3340,3D,A,uint8,uint8,uint16,auto,10
+0x1b3340,3D,A,uint8,uint8,uint16,auto,18
 0x1b3448,3D,A,uint16,uint8,uint16,auto,70
 0x1b354c,3D,A,uint16,uint8,uint16,auto,8
 0x1b3650,3D,A,uint8,uint16,uint16,auto,1
@@ -90,7 +90,7 @@ routine,kind,layout,y_axis,x_axis,cell,status,candidate_calls
 0x1b3de0,3D,A,uint16,uint8,?int8,ambiguous,6
 0x1b3f40,3D,A,uint8,uint16,int8,auto,2
 0x1b4088,3D,A,uint16,uint16,int8,auto,11
-0x1b4310,3D,A,uint8,uint8,int16,auto,24
+0x1b4310,3D,A,uint8,uint8,int16,auto,32
 0x1b4460,3D,A,uint16,uint8,int16,auto,76
 0x1b45c0,3D,A,uint8,uint16,int16,auto,1
 0x1b4714,3D,A,uint16,uint16,int16,auto,3
