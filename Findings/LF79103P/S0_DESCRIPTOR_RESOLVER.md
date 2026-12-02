@@ -131,9 +131,10 @@ interchange format.
   - in_delay_slot;
   - call_site, routine (resolved call target, or none);
   - provenance: `direct` or `harness:<row>`.
-- **RoutineSig** (one per lookup routine): addr, kind, axis type, cell type and signedness, the stride rule (row-major,
-  rows indexed by Y, stride = nx × cell width), descriptor field offsets read, input registers (Y, X) and result
-  register, reviewed (true only after a human reads the disassembly), decoders (`own`, `own+capstone`,
+- **RoutineSig** (one per lookup routine): addr, kind, the storage type of **each** axis (`x_axis`, and `y_axis` for
+  3D; they can differ, e.g. `0x1B4460` has a uint16 Y axis and a uint8 X axis), cell type and signedness, the stride
+  rule (row-major, rows indexed by Y, stride = nx × cell width), descriptor field offsets read, input registers (Y, X)
+  and result register, reviewed (true only after a human reads the disassembly), decoders (`own`, `own+capstone`,
   `own+capstone+ghidra`), evidence (address ranges).
 - **Endpoint** (M3): per call site, the RAM addresses that feed the axis inputs (r5/r6, or the FP registers) and the
   RAM address where the result is stored. Endpoints are direct only; anything else is "unresolved".
@@ -328,8 +329,8 @@ The resolver calls these as they are; it does not edit any `emu/` file. Ghidra r
 ## 9. Test plan
 
 - **Script:** `tools/test_s0_resolver.py`, plain Python. It runs in devbox and exits non-zero on any failure.
-- **Main suite:** `tools/verify_findings.py` stays as it is and stays at 0 failures. It now has 71 PASS checks: the 54
-  original checks plus the BASETIMING/FAILSAFE validation assertions. S0 milestones may add assertions there for
+- **Main suite:** `tools/verify_findings.py` stays as it is and stays at 0 failures. Other workstreams add assertions
+  to it (84 PASS checks at the time of M1: the 54 original checks plus validation assertions). S0 milestones may add assertions there for
   reviewed routine signatures (M5).
 
 | # | Test | Milestone |
@@ -377,3 +378,56 @@ uncertainty is mostly the number of distinct routine signatures and the share of
 
 All paths are under `Findings/LF79103P/`. Scratch output goes to the untracked `build/` directory. The tool reads
 `ROM` from the environment, or the repo-root default, like the other tools.
+
+## 12. Status
+
+### M1 - done (2026-12-02)
+
+Files: `tools/s0_decode.py`, `tools/s0_resolver.py`, `tools/s0_routines.py`, `tools/test_s0_resolver.py`; outputs
+`data/s0_verdicts.csv`, `data/s0_descriptors.csv`, `data/s0_references.csv`. Run time about 5 s for a full report,
+about 30 s for the tests.
+
+**Result:** `test_s0_resolver.py` gives 0 failures: T0-T5, 63 checks. Over the 1,539 tables: **174 VERIFIED**
+(101 2D, 73 3D), **0 MISMATCH**, 1,365 UNRESOLVED. The UNRESOLVED reasons:
+
+| Reason | 2D | 3D | 1D / switch |
+|---|---|---|---|
+| `ROUTINE_UNREVIEWED` | 371 | 381 | - |
+| `NO_DESCRIPTOR` | 74 | 241 | - |
+| `DESC_UNREFERENCED` | 42 | 48 | - |
+| `WIDTH_PENDING` | - | - | 103 + 18 |
+| `NO_REFERENCE` | - | - | 87 |
+
+**Reviewed routine signatures** (8). The review is a Capstone SH2A+FPU window read by hand; the evidence is in
+`s0_routines.py`:
+
+| Routine | Kind | Y axis | X axis | Cell |
+|---|---|---|---|---|
+| `0x1B4088` | 3D | uint16 | uint16 | int8 |
+| `0x1B3758` | 3D | uint16 | uint16 | uint16 |
+| `0x1B4460` | 3D | uint16 | uint8 | int16 |
+| `0x1AF89C` | 2D | - | uint8 | uint16 |
+| `0x1B04BC` | 2D | - | uint16 | uint16 |
+| `0x1AFAF4` | 2D | - | int8 | uint16 |
+| `0x1AFB78` | 2D | - | int8 | uint16 |
+| `0x1AFBFC` | 2D | - | int16 | uint16 |
+
+`0x1AFB78` is a byte-identical copy of `0x1AFAF4`.
+
+**Changes from the plan in sections 5 and 10:**
+
+- **Register dataflow came forward from M2.** Several `verify_findings.py` anchors load the call target before a
+  conditional branch (`mov.l …,r2; bt/s …` at `0xD16A0`). So M1 already merges constant registers over the predecessor
+  edges of a block, to depth 6, and keeps r8-r15 across earlier calls (the callee-saved SH C ABI; such references are
+  flagged `abi_assumed` in `s0_references.csv`). This also resolves the T7 cases: D-01 `0x46026` through `0x16B3B0`,
+  and D-09 `0x47238` through `0x16849C` (`jsr @r13`).
+- **The sweep runs twice.** Pass 2 forces instruction boundaries at the branch and call targets found in pass 1, as
+  well as at the function entries. Without that, padding words (`0x0000` decodes as MOVI20) can swallow the first
+  word of a routine.
+- **Decoder status:** references come from the own decoder only, so `decoders=own+capstone-review`. The Ghidra
+  cross-decode is still M5.
+
+**Next (M2):** review the remaining routines, by plan-item reach first. The ones that cover the most unresolved tables
+are `0x1AF974` (114), `0x1AF6D8` (72), `0x1B503C` (52), `0x1AF664` (48), `0x1B3238` (44), `0x1B00FC` (41),
+`0x1B3018` (39) and `0x1B13B4` (30). Also in M2: 1D/switch access widths, array detection,
+`s0_harness_requests.csv`, and T6-T8.
