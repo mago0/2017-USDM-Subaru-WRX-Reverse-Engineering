@@ -143,12 +143,17 @@ def main():
                                                        for n in names)
         check(same and len(names) == 5, 'T5 two runs give byte-identical %s' % ' '.join(names))
 
-    # T6 - indirect cases stay UNRESOLVED with the right reason (never guessed)
+    # T6 - indirect cases: UNRESOLVED with the right reason without the harness (never guessed), VERIFIED only
+    # through the harness rows
+    static = s0.Resolver(s0.Rom.load(ROM_PATH), harness_csv=None)
     for addr, reason, label in ((0x16182, 'TARGET_UNKNOWN', 'D-31 call target not constant at 0xDE54C'),
                                 (0x62B42, 'ARRAY_MEMBER', 'U-02 descriptor reached only through an array base')):
-        v = verdict_at(res, addr)
+        v = verdict_at(static, addr)
         check(v.verdict == 'UNRESOLVED' and reason in v.reasons,
-              'T6 %#x %s -> UNRESOLVED %s (%s %s)' % (addr, label, reason, v.verdict, ';'.join(v.reasons)))
+              'T6 static only: %#x %s -> UNRESOLVED %s (%s %s)' % (addr, label, reason, v.verdict, ';'.join(v.reasons)))
+        v = verdict_at(res, addr)
+        check(v.verdict == 'VERIFIED' and any('harness:' in n for n in v.notes),
+              'T6 with the harness CSV: %#x VERIFIED through harness rows (%s)' % (addr, ';'.join(v.notes)))
 
     # T7 - dataflow and lookup classes added in M2
     cases = ((0x46026, 0x16B3BA, 'D-01: movi20s+add call target'),
@@ -246,37 +251,31 @@ def main():
                not any(n.startswith('PROVENANCE:') for n in v.notes)]
     check(not lacking, 'T11 every directly referenced VERIFIED table is Ghidra cross-checked %s' % lacking[:8])
 
-    # T12 - WS1 gate (s0_gate.S0Gate) through the write pipeline's own contract
+    # T12 - contract with the WS1 consumer (write_pipeline.resolver.S0CsvResolver reads data/s0_verdicts.csv and
+    # data/s0_descriptors.csv): the S0 outputs load, give the expected verdicts, and pass WS1's example edit under
+    # policy require-verified through pipeline.run
     from types import SimpleNamespace
-    import s0_gate
+    import json
+    from write_pipeline import pipeline
+    from write_pipeline.resolver import S0CsvResolver
+    from write_pipeline.tablemap import TableMap
     stock = open(ROM_PATH, 'rb').read()
-    g = s0_gate.S0Gate(stock)
+    g = S0CsvResolver(s0.VERDICTS_CSV_DEFAULT, s0.STOCK_SHA256)
     v = g.verdict(SimpleNamespace(address=0x31DD4, name='Catalyst Heating Maximum Time'))
-    check(v.status == 'VERIFIED', 'T12 gate: WS1 example table 0x31DD4 VERIFIED (%s)' % (v,))
-    v = g.verdict(SimpleNamespace(address=0x16182, name='Running After-Start Enrichment 3 (First Start)'))
-    check(v.status == 'UNRESOLVED' and 'TARGET_UNKNOWN' in v.detail, 'T12 gate: D-31 UNRESOLVED TARGET_UNKNOWN')
-    v = g.verdict(SimpleNamespace(address=0x102CD, name='Base Timing (EGR Active, TGV Open)'))
-    check(v.status == 'UNRESOLVED', 'T12 gate: a name/address pair not in the verdicts -> UNRESOLVED')
-    other = bytearray(stock)
-    other[0x31DD4] ^= 1
-    v = s0_gate.S0Gate(bytes(other)).verdict(SimpleNamespace(address=0x31DD4, name='Catalyst Heating Maximum Time'))
-    check(v.status == 'UNRESOLVED', 'T12 gate: an image with another hash -> UNRESOLVED (%s)' % v.status)
-    gh = s0_gate.S0Gate(stock, require_ghidra=True)
-    emu_only = next((x for x in vs if x.verdict == 'VERIFIED' and not x.ghidra), None)
-    v = gh.verdict(SimpleNamespace(address=emu_only.storageaddress, name=emu_only.name))
-    check(v.status == 'UNRESOLVED', 'T12 gate: require_ghidra refuses %#x (harness-only, no Ghidra cross-check)'
-          % emu_only.storageaddress)
+    check(v.status == 'VERIFIED' and 'ghidra' in v.detail, 'T12 WS1 S0CsvResolver: 0x31DD4 VERIFIED, decoders include '
+          'ghidra (%s)' % (v,))
+    v = g.verdict(SimpleNamespace(address=0x102CC, name='Base Timing (EGR Active, TGV Open)'))
+    check(v.status == 'VERIFIED', 'T12 WS1 S0CsvResolver: Base Timing 0x102CC VERIFIED')
+    check(g.axis_type(0x105BE, 16) == 'uint16' and g.axis_type(0x10592, 22) == 'uint16',
+          'T12 WS1 S0CsvResolver.axis_type: Base Timing axes 0x105BE/16 and 0x10592/22 are uint16')
+    ex = os.path.join(HERE, 'write_pipeline', 'examples', 'one_cell_test_edit.json')
     try:
-        from write_pipeline import pipeline
-        from write_pipeline.tablemap import TableMap
-        import json
-        ex = os.path.join(HERE, 'write_pipeline', 'examples', 'one_cell_test_edit.json')
-        r = pipeline.run(stock, json.load(open(ex)), TableMap(s0.TABLE_MAP), resolver=gh, policy='require-verified')
+        r = pipeline.run(stock, json.load(open(ex)), TableMap(s0.TABLE_MAP), resolver=g, policy='require-verified')
         ok = r is not None
     except Exception as e:  # noqa: BLE001
         ok = False
         print('     pipeline error: %s' % e)
-    check(ok, 'T12 write pipeline runs the WS1 example edit with S0Gate(require_ghidra) and policy require-verified')
+    check(ok, 'T12 pipeline.run of the WS1 example edit with S0CsvResolver and policy require-verified')
 
     check(sha(ROM_PATH) == sha_before and os.stat(ROM_PATH).st_mtime_ns == mtime_before,
           'T0 image unchanged after the run (SHA-256 and mtime)')

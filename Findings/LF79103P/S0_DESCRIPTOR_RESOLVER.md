@@ -669,25 +669,29 @@ Ghidra rejects project paths that contain a path element starting with `.`. If t
 directory, set `PROJ_DIR` (an environment variable that `run_headless.sh` supports) to a scratch directory without
 one.
 
-**WS1 gate** (`tools/s0_gate.py`). `S0Gate` implements the write pipeline's resolver contract
-(`tools/write_pipeline/resolver.py`):
-
-    from s0_gate import S0Gate
-    pipeline.run(stock, edits, tmap, resolver=S0Gate(stock, require_ghidra=True), policy='require-verified')
-
-It reads `data/s0_verdicts.csv` and answers UNRESOLVED, never VERIFIED, when:
-
-- the image hash differs from the hash the verdicts describe;
-- the CSV is from another resolver version;
-- the table (name + address) is unknown;
-- `require_ghidra=True` and the row lacks `+ghidra`.
-
-MISMATCH passes through. T12 runs WS1's example edit (`0x31DD4`, VERIFIED by a GBR read at `0x11844E`) through
-`pipeline.run` with `require-verified`. The CLI wiring belongs to the WS1 thread.
+**WS1 gate.** WS1 (v1.2, `50d295b`) consumes the S0 outputs directly:
+`write_pipeline.resolver.S0CsvResolver` reads `data/s0_verdicts.csv` (hash-checked) and the axis types in
+`data/s0_descriptors.csv`. So S0 ships no adapter of its own; an earlier draft `s0_gate.py` was dropped. T12 is a
+contract test against WS1's consumer: the CSVs load, Base Timing and WS1's example edit (`0x31DD4`, VERIFIED by a GBR
+read at `0x11844E`) are VERIFIED, the axis types resolve, and `pipeline.run` passes under `require-verified`.
 
 **Recommended policy:**
 
 - `require-verified` for every edit;
-- `require_ghidra=True` for the Tier 1/2 clusters of `FLASH_DANGER_RANKING.md`.
+- for the Tier 1/2 clusters of `FLASH_DANGER_RANKING.md`, also require `ghidra` in the `decoders` column.
 
 This adds to the cluster-CONFIRMED gate there; it does not replace it.
+
+### Status after M5 and integration (2026-12-02)
+
+The harness thread added rows for D-31, D-32 and D-33 and 23 further TARGET_UNKNOWN sites (`eaa5b68`, `20cf89e`). All
+45 rows pass the section 7 checks, with 0 disagreements.
+
+| | VERIFIED | MISMATCH | UNRESOLVED |
+|---|---|---|---|
+| All 1,539 tables | 1,201 | 0 | 338 |
+| Plan items with a ROM address (105) | 105 | 0 | 0 |
+
+T6 now runs the static resolver without the harness CSV and checks that D-31 and U-02 stay UNRESOLVED there, and
+VERIFIED only through the harness rows. The remaining UNRESOLVED tables and their reasons are in `s0_verdicts.csv`;
+the ones the harness can help with are in `s0_harness_requests.csv`.

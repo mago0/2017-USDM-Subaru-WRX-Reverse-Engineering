@@ -915,6 +915,7 @@ def write_reports(res, outdir):
 
 
 PLAN_ITEMS = os.path.join(FINDINGS, 'data', 'open_questions_items.csv')
+VERDICTS_CSV_DEFAULT = os.path.join(FINDINGS, 'data', 's0_verdicts.csv')   # read by write_pipeline S0CsvResolver
 HARNESS_REASONS = ('TARGET_UNKNOWN', 'ARRAY_MEMBER', 'DESC_UNREFERENCED', 'NO_DESCRIPTOR', 'NO_ACCESS_FOUND',
                    'NO_REFERENCE')
 
