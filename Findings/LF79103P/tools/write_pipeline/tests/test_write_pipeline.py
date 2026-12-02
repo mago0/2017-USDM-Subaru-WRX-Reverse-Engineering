@@ -13,6 +13,7 @@ import tempfile
 import traceback
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # leave no __pycache__ in Findings/ (WS2's s0_ci.sh hygiene stage)
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # .../tools
 
 from write_pipeline import cvn as cvnmod  # noqa: E402
@@ -343,6 +344,16 @@ class _Fixed:
         return Verdict(self.status, "test", self.name)
 
 
+class _FixedV:
+    name = "fixed-verdict-test-resolver"
+
+    def __init__(self, v):
+        self.v = v
+
+    def verdict(self, entry):
+        return self.v
+
+
 def test_resolver_hook():
     ed = edits({"table": TEST_TABLE, "value": 10.01})
     r = run(stock(), ed, tmap())
@@ -437,13 +448,14 @@ def test_s0_ghidra_policy():
         v = res.verdict(e)
         if v.status != VERIFIED:
             continue
-        if "ghidra" in v.decoders.split("+"):
+        if v.ghidra_checked:
             with_g = with_g or e
         else:
             without_g = without_g or e
     assert with_g is not None
     ed = lambda e: edits({"table": e.name, "units": "raw", "cells": {"0": e.read_raw(stock())[0]}})  # noqa: E731
     r = run(stock(), ed(with_g), tmap(), resolver=res, policy=POLICY_REQUIRE_GHIDRA)
+    assert r.report["edits"][0]["resolver"]["evidence"] in ("static+ghidra", "")
     assert "ghidra" in r.report["edits"][0]["resolver"]["decoders"]
     if without_g is not None:  # e.g. emulator-only evidence; may disappear as WS2 progresses
         run(stock(), ed(without_g), tmap(), resolver=res, policy=POLICY_REQUIRE_VERIFIED)
@@ -465,6 +477,20 @@ def test_emulator_only_evidence():
     assert v.emulator_only and not v.ghidra_checked and "emulator-only" in v.evidence_note()
     assert Verdict(VERIFIED, "", "t", "own+ghidra+emulator").evidence_note() == ""
     assert "without a Ghidra" in Verdict(VERIFIED, "", "t", "own+capstone-auto").evidence_note()
+    # WS2's evidence column (s0-m8+) takes precedence over the decoders column
+    marked = Verdict(VERIFIED, "", "t", "own+capstone-hand+ghidra", "emulator-only")
+    assert marked.emulator_only and not marked.ghidra_checked
+    assert Verdict(VERIFIED, "", "t", "own+ghidra", "static+ghidra").ghidra_checked
+    assert not Verdict(VERIFIED, "", "t", "own+ghidra", "something-new").ghidra_checked  # unknown class: not enough
+    expect_abort(lambda: run(stock(), edits({"table": TEST_TABLE, "units": "raw", "value": 1000}), tmap(),
+                             resolver=_FixedV(marked), policy=POLICY_REQUIRE_GHIDRA), "emulator-only evidence")
+    res_ev = _s0()
+    if any(r.get("evidence") for r in res_ev.rows.values()):
+        counts = {}
+        for r in res_ev.rows.values():
+            if r["verdict"] == VERIFIED:
+                counts[r.get("evidence", "")] = counts.get(r.get("evidence", ""), 0) + 1
+        assert set(counts) <= {"static+ghidra", "emulator-only"}, counts
     if emu is None:
         print("    no emulator-only VERIFIED table in s0_verdicts.csv; live-data part skipped")
         return
@@ -591,7 +617,7 @@ def test_tier_policy_raises_policy():
     res = _s0()
     without_g = next((e for e in tmap().entries
                       if e.editable_reason() is None and e.layout == "plain"
-                      and res.verdict(e).status == VERIFIED and "ghidra" not in res.verdict(e).decoders.split("+")
+                      and res.verdict(e).status == VERIFIED and not res.verdict(e).ghidra_checked
                       and not _protected(e)), None)
     target = without_g or tmap().by_name[TEST_TABLE]
     ed = edits({"table": target.name, "units": "raw", "cells": {"0": target.read_raw(stock())[0]}})
@@ -678,6 +704,17 @@ def _protected(e) -> bool:
         return False
     except im.PipelineAbort:
         return True
+
+
+def test_s0_freshness_parser():
+    """The s0_ci.sh output parser used by tests/test_s0_freshness.py (the run itself is a separate stage)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import test_s0_freshness as fr
+    v, d = fr.CONSUMED
+    assert fr.check(f"PASS {v} is current\nPASS {d} is current\n") == []
+    stale = fr.check(f"FAIL {v} is stale (re-run with --update, review, commit)\nPASS {d} is current\n")
+    assert len(stale) == 1 and "stale" in stale[0]
+    assert len(fr.check("S0 CI: 1 failure(s)\n")) == 2
 
 
 # --- output path policy and CLI ------------------------------------------------------
