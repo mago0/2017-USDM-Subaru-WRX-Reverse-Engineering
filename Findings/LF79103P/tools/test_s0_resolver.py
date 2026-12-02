@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T10).
+"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T12).
 
 Usage (repo root):  python3 Findings/LF79103P/tools/test_s0_resolver.py
 Environment: ROM (default 2017_WRX_FA20DIT_6MTread_image.bin). Exits non-zero on any failure.
 Read-only: negative cases mutate an in-memory copy only; the image file is never opened for writing.
 """
 import ast, csv, filecmp, hashlib, os, subprocess, sys, tempfile
+
+sys.dont_write_bytecode = True   # never leave __pycache__ in the repo (incl. write_pipeline/)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -228,6 +230,53 @@ def main():
               o == ['ram:0xfff8abec/1 via 0xd2a94'],
               'T10 Base Timing call %#x: Y = RAM 0xFFF8D424 (RPM), X = RAM 0xFFF8B3E6 (GBR+6), result -> RAM byte '
               '0xFFF8ABEC through stack argument +24 (%s | %s | %s)' % (call, y, x, o))
+
+    # T11 - M5 cross-check is complete and current: every instruction agrees with Ghidra, every routine body
+    # agrees Ghidra vs Capstone, and every VERIFIED verdict with a direct reference carries +ghidra
+    with open(s0.XCHECK_CSV, newline='') as f:
+        xc = list(csv.DictReader(f))
+    with open(s0.XCHECK_ROUTINES, newline='') as f:
+        xr = list(csv.DictReader(f))
+    check(xc and all(r['agree'] == '1' for r in xc), 'T11 own decoder vs Ghidra: %d instructions, %d disagree' % (
+        len(xc), sum(r['agree'] != '1' for r in xc)))
+    check(xr and all(r['ghidra_vs_capstone_mismatches'] == '0' for r in xr),
+          'T11 routine bodies Ghidra vs Capstone: %d routines, %d instructions, 0 mismatches' % (
+              len(xr), sum(int(r['instructions']) for r in xr)))
+    lacking = [hex(v.storageaddress) for v in vs if v.verdict == 'VERIFIED' and not v.ghidra and
+               not any(n.startswith('PROVENANCE:') for n in v.notes)]
+    check(not lacking, 'T11 every directly referenced VERIFIED table is Ghidra cross-checked %s' % lacking[:8])
+
+    # T12 - WS1 gate (s0_gate.S0Gate) through the write pipeline's own contract
+    from types import SimpleNamespace
+    import s0_gate
+    stock = open(ROM_PATH, 'rb').read()
+    g = s0_gate.S0Gate(stock)
+    v = g.verdict(SimpleNamespace(address=0x31DD4, name='Catalyst Heating Maximum Time'))
+    check(v.status == 'VERIFIED', 'T12 gate: WS1 example table 0x31DD4 VERIFIED (%s)' % (v,))
+    v = g.verdict(SimpleNamespace(address=0x16182, name='Running After-Start Enrichment 3 (First Start)'))
+    check(v.status == 'UNRESOLVED' and 'TARGET_UNKNOWN' in v.detail, 'T12 gate: D-31 UNRESOLVED TARGET_UNKNOWN')
+    v = g.verdict(SimpleNamespace(address=0x102CD, name='Base Timing (EGR Active, TGV Open)'))
+    check(v.status == 'UNRESOLVED', 'T12 gate: a name/address pair not in the verdicts -> UNRESOLVED')
+    other = bytearray(stock)
+    other[0x31DD4] ^= 1
+    v = s0_gate.S0Gate(bytes(other)).verdict(SimpleNamespace(address=0x31DD4, name='Catalyst Heating Maximum Time'))
+    check(v.status == 'UNRESOLVED', 'T12 gate: an image with another hash -> UNRESOLVED (%s)' % v.status)
+    gh = s0_gate.S0Gate(stock, require_ghidra=True)
+    emu_only = next((x for x in vs if x.verdict == 'VERIFIED' and not x.ghidra), None)
+    v = gh.verdict(SimpleNamespace(address=emu_only.storageaddress, name=emu_only.name))
+    check(v.status == 'UNRESOLVED', 'T12 gate: require_ghidra refuses %#x (harness-only, no Ghidra cross-check)'
+          % emu_only.storageaddress)
+    try:
+        from write_pipeline import pipeline
+        from write_pipeline.tablemap import TableMap
+        import json
+        ex = os.path.join(HERE, 'write_pipeline', 'examples', 'one_cell_test_edit.json')
+        r = pipeline.run(stock, json.load(open(ex)), TableMap(s0.TABLE_MAP), resolver=gh, policy='require-verified')
+        ok = r is not None
+    except Exception as e:  # noqa: BLE001
+        ok = False
+        print('     pipeline error: %s' % e)
+    check(ok, 'T12 write pipeline runs the WS1 example edit with S0Gate(require_ghidra) and policy require-verified')
 
     check(sha(ROM_PATH) == sha_before and os.stat(ROM_PATH).st_mtime_ns == mtime_before,
           'T0 image unchanged after the run (SHA-256 and mtime)')

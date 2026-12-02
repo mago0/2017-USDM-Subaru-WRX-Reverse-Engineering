@@ -164,5 +164,19 @@ check(u16(0x1FFFE0) == 0x5AA5 and u16(0x1FFFE2) == 0x5AA5 and u32(0xA4DB4) == 0x
 # FPSCR mode set by main (tools/cross_decode.py KNOWN-SZ class)
 check(u32(0xCFC) == 0xFFE7FFFF, "FPSCR: main masks FPSCR with 0xFFE7FFFF (clears SZ and PR) at 0xCA8-0xCB0")
 
+# S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md): Base Timing lookup signature and endpoint chain.
+# Decodes agree in Ghidra SLEIGH, Capstone and the resolver's own decoder (data/s0_crosscheck*.csv).
+check(words(0x1B4094, "5dc4") and words(0x1B4096, "57c3") and words(0x1B4098, "31c18008") and words(0x1B409C, "5ec1"),
+      "S0: 0x1B4088 loads descriptor +16 data, +12 X axis, movu.b +8 nx, +4 Y axis (3D layout A)")
+check(words(0x1B40D2, "216e"), "S0: 0x1B40D2 mulu.w r6,r1 (row offset = Y index * nx: row-major, rows by Y)")
+check(words(0x1B411A, "67d0") and words(0x1B411C, "84d1"), "S0: 0x1B411A mov.b @r13 / mov.b @(1,r13) (int8 cells)")
+check(words(0xD2A8C, "0b80d424") and words(0xD2A90, "65b1"), "S0: 0xD2A8C movi20 #0xFFF8D424,r11; mov.w @r11,r5 (Y input RAM)")
+check(words(0xD2A92, "c503") and u32(0xD2CE4) == 0xFFF8B3E0 and words(0xD2A96, "6403"),
+      "S0: 0xD2A92 mov.w @(6,gbr),r0 with GBR = 0xFFF8B3E0 -> r4 in the slot (X input RAM 0xFFF8B3E6)")
+check(words(0xD1924, "48f0") and words(0xD19FE, "52fe") and words(0xD1A00, "2260") and u32(0xD2CE8) == 0xFFF8ABE3,
+      "S0: result mov.b through stack argument +24 (movmu.l r8 prologue; @(56,r15)) = 0xFFF8ABE3+9 = RAM 0xFFF8ABEC")
+check(words(0x75D0, "0500f000") and words(0x75EC, "e2f4") and words(0x75EE, "452c"),
+      "S0: implicit-axis curve 0x75CC clamps the input to 0xF000 and indexes by input >> 12 (16 cells)")
+
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)
