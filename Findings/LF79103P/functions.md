@@ -1,6 +1,6 @@
 # LF79103P — Functions
 
-The image contains **7,511 catalogued functions** (10,528 from the upstream pass, plus 1 + 291 + 21 added, minus 2,427 + 188 + 621 + 92 + 2 false entries removed) (`0x000074`–`0x1FF028`). The full list, each with how
+The image contains **7,774 catalogued functions** (10,528 from the upstream pass, plus 1 + 291 + 21 + 339 added, minus 2,427 + 188 + 621 + 92 + 2 + 76 false entries removed) (`0x000074`–`0x1FF028`). The full list, each with how
 many times it is referenced, is in `data/functions.csv` (address, ref_count). Function boundaries and
 reference counts were taken from the upstream Ghidra pass (`2017_WRX_ROM_DUMP_DISASSEMBLED.txt`) and
 spot-checked against our own Capstone disassembly; the ones documented below were disassembled directly
@@ -28,7 +28,19 @@ and `0x115D14`) and `0x1E15F4`. The rest are their callees under the call / prol
 catalogued. `0x1E0F3C`, the other caller of `0x1E7748` (literal `0x1E1120`), is not added: its body runs through the
 catalogued entry `0x1E0FAA`, which is the delay slot of `jsr @r6` at `0x1E0FA8`. Two entries were removed
 (`data/functions_removed_round5.csv`): `0x000DB7` (odd address; `0xDB6` and `0xDB8` are instructions inside
-`FUN_00000CA0`) and `0x09EAF8` (literal word of `FUN_0009E894`, loaded at `0x9E98C`).
+`FUN_00000CA0`) and `0x09EAF8` (literal word loaded at `0x9E98C` on the body of `FUN_0009D418`).
+
+A third batch (2026-12-02, passes 11-15) added 339 and removed 76:
+- The OS task table at `0x1F5B80` (61 records of 16 bytes: entry, flags `0x01000000`, priority, RAM pointer
+  `FFF8FCxx`/`FFF8FDxx`; the idle loop `0x1E1950` is one of them) had 54 uncatalogued entries, including `0x1E0D16`,
+  `0x1E0DC4` and `0x1E0F3C`. All 54 are added (kind `task_table`; frameless task bodies have no push prologue).
+- Their callees under the call / prologue rules, to a fixpoint: 285 more, of which 169 are one-instruction `rts/n`
+  stubs each called once through a literal (compiled-out callouts), and `0x78C0C` (CVN routine), `0xB8A54` and
+  `0x1E23F6` (task wrappers named in the harness notes but never catalogued).
+- Removed (`data/functions_removed_round6.csv`): `0x1E0FAA` (delay slot of `jsr @r6` at `0x1E0FA8`), `0x9EAF4`, and
+  all 74 entries the literal-pool check flagged on the enlarged list. Each is a word loaded by a PC-relative load that
+  lies on a catalogued body in both decoders. They include `0x9E054` and `0x9E894`, which are pool words inside
+  `FUN_0009D418` (2,361 instructions to `0x9EAC6`, identical in both decoders), so the literal check now flags none.
 
 On 2026-12-02, 2,427 entries were removed because they are literal-pool words, not code: a PC-relative load
 in another function reads each of them as data, in both Ghidra SLEIGH and Capstone, and no call reaches them
