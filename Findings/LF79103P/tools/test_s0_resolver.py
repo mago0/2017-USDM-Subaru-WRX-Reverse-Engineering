@@ -277,6 +277,15 @@ def main():
         ok = False
         print('     pipeline error: %s' % e)
     check(ok, 'T12 pipeline.run of the WS1 example edit with S0CsvResolver and policy require-verified')
+    import write_pipeline.resolver as wpr
+    if hasattr(wpr, 'POLICY_REQUIRE_GHIDRA'):
+        try:
+            ok = pipeline.run(stock, json.load(open(ex)), TableMap(s0.TABLE_MAP), resolver=g,
+                              policy=wpr.POLICY_REQUIRE_GHIDRA) is not None
+        except Exception as e:  # noqa: BLE001
+            ok = False
+            print('     pipeline error: %s' % e)
+        check(ok, 'T12 the same edit passes WS1 policy %s (decoders carry +ghidra)' % wpr.POLICY_REQUIRE_GHIDRA)
 
     # T13 - DTC switch pairs (plan item U-06): enable bit in the 0x4CA70 bitmap + fail-safe bit in the 0x632F0 bitmap
     for addr, name in ((0x4CA82, 'P0400'), (0x4CAC8, 'P0403')):
