@@ -17,20 +17,23 @@ from dataclasses import dataclass, field
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import s0_decode as dec            # noqa: E402
-from s0_routines import ROUTINES  # noqa: E402
+from s0_routines import NOT_LOOKUP, load_routines  # noqa: E402
 
-VERSION = 's0-m1'
-# references: own decoder (s0_decode.py); routine signatures: human review of a Capstone window.
-# Ghidra cross-decode of sites and routines is milestone M5.
-DECODERS = 'own+capstone-review'
+VERSION = 's0-m2'
+# References: own decoder (s0_decode.py). Routine signatures: 'hand' (human review of a Capstone window) or
+# 'auto' (s0_propose.py, Capstone dataflow). Ghidra cross-decode of sites and routines is milestone M5.
+DECODERS = {'hand': 'own+capstone-hand', 'auto': 'own+capstone-auto', 'own': 'own'}
 FINDINGS = os.path.dirname(HERE)
 TABLE_MAP = os.path.join(FINDINGS, 'LF79103P_table_map.csv')
 FUNCTIONS = os.path.join(FINDINGS, 'data', 'functions.csv')
+ROUTINES_CSV = os.path.join(FINDINGS, 'data', 's0_routines.csv')
+ROUTINES = load_routines(ROUTINES_CSV)
 STOCK_SHA256 = '815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab'
 CAL = (0x10000, 0x66000)            # calibration data (memory_map.md, "Calibration block")
 DESC_SCAN = (0x60000, 0x74000)      # where descriptor candidates are scanned for
 CODE_HI = 0x1F0000                  # live vector table starts here
-WIDTH = {'int8': 1, 'uint8': 1, 'int16': 2, 'uint16': 2, 'int32': 4, 'uint32': 4}
+DEPTH = 24                          # predecessor depth for the block dataflow (entry_state)
+WIDTH = {'int8': 1, 'uint8': 1, 'int16': 2, 'uint16': 2, 'int32': 4, 'uint32': 4, 'any8': 1, 'any16': 2, 'any32': 4}
 SIGNED = {'int8', 'int16', 'int32'}
 
 
@@ -57,10 +60,19 @@ class Descriptor:
     y_axis: int | None        # 2D: None
     data: int
     pad_ok: bool              # low 3 bytes of each count word are 0
+    layout: str = 'A2'        # A2 [n][axis][data], A3 [ny][Y][nx][X][data], B2 [data][axis][n]
 
     @property
     def size(self):
         return 20 if self.kind == '3D' else 12
+
+
+LAYOUTS = ('A3', 'A2', 'B2')
+
+
+def sig_layout(sig):
+    """Descriptor layout read by a routine signature (kind 2D/3D, layout 'A' or 'B')."""
+    return {('3D', 'A'): 'A3', ('2D', 'A'): 'A2', ('2D', 'B'): 'B2'}.get((sig['kind'], sig.get('layout') or 'A'))
 
 
 @dataclass
@@ -76,6 +88,8 @@ class Verdict:
     routines: list = field(default_factory=list)
     cell_type_rom: str = ''
     data_extent: tuple | None = None
+    notes: list = field(default_factory=list)
+    review: str = ''
 
 
 # ---------------------------------------------------------------- ROM access
@@ -101,15 +115,20 @@ class Rom:
         return struct.unpack_from(fmt, self.b, a)[0]
 
 
-def read_descriptor(rom, a, kind):
-    if a < 0 or a + (20 if kind == '3D' else 12) > len(rom.b):
+def read_descriptor(rom, a, layout):
+    if layout in ('3D', '2D'):          # kind given: layout A
+        layout = 'A3' if layout == '3D' else 'A2'
+    if a < 0 or a + (20 if layout == 'A3' else 12) > len(rom.b):
         return None
-    if kind == '3D':
+    if layout == 'A3':
         h0, h2 = rom.u32(a), rom.u32(a + 8)
         return Descriptor(a, '3D', h2 >> 24, h0 >> 24, rom.u32(a + 12), rom.u32(a + 4), rom.u32(a + 16),
-                          (h0 & 0xFFFFFF) == 0 and (h2 & 0xFFFFFF) == 0)
+                          (h0 & 0xFFFFFF) == 0 and (h2 & 0xFFFFFF) == 0, 'A3')
+    if layout == 'B2':
+        h2 = rom.u32(a + 8)
+        return Descriptor(a, '2D', h2 >> 24, 1, rom.u32(a + 4), None, rom.u32(a), (h2 & 0xFFFFFF) == 0, 'B2')
     h0 = rom.u32(a)
-    return Descriptor(a, '2D', h0 >> 24, 1, rom.u32(a + 4), None, rom.u32(a + 8), (h0 & 0xFFFFFF) == 0)
+    return Descriptor(a, '2D', h0 >> 24, 1, rom.u32(a + 4), None, rom.u32(a + 8), (h0 & 0xFFFFFF) == 0, 'A2')
 
 
 def in_cal(a, n=1):
@@ -120,14 +139,14 @@ def structural_candidates(rom):
     """Section 5.1: word-aligned 2D/3D descriptor candidates in DESC_SCAN. Hints only."""
     out = []
     for a in range(DESC_SCAN[0], DESC_SCAN[1], 4):
-        for kind in ('3D', '2D'):
-            d = read_descriptor(rom, a, kind)
+        for layout in LAYOUTS:
+            d = read_descriptor(rom, a, layout)
             if not d.pad_ok or not (2 <= d.nx <= 64) or not in_cal(d.data):
                 continue
-            axes = [d.x_axis] + ([d.y_axis] if kind == '3D' else [])
-            if kind == '3D' and not (2 <= d.ny <= 64):
+            axes = [d.x_axis] + ([d.y_axis] if d.kind == '3D' else [])
+            if d.kind == '3D' and not (2 <= d.ny <= 64):
                 continue
-            if all(ax % 2 == 0 and in_cal(ax, 2) for ax in axes):
+            if all(in_cal(ax, 1) for ax in axes):   # alignment is checked per signature (ALIGN)
                 out.append(d)
     return out
 
@@ -218,12 +237,19 @@ class Code:
             _apply(regs, self.insns[self.order[bi + 1]], False)
         return regs
 
-    def entry_state(self, j, depth=6):
+    def entry_state(self, j, depth=DEPTH):
         """Constant registers known on entry to the block at index j: the values on which every
         predecessor edge agrees. Unknown predecessors (function entries, computed jumps, the
-        depth limit) give an empty state."""
+        depth limit) give an empty state. Memoised per (block, depth); returns a fresh dict."""
         if depth <= 0 or j <= 0:
             return {}
+        key = (j, depth)
+        cache = self.__dict__.setdefault('_es', {})
+        if key not in cache:
+            cache[key] = self._entry_state(j, depth)
+        return dict(cache[key])
+
+    def _entry_state(self, j, depth):
         pred = self._preds()
         a = self.order[j]
         if a in self._entries:
@@ -278,6 +304,50 @@ class Code:
         if r4 is None:
             return CallRef(call.addr, routine, None, None, 'unknown', t_abi)
         return CallRef(call.addr, routine, r4[0], r4[1], r4[2], r4[3] or t_abi, r4[4])
+
+    def accesses(self, lo=CAL[0], hi=CAL[1], limit=48):
+        """Memory reads through a register that holds a constant in [lo, hi), followed forward from each
+        constant load along the fall-through path (copies, ADD #imm, delay slots; r0-r7 dropped at calls;
+        stops after a control transfer and its slot, or after `limit` instructions).
+        Returns eff_addr -> [(site, width, op, bit, load_site)]."""
+        out = {}
+        for k0, a0 in enumerate(self.order):
+            ins = self.insns[a0]
+            if ins.kind != 'const' or not (lo <= ins.value < hi):
+                continue
+            regs = {ins.dst: ins.value}
+            k, stop = k0 + 1, None
+            while k < len(self.order) and k - k0 <= limit and regs:
+                x = self.insns[self.order[k]]
+                if x.mem is not None and x.mem[0] in regs:
+                    base, disp, width, op, bit = x.mem
+                    out.setdefault(regs[base] + disp, []).append((x.addr, width, op, bit, a0))
+                if x.kind == 'const':
+                    regs.pop(x.dst, None)
+                elif x.kind == 'add':
+                    if x.dst in regs:
+                        regs[x.dst] += x.imm
+                elif x.kind == 'mov':
+                    if x.src in regs:
+                        regs[x.dst] = regs[x.src]
+                    else:
+                        regs.pop(x.dst, None)
+                elif x.kind == 'clobber_all':
+                    regs.clear()
+                elif x.kind == 'opaque':
+                    for r in x.clob:
+                        regs.pop(r, None)
+                if stop is not None and k >= stop:
+                    break
+                if x.kind == 'call':
+                    for r in range(8):
+                        regs.pop(r, None)
+                elif x.kind == 'xfer':
+                    stop = k + 1 if x.slot else k
+                    if stop == k:
+                        break
+                k += 1
+        return out
 
     def const_loads(self):
         """value -> [site] for every constant-load instruction (1D / switch references)."""
@@ -355,6 +425,7 @@ class Resolver:
         for d in self.cands:
             self.cand_by_data.setdefault(d.data, []).append(d)
         self.const = self.code.const_loads()
+        self.acc = self.code.accesses()
         self._resolve_descriptors()
         self._extents()
 
@@ -366,28 +437,64 @@ class Resolver:
         cand_at = {}
         for d in self.cands:
             cand_at.setdefault(d.addr, []).append(d)
+        self.anomalies = []     # calls to a usable lookup routine whose r4 is not a well-formed descriptor
+        self.implicit = {}      # data addr -> [CallRef] to implicit-axis routines (data pointer in r4)
+        self.target_unknown = {}  # descriptor addr -> [CallRef] with r4 = descriptor, call target not constant
         for c in self.code.calls():
-            if c.r4 is None or c.routine is None:
+            if c.r4 is None or c.routine in NOT_LOOKUP:
+                continue
+            if c.routine is None:
+                for d in cand_at.get(c.r4, []):
+                    self.target_unknown.setdefault(d.addr, []).append(c)
                 continue
             sig = ROUTINES.get(c.routine)
-            if sig is None:
+            usable = sig is not None and sig['review'] in ('hand', 'auto') and (
+                sig_layout(sig) is not None or sig.get('layout') == 'implicit')
+            if not usable:
                 for d in cand_at.get(c.r4, []):
                     self.unreviewed.setdefault(d.data, []).append((c, c.routine))
+                continue
+            if sig.get('layout') == 'implicit':
+                self.implicit.setdefault(c.r4, []).append(c)
+                continue
+            d = next((x for x in cand_at.get(c.r4, []) if x.layout == sig_layout(sig)), None)
+            if d is None:
+                self.anomalies.append(c)
                 continue
             if c.in_slot and c.how.startswith('literal'):
                 # OPEN_QUESTIONS_PLAN.md section 1.1: PC-relative load in a delay slot is a hard stop
                 raise SystemExit('delay-slot gate: PC-relative load in the slot of %#x' % c.call)
-            d = read_descriptor(self.rom, c.r4, sig['kind'])
-            if d is None:
-                continue
-            if not sig['reviewed']:
-                self.unreviewed.setdefault(d.data, []).append((c, c.routine))
-                continue
             self.desc.setdefault(d.addr, d)
             self.desc_calls.setdefault(d.addr, []).append(c)
         self.by_data = {}
         for d in self.desc.values():
             self.by_data.setdefault(d.data, []).append(d)
+
+    def siblings(self, row, a, max_stride=16):
+        """Resolved tables with the same shape whose data lie a whole number of table sizes from a (within
+        max_stride tables): evidence for a computed data pointer (base + k * size). Hint only."""
+        try:
+            n = (_hex_or_int(row['sizex']) or 1) * (_hex_or_int(row['sizey']) or 1) * WIDTH[row['storagetype']]
+        except KeyError:
+            return []
+        out = []
+        for d in self.desc.values():
+            if d.nx * d.ny * WIDTH.get(self.cell_type(d.addr) or '', 0) == n and d.data != a \
+                    and abs(d.data - a) % n == 0 and abs(d.data - a) // n <= max_stride:
+                out.append(d.data)
+        return sorted(set(out))
+
+    def array_base_loads(self, d):
+        """Constant loads of d or of a lower descriptor in the same contiguous run (same kind) that are not
+        the r4 of a resolved lookup call: candidate array bases that may reach d by a computed index."""
+        if not hasattr(self, '_run_used'):
+            self._run_used = {c.r4_site for cs in self.desc_calls.values() for c in cs}
+            self._cand_kind = {(x.addr, x.layout) for x in self.cands}
+        out, a = [], d.addr
+        while (a, d.layout) in self._cand_kind:
+            out += [st for st in self.const.get(a, []) if st not in self._run_used]
+            a -= d.size
+        return out
 
     def routine_of(self, desc_addr):
         return sorted({c.routine for c in self.desc_calls[desc_addr]})
@@ -416,6 +523,15 @@ class Resolver:
             for p, n, t in self.axes(d):
                 self.objects.append((p, p + n * WIDTH.get(t, 1), ('axis', n, t)))
             self.objects.append((d.addr, d.addr + d.size, ('desc', d.addr)))
+        for a in self.implicit:
+            n, ct = self.implicit_shape(a)
+            if n:
+                self.objects.append((a, a + n * WIDTH.get(ct, 1), ('data', '2D', n, 1, ct)))
+
+    def implicit_shape(self, a):
+        """(n, cell type) agreed by every implicit-axis routine called with data a, else (None, None)."""
+        shapes = {(int(ROUTINES[c.routine]['n']), ROUTINES[c.routine]['cell']) for c in self.implicit.get(a, [])}
+        return shapes.pop() if len(shapes) == 1 else (None, None)
 
     def verdict(self, row):
         t, st = row['type'], row['storagetype']
@@ -431,9 +547,7 @@ class Resolver:
         if t in ('2D', '3D'):
             self._verdict_table(row, a, v, bad, unres)
         else:
-            sites = self.const.get(a, [])
-            v.calls = sites
-            unres.append('WIDTH_PENDING' if sites else 'NO_REFERENCE')
+            self._verdict_scalar(row, a, v, bad, unres)
         v.reasons = bad + unres
         v.verdict = 'MISMATCH' if bad else ('UNRESOLVED' if unres else 'VERIFIED')
         return v
@@ -441,6 +555,10 @@ class Resolver:
     def _verdict_table(self, row, a, v, bad, unres):
         t, st = row['type'], row['storagetype']
         descs = self.by_data.get(a, [])
+        if a in self.implicit:
+            self._verdict_implicit(row, a, v, bad, descs)
+            if not descs:
+                return
         if not descs:
             inside = [o for o in self.objects if o[0] < a < o[1] or (o[0] == a and o[2][0] != 'data')]
             if inside:
@@ -449,10 +567,26 @@ class Resolver:
                 unres.append('ROUTINE_UNREVIEWED')
                 v.routines = sorted({r for _, r in self.unreviewed[a]})
             elif a in self.cand_by_data:
-                unres.append('DESC_UNREFERENCED')
-                v.descriptors = sorted(d.addr for d in self.cand_by_data[a])
+                ds = [d for d in self.cand_by_data[a] if d.kind == t] or self.cand_by_data[a]
+                v.descriptors = sorted(d.addr for d in ds)
+                tu = [c for d in ds for c in self.target_unknown.get(d.addr, [])]
+                base = [st for d in ds for st in self.array_base_loads(d)]
+                if tu:
+                    unres.append('TARGET_UNKNOWN')
+                    v.calls = sorted(c.call for c in tu)
+                elif base:
+                    unres.append('ARRAY_MEMBER')
+                    v.calls = sorted(set(base))
+                else:
+                    unres.append('DESC_UNREFERENCED')
             else:
                 unres.append('NO_DESCRIPTOR')
+                direct = self.const.get(a, [])
+                if direct:
+                    v.notes.append('DATA_LOADED_DIRECTLY:' + ' '.join('%#x' % x for x in sorted(direct)))
+                sib = self.siblings(row, a)
+                if sib:
+                    v.notes.append('SIBLINGS:' + ' '.join('%#x' % x for x in sib))
             return
         v.descriptors = sorted(d.addr for d in descs)
         v.calls = sorted(c.call for d in descs for c in self.desc_calls[d.addr])
@@ -472,15 +606,25 @@ class Resolver:
         if d.kind == '3D':
             if (sx, sy) != (d.nx, d.ny):
                 bad.append('DIMS')
-            if (ax, ay) != (d.x_axis, d.y_axis):
-                bad.append('AXIS_ADDR')
+            for want, have in ((ax, d.x_axis), (ay, d.y_axis)):
+                if want is None:
+                    v.notes.append('DEF_AXIS_MISSING:%#x' % have)
+                elif want != have:
+                    bad.append('AXIS_ADDR')
         else:
             if sy != d.nx or sx not in (None, 1):
                 bad.append('DIMS')
-            if (ay or ax) != d.x_axis:
+            if (ay or ax) is None:
+                v.notes.append('DEF_AXIS_MISSING:%#x' % d.x_axis)
+            elif (ay or ax) != d.x_axis:
                 bad.append('AXIS_ADDR')
-        if ct and st != ct:
+        if ct and ct.startswith('any'):
+            if WIDTH.get(st) != WIDTH[ct]:
+                bad.append('CELL_TYPE')
+            v.notes.append('SIGN_BY_CALLER')
+        elif ct and st != ct:
             bad.append('CELL_TYPE')
+        v.review = 'hand' if all(ROUTINES[r]['review'] == 'hand' for r in v.routines) else 'auto'
         w = WIDTH.get(ct or st, 1)
         lo, hi = d.data, d.data + d.nx * d.ny * w
         v.data_extent = (lo, hi)
@@ -488,6 +632,8 @@ class Resolver:
         if any(t is None for _, _, t in axes):
             bad.append('DESC_CONFLICT')
             axes = [(p, n, t or 'uint8') for p, n, t in axes]
+        if any(p % min(WIDTH[t], 2) for p, _, t in axes) or lo % min(w, 2):
+            bad.append('ALIGN')     # SH-2A word/long accesses must be aligned
         if not in_cal(lo, hi - lo) or not all(in_cal(p, n * WIDTH[t]) for p, n, t in axes):
             bad.append('EXTENT')
         else:
@@ -501,6 +647,67 @@ class Resolver:
             if olo < hi and lo < ohi and not (olo == lo and ohi == hi and shape == mine):
                 bad.append('OVERLAP')
                 break
+
+    def _verdict_implicit(self, row, a, v, bad, descs):
+        """2D table read by an implicit-axis routine (data pointer in r4, axis fixed by the routine)."""
+        calls = self.implicit[a]
+        v.calls = sorted({c.call for c in calls})
+        v.routines = sorted({c.routine for c in calls})
+        v.review = 'hand' if all(ROUTINES[r]['review'] == 'hand' for r in v.routines) else 'auto'
+        n, ct = self.implicit_shape(a)
+        v.notes.append('AXIS_IMPLICIT')
+        if n is None:
+            bad.append('DESC_CONFLICT')
+            return
+        for d in descs:   # also reached through a descriptor: both must agree
+            if (d.kind, d.nx, self.cell_type(d.addr)) != ('2D', n, ct):
+                bad.append('DESC_CONFLICT')
+        if descs:
+            return
+        v.cell_type_rom = ct
+        if row['type'] != '2D':
+            bad.append('KIND')
+        if _hex_or_int(row['sizey']) != n or _hex_or_int(row['sizex']) not in (None, 1):
+            bad.append('DIMS')
+        if row['axis_x_address'] or row['axis_y_address']:
+            bad.append('AXIS_ADDR')          # the def names a ROM axis the code never reads
+        if row['storagetype'] != ct:
+            bad.append('CELL_TYPE')
+        lo, hi = a, a + n * WIDTH[ct]
+        v.data_extent = (lo, hi)
+        if lo % min(WIDTH[ct], 2):
+            bad.append('ALIGN')
+        if not in_cal(lo, hi - lo):
+            bad.append('EXTENT')
+        mine = ('data', '2D', n, 1, ct)
+        for olo, ohi, shape in self.objects:
+            if olo < hi and lo < ohi and not (olo == lo and ohi == hi and shape == mine):
+                bad.append('OVERLAP')
+                break
+
+    def _verdict_scalar(self, row, a, v, bad, unres):
+        """1D / BitwiseSwitch (section 6.3): a direct read at exactly the address with the storage width."""
+        st = row['storagetype']
+        want = 1 if st == 'bit' else WIDTH.get(st)
+        acc = self.acc.get(a, [])
+        v.calls = sorted({x[0] for x in acc}) or sorted(self.const.get(a, []))
+        if any(o[0] < a < o[1] for o in self.objects):
+            bad.append('OFFSET_INTO_OBJECT')
+        if acc:
+            widths = {x[1] for x in acc}
+            v.notes.append('ACCESS:' + ','.join(sorted({'%s%d' % (x[2], x[1]) for x in acc})))
+            bits = sorted({x[3] for x in acc if x[2] == 'bit'})
+            if bits:
+                v.notes.append('BITS:' + ','.join(map(str, bits)))
+            if want not in widths:
+                bad.append('ACCESS_WIDTH')
+            elif len(widths) > 1:
+                v.notes.append('MIXED_WIDTH')
+            v.review = 'own'
+        elif self.const.get(a):
+            unres.append('NO_ACCESS_FOUND')
+        else:
+            unres.append('NO_REFERENCE')
 
     def verdicts(self):
         return [self.verdict(r) for r in self.defs]
@@ -525,14 +732,15 @@ def write_reports(res, outdir):
     with open(os.path.join(outdir, 's0_verdicts.csv'), 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['storageaddress', 'name', 'type', 'storagetype', 'verdict', 'reasons', 'descriptors',
-                    'call_sites', 'routines', 'cell_type_rom', 'data_lo', 'data_hi', 'decoders', 'rom_sha256',
-                    'resolver'])
+                    'call_sites', 'routines', 'cell_type_rom', 'data_lo', 'data_hi', 'decoders', 'notes',
+                    'rom_sha256', 'resolver'])
         for v in sorted(vs, key=lambda v: (v.storageaddress, v.name)):
             w.writerow([_h(v.storageaddress), v.name, v.type, v.storagetype, v.verdict, ';'.join(v.reasons),
                         ' '.join(map(_h, v.descriptors)), ' '.join(map(_h, v.calls)),
                         ' '.join(map(_h, v.routines)), v.cell_type_rom,
                         _h(v.data_extent[0]) if v.data_extent else '', _h(v.data_extent[1]) if v.data_extent else '',
-                        DECODERS if v.verdict == 'VERIFIED' else '', res.rom.sha256, VERSION])
+                        DECODERS[v.review] if v.verdict == 'VERIFIED' else '', ';'.join(v.notes),
+                        res.rom.sha256, VERSION])
     with open(os.path.join(outdir, 's0_descriptors.csv'), 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['descriptor', 'kind', 'nx', 'ny', 'x_axis', 'y_axis', 'data', 'routines', 'cell_type'])
