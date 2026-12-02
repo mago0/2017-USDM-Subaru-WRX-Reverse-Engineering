@@ -9,6 +9,9 @@ The image is the stock read at the repo root.
   - how base timing is chosen;
   - what the EGR Enable switch and the DTC Fail-Safe bits actually do;
   - what is still unknown.
+- **[CAMPAIGN.md](CAMPAIGN.md)**: the living status document (what landed, per-cluster validation progress, still open / next). Start here.
+- **[OPEN_QUESTIONS_PLAN.md](OPEN_QUESTIONS_PLAN.md)**: the 107-item plan for the unknowns in the definitions; **[FLASH_DANGER_RANKING.md](FLASH_DANGER_RANKING.md)** ranks them by flash danger; **[LIVE_LOGGING_PROTOCOLS.md](LIVE_LOGGING_PROTOCOLS.md)** gives the safe read-only logging protocols for the three dynamic ones.
+- **[rcan_registers.md](rcan_registers.md)**: RCAN-TL1 per-channel register offsets and how the ROM uses them (first pass); see also [can_diag.md](can_diag.md), [vector_table.md](vector_table.md), [memory_map.md](memory_map.md).
 - **[LF79103P_table_map.md](LF79103P_table_map.md)** / **[.csv](LF79103P_table_map.csv)**: the full map of 1,539
   tables, merged from the RomRaider defs ([Jengacat/subaru-dit-defs](https://github.com/Jengacat/subaru-dit-defs)).
 - **[tools/](tools/)**: free tooling (Capstone 6 based) to reproduce everything.
