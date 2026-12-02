@@ -24,7 +24,7 @@ Emulate functions from a spec file (format in the header of `ghidra_scripts/LF79
 
 ```sh
 devbox run -- Findings/LF79103P/emu/run_headless.sh script LF79Emu.java \
-    "$PWD/Findings/LF79103P/emu/specs/selftest_egr_active.spec" /tmp/report.txt
+    "$PWD/Findings/LF79103P/emu/specs/selftest_egr_active.spec" "$PWD/build/report.txt"
 ```
 
 Self-tests (run both after any change to the harness; the wrapper exits non-zero on a failed `expect`):
@@ -45,8 +45,8 @@ Two-disassembler check: export Ghidra's SLEIGH decode of byte ranges and compare
 (boundaries, mnemonics, registers, PC-relative literal addresses):
 
 ```sh
-devbox run -- Findings/LF79103P/emu/run_headless.sh script LF79Listing.java /tmp/ghidra.tsv 10a02c-10a52a
-devbox run -- python3 Findings/LF79103P/tools/cross_decode.py /tmp/ghidra.tsv 10a02c-10a52a
+devbox run -- Findings/LF79103P/emu/run_headless.sh script LF79Listing.java "$PWD/build/ghidra.tsv" 10a02c-10a52a
+devbox run -- python3 Findings/LF79103P/tools/cross_decode.py build/ghidra.tsv 10a02c-10a52a
 ```
 
 | Ranges | Covers | Instructions | Mismatches |
