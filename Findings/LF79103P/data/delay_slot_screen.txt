@@ -133,4 +133,4 @@ BLOCKED  FUN_001EFBD0: rts @0x1F08AC -> delay-slot mov.w @(disp,PC) @0x1F08AE (w
 BLOCKED  FUN_001EFBD0: rts @0x1F08BC -> delay-slot mov.l @(disp,PC) @0x1F08BE (word DF70)
 PREF?    FUN_001F8A78 @0x1F8C54
 BLOCKED  FUN_001FEFF8: bsr @0x1FF00E -> delay-slot mov.l @(disp,PC) @0x1FF010 (word D205)
-screened=7492 blocked=92 pref_sites=1 fschg/frchg_sites=2
+screened=7511 blocked=92 pref_sites=1 fschg/frchg_sites=2

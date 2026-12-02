@@ -1,0 +1,3 @@
+entry,action,evidence
+0x000db7,removed,"odd address, cannot be an SH instruction start; nothing references 0xDB6, 0xDB7 or 0xDB8; 0xDB6 and 0xDB8 are ordinary instructions on the body of FUN_00000CA0 in both decoders (flow_reach.py / LF79Reach.java, reached from 0xDB2), so no corrected start exists"
+0x09eaf8,removed,"literal-pool word of FUN_0009E894: mov.l @(disp,PC) at 0x9E98C loads it (value 0x0009FD64) and that load is reached by flow from 0x9E894 in both decoders; nothing references 0x9EAF8"
