@@ -525,3 +525,34 @@ The Ghidra cross-decode is still M5.
 - **M3:** axis-input and output RAM endpoints for the direct sites.
 - **M4:** ingest the harness CSV.
 - **M5:** Ghidra cross-decode of the loading sites and of the hand-reviewed routines, and the WS1 `resolve()` gate.
+
+### M4 - done (2026-12-02; M3 not started)
+
+The harness thread published `data/indirect_descriptor_refs.csv` (22 rows, emulator-observed, commit `c4f0863`), in
+the section 7 format. Every row passed the section 7 checks:
+
+- the descriptor is well-formed for the routine's layout;
+- the bytes give the row's data pointer;
+- the routine has a usable signature.
+
+That makes **12 more tables VERIFIED**, including D-11 … D-16. The others point at undefined data. Rows that fail the
+checks give MISMATCH `HARNESS_DISAGREES` with the reason in the notes. Rows with harness provenance carry
+`PROVENANCE:harness:<method>`, and their `decoders` value ends in `+emulator`. T9 tests one good fixture row and one
+disagreeing fixture row.
+
+**Result:**
+
+| | VERIFIED | MISMATCH | UNRESOLVED |
+|---|---|---|---|
+| All 1,539 tables | 1,129 | 0 | 410 |
+| Plan items with a ROM address (105) | 98 | 0 | 7 |
+
+**Plan items still UNRESOLVED:**
+
+- D-31, D-32, D-33 (`TARGET_UNKNOWN`);
+- U-02 (`ARRAY_MEMBER`);
+- D-37 (`NO_DESCRIPTOR`, probably an implicit-axis call with an unknown target);
+- D-17 (`NO_ACCESS_FOUND`);
+- G-01 (`NO_REFERENCE`).
+
+The first five are in `s0_harness_requests.csv` for the harness thread.

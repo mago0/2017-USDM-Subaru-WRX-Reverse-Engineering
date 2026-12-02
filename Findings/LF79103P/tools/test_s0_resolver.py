@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T8).
+"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T9).
 
 Usage (repo root):  python3 Findings/LF79103P/tools/test_s0_resolver.py
 Environment: ROM (default 2017_WRX_FA20DIT_6MTread_image.bin). Exits non-zero on any failure.
@@ -194,6 +194,24 @@ def main():
         if v.storageaddress in items:
             pv[v.verdict] = pv.get(v.verdict, 0) + 1
     print('INFO plan items with an address: %s' % ' '.join('%s=%d' % kv for kv in sorted(pv.items())))
+
+    # T9 - harness CSV ingest (section 7): one good row, one row whose data disagrees with the bytes
+    v = verdict_at(res, 0x44570)
+    check(v.verdict == 'VERIFIED' and any(n.startswith('PROVENANCE:') and 'harness:emulator' in n for n in v.notes),
+          'T9 D-14 0x44570 VERIFIED through a harness row (%s %s)' % (v.verdict, ';'.join(v.notes)))
+    with tempfile.TemporaryDirectory() as t:
+        fx = os.path.join(t, 'refs.csv')
+        with open(fx, 'w', newline='') as f:
+            f.write('site,descriptor,routine,index,data,method,evidence,commit\n'
+                    '0xd97b0,0x66490,0x1afaf4,,0x1ac80,emulator,fixture,0\n'
+                    '0xd97e2,0x6649c,0x1afaf4,,0x1ac80,emulator,fixture,0\n')
+        r9 = s0.Resolver(s0.Rom.load(ROM_PATH), harness_csv=fx)
+    good, bad = verdict_at(r9, 0x1AC80), verdict_at(r9, 0x1ACA0)
+    check(good.verdict == 'MISMATCH' and 'HARNESS_DISAGREES' in good.reasons,
+          'T9 fixture: row claiming 0x6649C -> data 0x1AC80 (bytes say 0x1ACA0) flags 0x1AC80 HARNESS_DISAGREES '
+          '(%s %s)' % (good.verdict, ';'.join(good.reasons)))
+    check(r9.harness_rows == 2 and bad.verdict != 'MISMATCH',
+          'T9 fixture: 2 rows read; the disagreeing row is not used as a reference for 0x1ACA0 (%s)' % bad.verdict)
 
     check(sha(ROM_PATH) == sha_before and os.stat(ROM_PATH).st_mtime_ns == mtime_before,
           'T0 image unchanged after the run (SHA-256 and mtime)')

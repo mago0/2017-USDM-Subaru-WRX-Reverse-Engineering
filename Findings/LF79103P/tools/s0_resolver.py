@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import s0_decode as dec            # noqa: E402
 from s0_routines import NOT_LOOKUP, load_routines  # noqa: E402
 
-VERSION = 's0-m2'
+VERSION = 's0-m4'
 # References: own decoder (s0_decode.py). Routine signatures: 'hand' (human review of a Capstone window) or
 # 'auto' (s0_propose.py, Capstone dataflow). Ghidra cross-decode of sites and routines is milestone M5.
 DECODERS = {'hand': 'own+capstone-hand', 'auto': 'own+capstone-auto', 'own': 'own'}
@@ -27,6 +27,7 @@ FINDINGS = os.path.dirname(HERE)
 TABLE_MAP = os.path.join(FINDINGS, 'LF79103P_table_map.csv')
 FUNCTIONS = os.path.join(FINDINGS, 'data', 'functions.csv')
 ROUTINES_CSV = os.path.join(FINDINGS, 'data', 's0_routines.csv')
+HARNESS_CSV = os.path.join(FINDINGS, 'data', 'indirect_descriptor_refs.csv')   # written by the harness thread
 ROUTINES = load_routines(ROUTINES_CSV)
 STOCK_SHA256 = '815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab'
 CAL = (0x10000, 0x66000)            # calibration data (memory_map.md, "Calibration block")
@@ -49,6 +50,7 @@ class CallRef:
     how: str                  # movi20 | movi20s | literal | mov-imm, with +add / +relay suffixes
     abi: bool = False         # r4 or the target survived an earlier call (callee-saved ABI assumed)
     in_slot: bool = False     # r4 was set in the delay slot
+    provenance: str = 'direct'  # 'direct' (own decoder) or 'harness:<method>' (indirect_descriptor_refs.csv)
 
 
 @dataclass
@@ -417,7 +419,7 @@ def scale_ok(expr):
 
 
 class Resolver:
-    def __init__(self, rom=None, table_map=None):
+    def __init__(self, rom=None, table_map=None, harness_csv=HARNESS_CSV):
         self.rom = rom or Rom.load()
         self.defs = table_map if table_map is not None else load_table_map()
         self.code = Code(self.rom)
@@ -428,6 +430,7 @@ class Resolver:
         self.const = self.code.const_loads()
         self.acc = self.code.accesses()
         self._resolve_descriptors()
+        self._ingest_harness(harness_csv)
         self._extents()
 
     # descriptors reached by a call to a known lookup routine
@@ -484,6 +487,45 @@ class Resolver:
                     and abs(d.data - a) % n == 0 and abs(d.data - a) // n <= max_stride:
                 out.append(d.data)
         return sorted(set(out))
+
+    def _ingest_harness(self, path):
+        """Section 7: rows from the harness become references with provenance 'harness:<method>' only if
+        the descriptor is well-formed for the routine's layout, its data pointer equals the row's data, and
+        the routine has a usable signature. Otherwise the table gets HARNESS_DISAGREES. Never invents rows."""
+        self.harness_rows, self.harness_bad = 0, {}
+        if not path or not os.path.exists(path):
+            return
+        cand_at = {}
+        for d in self.cands:
+            cand_at.setdefault(d.addr, []).append(d)
+        with open(path, newline='') as f:
+            for r in csv.DictReader(f):
+                self.harness_rows += 1
+                site, da, rt = int(r['site'], 16), int(r['descriptor'], 16), int(r['routine'], 16)
+                data = int(r['data'], 16) if r['data'] else None
+                c = CallRef(site, rt, da, None, 'harness', provenance='harness:' + (r['method'] or '?'))
+                sig = ROUTINES.get(rt)
+                if sig is not None and sig.get('layout') == 'implicit' and sig['review'] in ('hand', 'auto'):
+                    if data not in (None, da):
+                        self.harness_bad.setdefault(data, []).append('data %#x != r4 %#x' % (data, da))
+                    else:
+                        self.implicit.setdefault(da, []).append(c)
+                    continue
+                lay = sig_layout(sig) if sig and sig['review'] in ('hand', 'auto') else None
+                d = next((x for x in cand_at.get(da, []) if x.layout == lay), None) if lay else None
+                why = ('routine %#x has no usable signature' % rt if lay is None else
+                       'descriptor %#x not well-formed for layout %s' % (da, lay) if d is None else
+                       'descriptor data %#x != row data %#x' % (d.data, data) if data is not None and d.data != data
+                       else None)
+                if why:
+                    key = data if data is not None else (d.data if d else da)
+                    self.harness_bad.setdefault(key, []).append(why)
+                    continue
+                self.desc.setdefault(d.addr, d)
+                self.desc_calls.setdefault(d.addr, []).append(c)
+        self.by_data = {}
+        for d in self.desc.values():
+            self.by_data.setdefault(d.data, []).append(d)
 
     def array_base_loads(self, d):
         """Constant loads of d or of a lower descriptor in the same contiguous run (same kind) that are not
@@ -545,6 +587,9 @@ class Resolver:
             bad.append('BASELINE:RANGE')
         if not scale_ok(row.get('scaling_expression', '')):
             bad.append('BASELINE:SCALE')
+        if a in self.harness_bad:
+            bad.append('HARNESS_DISAGREES')
+            v.notes.append('HARNESS:' + ' | '.join(self.harness_bad[a]))
         if t in ('2D', '3D'):
             self._verdict_table(row, a, v, bad, unres)
         else:
@@ -591,6 +636,9 @@ class Resolver:
             return
         v.descriptors = sorted(d.addr for d in descs)
         v.calls = sorted(c.call for d in descs for c in self.desc_calls[d.addr])
+        prov = sorted({c.provenance for d in descs for c in self.desc_calls[d.addr]})
+        if prov != ['direct']:
+            v.notes.append('PROVENANCE:' + ','.join(prov))
         v.routines = sorted({r for d in descs for r in self.routine_of(d.addr)})
         shapes = {(d.kind, d.nx, d.ny, d.x_axis, d.y_axis, self.cell_type(d.addr)) for d in descs}
         if len(shapes) > 1:
@@ -741,7 +789,8 @@ def write_reports(res, outdir):
                         ' '.join(map(_h, v.descriptors)), ' '.join(map(_h, v.calls)),
                         ' '.join(map(_h, v.routines)), v.cell_type_rom,
                         _h(v.data_extent[0]) if v.data_extent else '', _h(v.data_extent[1]) if v.data_extent else '',
-                        DECODERS[v.review] if v.verdict == 'VERIFIED' else '', ';'.join(v.notes),
+                        (DECODERS[v.review] + ('+emulator' if any(n.startswith('PROVENANCE:') for n in v.notes)
+                                               else '')) if v.verdict == 'VERIFIED' else '', ';'.join(v.notes),
                         res.rom.sha256, VERSION])
     with open(os.path.join(outdir, 's0_descriptors.csv'), 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
@@ -761,11 +810,11 @@ def write_reports(res, outdir):
         for a in sorted(res.desc_calls):
             for c in sorted(res.desc_calls[a], key=lambda c: c.call):
                 w.writerow([_h(c.call), _h(c.routine), _h(a), _h(c.r4_site), c.how, int(c.in_slot), int(c.abi),
-                            'direct'])
+                            c.provenance])
         for a in sorted(res.implicit):          # implicit-axis curves: r4 is the data pointer itself
             for c in sorted(res.implicit[a], key=lambda c: c.call):
                 w.writerow([_h(c.call), _h(c.routine), _h(a), _h(c.r4_site), c.how, int(c.in_slot), int(c.abi),
-                            'direct-implicit'])
+                            c.provenance + '-implicit'])
     write_harness_requests(res, vs, os.path.join(outdir, 's0_harness_requests.csv'))
     return vs
 
