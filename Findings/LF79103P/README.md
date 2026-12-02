@@ -11,6 +11,7 @@ The image is the stock read at the repo root.
   - what is still unknown.
 - **[CAMPAIGN.md](CAMPAIGN.md)**: the living status document (what landed, per-cluster validation progress, still open / next). Start here.
 - **[OPEN_QUESTIONS_PLAN.md](OPEN_QUESTIONS_PLAN.md)**: the 107-item plan for the unknowns in the definitions; **[FLASH_DANGER_RANKING.md](FLASH_DANGER_RANKING.md)** ranks them by flash danger; **[LIVE_LOGGING_PROTOCOLS.md](LIVE_LOGGING_PROTOCOLS.md)** gives the safe read-only logging protocols for the three dynamic ones.
+  `OPEN_QUESTIONS_PLAN.md` and `data/open_questions_*.csv` are generated; item statuses come from `data/open_questions_status.csv`. Regenerate with `devbox run -- Findings/LF79103P/tools/regen_open_questions.sh` (clones `Jengacat/subaru-dit-defs` read-only into the gitignored `build/subaru-dit-defs` and checks out the pinned commit `2d82d0f`); `--check` reports whether the committed files are current without changing them.
 - **[rcan_registers.md](rcan_registers.md)**: RCAN-TL1 per-channel register offsets and how the ROM uses them (first pass); see also [can_diag.md](can_diag.md), [vector_table.md](vector_table.md), [memory_map.md](memory_map.md).
 - **[LF79103P_table_map.md](LF79103P_table_map.md)** / **[.csv](LF79103P_table_map.csv)**: the full map of 1,539
   tables, merged from the RomRaider defs ([Jengacat/subaru-dit-defs](https://github.com/Jengacat/subaru-dit-defs)).

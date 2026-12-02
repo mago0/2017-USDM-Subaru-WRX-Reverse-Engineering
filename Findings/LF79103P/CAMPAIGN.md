@@ -94,7 +94,7 @@
 |---|---|---|
 | `CAMPAIGN.md` | **This file:** the single living status doc | rewritten 2026-12-01 |
 | `FINDINGS.md` | EGR DTCs, 1,539-table map, 21 BASE-inherited tables, how base timing is chosen, what is still unknown | initial |
-| `OPEN_QUESTIONS_PLAN.md` | The 107-item plan: hypothesis / method / falsifier per cluster; phases S0–S3, D0–D2, L0–L2; §1.1 delay-slot gate. **Generated** by `tools/gen_open_questions.py` (subaru-dit-defs clone at `2d82d0f`); item statuses come from `data/open_questions_status.csv` | `b282214`, `730e59d`, `44cd7e4`; status overlay 2026-12-02 |
+| `OPEN_QUESTIONS_PLAN.md` | The 107-item plan: hypothesis / method / falsifier per cluster; phases S0–S3, D0–D2, L0–L2; §1.1 delay-slot gate. **Generated** by `tools/gen_open_questions.py` via `tools/regen_open_questions.sh` (pinned subaru-dit-defs `2d82d0f`); item statuses come from `data/open_questions_status.csv` | `b282214`, `730e59d`, `44cd7e4`; status overlay 2026-12-02 |
 | `FLASH_DANGER_RANKING.md` | Open unknowns ranked by danger if a modified ROM is flashed now; STATIC vs DYNAMIC | new |
 | `LIVE_LOGGING_PROTOCOLS.md` | Read-only SSM protocols for START / TGV / OCV: warm-up gate, A-B-A, abort criteria, session overlap | new |
 | `PROVENANCE.md` | Upstream authors and which of their stated gaps our work covers | `5bf22d4` |
@@ -119,6 +119,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | (this commit) | `tools/regen_open_questions.sh`: reproducible plan regeneration (read-only clone of subaru-dit-defs into gitignored `build/`, pinned `2d82d0f`, `--check` mode); README and §9 rule 1 |
 | 2026-12-02 | `7469fd2` | §4 CAM row status set to CONFIRMED to match §1 and its §4.1 evidence (`f802e80`, `9c60bbe`); `0x333D0` (`FUN_0012C190`, K = 327.5 where R = 287) added to `data/undocumented_calibration.csv`, `warmup_axes.spec` +1 case; plan overlay regenerated |
 | 2026-12-02 | `5ef80fa` | §4 / §4.1: GKWH / D-66 quantity **CONFIRMED**, scale **UNDECIDABLE-STATIC**: gear advice compares the map at equal power between gears (fuel per unit energy); undefined margins `0x3F906` / `0x3F908`; `emu/specs/gkwh_d66.spec` (21), 4 `verify_findings.py` assertions; plan status overlay |
 | 2026-12-02 | `da33645` | §4 / §4.1: AXISSRC / D-56 **CONFIRMED** (High): same X input as the sibling, coolant latched in `FFF88DD6`; `emu/specs/axissrc_d56.spec` (14), 5 `verify_findings.py` assertions; plan status overlay |
@@ -739,8 +740,8 @@ The RCAN pass additionally marks each row *machine-checked* (against the manual)
    Evidence/notes), (b) add an entry to §4.1 using the template, (c) add a line to §3, (d) update the header date
    and the "Landed"/"In flight" bullets in §1, (e) commit with a message naming the cluster, e.g.
    `LF79103P: validation - SCALE255 CONFIRMED (High)`.
-   Also set the cluster's items in `data/open_questions_status.csv` and re-run
-   `tools/gen_open_questions.py <subaru-dit-defs clone at 2d82d0f> Findings/LF79103P`; never edit `OPEN_QUESTIONS_PLAN.md` by hand.
+   Also set the cluster's items in `data/open_questions_status.csv` and run
+   `devbox run -- Findings/LF79103P/tools/regen_open_questions.sh`; never edit `OPEN_QUESTIONS_PLAN.md` by hand.
 2. Never mark CONFIRMED without the two-disassembler check and a `verify_findings.py` assertion; use
    UNDECIDABLE-STATIC and say exactly what is missing.
 3. If a result changes the danger ranking, edit `FLASH_DANGER_RANKING.md` in the same commit.
