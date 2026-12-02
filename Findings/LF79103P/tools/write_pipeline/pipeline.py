@@ -9,11 +9,11 @@ from dataclasses import dataclass, field
 
 from . import cvn as cvnmod
 from . import image as im
-from .resolver import NullResolver, POLICIES, POLICY_WARN, gate
+from .resolver import NullResolver, POLICIES, POLICY_WARN, gate, strictest
 from .tablemap import TableMap, TableEntry
 
 LABEL = "NOT VALIDATED FOR FLASHING"
-TOOL_VERSION = "write_pipeline v1.3"
+TOOL_VERSION = "write_pipeline v1.4"
 EDIT_SCHEMA = "lf79-write-pipeline-edits/1"
 REPORT_SCHEMA = "lf79-write-pipeline-report/1"
 
@@ -155,8 +155,11 @@ def _targets(entry: TableEntry, spec: dict) -> dict[int, float]:
 
 
 def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = POLICY_WARN,
-        _mutate=None, cvn_report: bool = False) -> Result:
-    """Apply an edit list to a copy of stock. `_mutate` is a test-only fault-injection hook."""
+        _mutate=None, cvn_report: bool = False, table_policy=None) -> Result:
+    """Apply an edit list to a copy of stock. `_mutate` is a test-only fault-injection hook.
+
+    `table_policy(entry) -> (policy or None, note)` can raise the policy for single tables (the CLI uses it
+    for Tier 1/2 tables of FLASH_DANGER_RANKING.md); the strictest of it and `policy` applies."""
     resolver = resolver or NullResolver()
     if policy not in POLICIES:
         raise im.PipelineAbort(f"unknown resolver policy {policy!r}")
@@ -190,10 +193,13 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
                 if declared.get(a, 0) & m:
                     raise im.PipelineAbort(f"{entry.name}: bits 0x{declared[a] & m:02X} at 0x{a:06X} "
                                            "overlap an earlier edit (aliasing tables)")
-        verdict = resolver.verdict(entry.row["_parent"]) if axis is not None else resolver.verdict(entry)
-        reason = gate(verdict, policy)
+        tier_entry = entry.row["_parent"] if axis is not None else entry
+        verdict = resolver.verdict(tier_entry)
+        extra, tier_note = table_policy(tier_entry) if table_policy else (None, "")
+        applied = strictest(policy, extra)
+        reason = gate(verdict, applied)
         if reason:
-            raise im.PipelineAbort(f"{entry.name}: {reason}")
+            raise im.PipelineAbort(f"{entry.name}: {reason}" + (f" [{tier_note}]" if tier_note else ""))
         units = spec.get("units", "eng")
         if units not in ("eng", "raw"):
             raise im.PipelineAbort(f"{entry.name}: units must be 'eng' or 'raw'")
@@ -234,6 +240,7 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
             "scaling_expression": entry.expression or "x", "units": entry.units,
             "resolver": {"status": verdict.status, "detail": verdict.detail, "source": verdict.source,
                          "decoders": verdict.decoders},
+            "policy_applied": applied, "danger_tier": tier_note,
             "cells": cells,
         })
 

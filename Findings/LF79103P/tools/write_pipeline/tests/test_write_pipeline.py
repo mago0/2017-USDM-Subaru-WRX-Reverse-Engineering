@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # .../tools
 
 from write_pipeline import cvn as cvnmod  # noqa: E402
+from write_pipeline import danger_tiers  # noqa: E402
 from write_pipeline import image as im  # noqa: E402
 from write_pipeline.cli import main as cli_main  # noqa: E402
 from write_pipeline.output import (BUILD_DIR, DEFAULT_S0_VERDICTS, DEFAULT_STOCK,  # noqa: E402
@@ -486,6 +487,73 @@ def test_axis_edit_guarded():
                              tmap(), resolver=res), "VERIFIED")
 
 
+# --- Tier 1/2 tables (data/danger_tiers.csv, derived from FLASH_DANGER_RANKING.md) ------------
+
+def test_danger_tiers_in_sync_with_ranking_doc():
+    """Fails when FLASH_DANGER_RANKING.md (or its inputs) changed and danger_tiers.csv was not regenerated:
+    python3 -m write_pipeline.danger_tiers --write"""
+    assert danger_tiers.OUT.read_text() == danger_tiers.render(danger_tiers.derive())
+
+
+def test_danger_tiers_content():
+    t = danger_tiers.load()
+    names = {n: tier for (_, n), tier in t.items()}
+    for n in ("Base Timing (EGR Off, TGV Open)", "Base Timing (EGR Active, TGV Closed)",
+              "Cranking Fuel RPM Multiplier (TGV Closed)", "Warm-Up Enrichment (TGV Open)",
+              "DAM Step Gain (FLKC Cell)"):
+        assert names.get(n) == 1, n
+    for n in ("Pedal Limits Disable", "EGR Enable", "Fail-Safe Rev Limit (Rail Pressure Fault)",
+              "Full-Load Reference Brake Torque (Monitor)", DTC_P000A):
+        assert names.get(n) == 2, n
+    dtc = [e for e in tmap().entries if e.layout == "dtcpair"]
+    assert all(names.get(e.name) == 2 for e in dtc) and len(dtc) == 228
+    assert TEST_TABLE not in names
+
+
+def test_danger_tiers_drift_detected():
+    text = danger_tiers.RANKING.read_text()
+    base = danger_tiers.derive(text)
+    # dropping the DAM row removes a Tier 1 table; a new Tier 1 item adds one
+    no_dam = "\n".join(l for l in text.splitlines() if "**DAM**" not in l)
+    assert danger_tiers.derive(no_dam) != base
+    extra = text.replace("**FUEL_ROLE** (D-34:", "**FUEL_ROLE** (D-34, D-01:")
+    assert len(danger_tiers.derive(extra)) == len(base) + 1
+    bad = text.replace("**PEDALLIM** (U-01:", "**PEDALLIM** (none:").replace("`0x0625C3`", "x")
+    try:
+        danger_tiers.derive(bad)
+    except ValueError as e:
+        assert "no table derived" in str(e)
+    else:
+        raise AssertionError("a ranking row with no table must fail")
+
+
+def test_tier_policy_raises_policy():
+    res = _s0()
+    without_g = next((e for e in tmap().entries
+                      if e.editable_reason() is None and e.layout == "plain"
+                      and res.verdict(e).status == VERIFIED and "ghidra" not in res.verdict(e).decoders.split("+")
+                      and not _protected(e)), None)
+    target = without_g or tmap().by_name[TEST_TABLE]
+    ed = edits({"table": target.name, "units": "raw", "cells": {"0": target.read_raw(stock())[0]}})
+    tp = lambda e: ((POLICY_REQUIRE_GHIDRA, "Tier 9 test") if e.name == target.name else (None, ""))  # noqa: E731
+    if without_g is not None:
+        run(stock(), ed, tmap(), resolver=res, policy="warn")  # passes without the tier policy
+        expect_abort(lambda: run(stock(), ed, tmap(), resolver=res, policy="warn", table_policy=tp),
+                     "Ghidra cross-check", "Tier 9 test")
+    fake = _Fixed(VERIFIED)  # no decoders recorded -> tier policy must refuse
+    expect_abort(lambda: run(stock(), ed, tmap(), resolver=fake, policy="warn", table_policy=tp), "Ghidra")
+    r = run(stock(), ed, tmap(), resolver=fake, policy="warn")
+    assert r.report["edits"][0]["policy_applied"] == "warn"
+
+
+def _protected(e) -> bool:
+    try:
+        static_guard(e)
+        return False
+    except im.PipelineAbort:
+        return True
+
+
 # --- output path policy and CLI ------------------------------------------------------
 
 def test_output_path_policy():
@@ -532,6 +600,19 @@ def test_cli_end_to_end():
     assert cli_main(["apply", str(unr), "-o", str(outdir / "rn.bin"), "--resolver", "none",
                      "--policy", "warn"]) == 0
     assert rep["resolver"]["policy"] == "require-verified"
+    # Tier 1/2: Base Timing gets require-verified-ghidra even under --policy warn
+    bt = tmap().by_name["Base Timing (EGR Off, TGV Open)"]
+    btj = outdir / "bt.json"
+    btj.write_text(json.dumps(edits({"table": bt.name, "units": "raw", "cells": {"0": bt.read_raw(stock())[0]}})))
+    assert cli_main(["apply", str(btj), "-o", str(outdir / "bt.bin"), "--policy", "warn"]) == 0
+    btrep = json.loads((outdir / f"bt.{LABEL_TOKEN}.bin.report.json").read_text())
+    assert btrep["edits"][0]["policy_applied"] == "require-verified-ghidra"
+    assert "Tier 1" in btrep["edits"][0]["danger_tier"]
+    # a tiers file naming a table without Ghidra evidence makes the CLI refuse it, even with warn
+    fake_tiers = outdir / "tiers.csv"
+    fake_tiers.write_text("storageaddress,name,tier,refs\n0x%06X,%s,2,test\n" % (bt.address, '"' + bt.name + '"'))
+    assert cli_main(["apply", str(btj), "-o", str(outdir / "bt2.bin"), "--policy", "warn",
+                     "--resolver", "none", "--danger-tiers", str(fake_tiers)]) == 2
     assert cli_main(["apply", str(ed), "-o", str(out)]) == 2  # exists, no --force
     assert cli_main(["apply", str(ed), "-o", str(out), "--force"]) == 0
     noedit = outdir / "noedit.json"

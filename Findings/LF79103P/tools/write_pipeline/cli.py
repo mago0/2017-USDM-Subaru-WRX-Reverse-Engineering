@@ -15,7 +15,8 @@ from . import image as im
 from .output import (DEFAULT_S0_VERDICTS, DEFAULT_STOCK, DEFAULT_TABLE_MAP, check_output_path, display,
                      write_outputs)
 from .pipeline import LABEL, run
-from .resolver import POLICIES, POLICY_REQUIRE_VERIFIED, NullResolver, S0CsvResolver
+from . import danger_tiers
+from .resolver import POLICIES, POLICY_REQUIRE_GHIDRA, POLICY_REQUIRE_VERIFIED, NullResolver, S0CsvResolver
 from .tablemap import TableMap
 
 
@@ -27,7 +28,16 @@ def cmd_apply(a) -> int:
         resolver = S0CsvResolver(a.s0_verdicts, im.STOCK_SHA256)
     else:
         resolver = NullResolver()
-    res = run(stock, edits, TableMap(a.table_map), resolver=resolver, policy=a.policy, cvn_report=True)
+    tiers = danger_tiers.load(Path(a.danger_tiers))
+
+    def tier_policy(entry):
+        t = tiers.get((entry.address, entry.name))
+        if t is None:
+            return None, ""
+        return POLICY_REQUIRE_GHIDRA, f"Tier {t} (FLASH_DANGER_RANKING.md): {POLICY_REQUIRE_GHIDRA} applied"
+
+    res = run(stock, edits, TableMap(a.table_map), resolver=resolver, policy=a.policy, cvn_report=True,
+              table_policy=tier_policy)
     paths = write_outputs(res, out, Path(a.stock))
     r = res.report
     print(f"{LABEL}")
@@ -96,6 +106,9 @@ def main(argv=None) -> int:
     ap.add_argument("--resolver", choices=("s0", "none"), default="s0",
                     help="s0: WS2 verdicts from --s0-verdicts (default); none: NOT_CHECKED for every table")
     ap.add_argument("--s0-verdicts", default=str(DEFAULT_S0_VERDICTS))
+    ap.add_argument("--danger-tiers", default=str(danger_tiers.OUT),
+                    help="Tier 1/2 tables (derived from FLASH_DANGER_RANKING.md); these always get "
+                         "require-verified-ghidra, whatever --policy says")
     vp = sp.add_parser("verify", help="check markers + checksum of an image")
     vp.add_argument("image")
     shp = sp.add_parser("show", help="show a table's stock values")

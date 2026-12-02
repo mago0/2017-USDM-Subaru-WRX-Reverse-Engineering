@@ -36,6 +36,12 @@ class NullResolver:
         return Verdict(NOT_CHECKED, "no descriptor resolver configured", self.name)
 
 
+def strictest(*policies: str) -> str:
+    """The strictest of the given policies (warn < require-verified < require-verified-ghidra)."""
+    order = {POLICY_WARN: 0, POLICY_REQUIRE_VERIFIED: 1, POLICY_REQUIRE_GHIDRA: 2}
+    return max((p for p in policies if p), key=lambda p: order[p])
+
+
 def gate(verdict: Verdict, policy: str) -> str | None:
     """Return an abort reason, or None when the edit may proceed under this policy."""
     if verdict.status not in VERDICTS:
