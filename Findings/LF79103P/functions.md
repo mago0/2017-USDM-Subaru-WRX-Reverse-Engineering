@@ -1,6 +1,6 @@
 # LF79103P — Functions
 
-The image contains **7,201 catalogued functions** (10,528 from the upstream pass, plus 1 added, minus 2,427 + 188 + 621 + 92 false entries removed) (`0x000074`–`0x1FF028`). The full list, each with how
+The image contains **7,492 catalogued functions** (10,528 from the upstream pass, plus 1 + 291 added, minus 2,427 + 188 + 621 + 92 false entries removed) (`0x000074`–`0x1FF028`). The full list, each with how
 many times it is referenced, is in `data/functions.csv` (address, ref_count). Function boundaries and
 reference counts were taken from the upstream Ghidra pass (`2017_WRX_ROM_DUMP_DISASSEMBLED.txt`) and
 spot-checked against our own Capstone disassembly; the ones documented below were disassembled directly
@@ -10,7 +10,17 @@ One entry was added on 2026-12-02 from harness evidence (missing from the upstre
 parent (one static reference, a literal at `0x1E374C`; `emu/specs/cam_blends_d09_d16.spec`); its `ref_count` is that
 one reference. The entry `0x08A0F0` was corrected to `0x08A0F4` on 2026-12-02: `0x8A0D0`-`0x8A0F3` is the literal pool of the
 preceding function, and the task body (an OS task entry with no prologue) starts at `0x8A0F4`
-(`emu/specs/selftest_task_loop.spec`). On 2026-12-02, 2,427 entries were removed because they are literal-pool words, not code: a PC-relative load
+(`emu/specs/selftest_task_loop.spec`).
+
+On 2026-12-02, 291 missing function starts were added (`data/functions_added.csv`, method `tools/find_missing_functions.py`
+with `emu/ghidra_scripts/LF79Flow.java`, iterated to a fixpoint in six passes). Each is a `bsr` target, a `jsr`/`jmp @Rn`
+target loaded from a literal, a `movi20`/`movi20s` thunk target, or a push prologue after padding that follows a return.
+The referencing code lies on a catalogued body in both decoders, and the candidate's body is identical in Ghidra SLEIGH
+and Capstone, decodes fully, ends in a return or jump, contains no literal word and does not overlap catalogued code
+mid-instruction. Examples: `0x13E9E0` (prologue after padding), `0x13F74C` (after the thunk at `0x13F730`). `ref_count`
+for these is the number of call / jump references found. On a fresh import all 291 are Ghidra function starts (70 as thunks).
+
+On 2026-12-02, 2,427 entries were removed because they are literal-pool words, not code: a PC-relative load
 in another function reads each of them as data, in both Ghidra SLEIGH and Capstone, and no call reaches them
 (list and evidence: `data/functions_removed_literal_pool.csv`; method: `emu/ghidra_scripts/LF79FalseEntries.java`).
 A second pass on WS2's list (`data/s0_false_entries.csv`) removed 188 more: 179 literal-pool words, 8 code labels inside
