@@ -1,6 +1,6 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 (FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
+> **Status as of 2026-12-02 (FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity CONFIRMED; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
 > (FUEL_ROLE aggregator → injector-pulse link found; fuel-cut sources and the engine-state machine; S0 request rows; before
 > that WS3 dependencies, integrity checks, writer hunts, SCALE255/CAM; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
@@ -77,6 +77,8 @@
   and sensor 1's result is the pedal input of all Requested Torque maps (§4.1).
 - **Landed — AXISSRC / D-56 (`da33645`):** the TGV-closed decay delay's X input is the sibling's coolant variable `FFF88DD6`
   (coolant latched by `FUN_0008C814`) (§4.1).
+- **Landed — GKWH / D-66 ((this commit)):** the gear-advice map is fuel per unit energy, compared between gears at equal
+  power (quantity CONFIRMED); its x/32 g/kWh scale is plausible but not fixed by the code (§4.1).
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
   via a request-driven or interrupt-path writer — owned by the harness worker;
   remaining static clusters (CAT, TIPIN, DASHPOT, DAM, MONITOR, PEDALLIM, and the unstarted S1/S2 set).
@@ -117,6 +119,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | (this commit) | §4 / §4.1: GKWH / D-66 quantity **CONFIRMED**, scale **UNDECIDABLE-STATIC**: gear advice compares the map at equal power between gears (fuel per unit energy); undefined margins `0x3F906` / `0x3F908`; `emu/specs/gkwh_d66.spec` (21), 4 `verify_findings.py` assertions; plan status overlay |
 | 2026-12-02 | `da33645` | §4 / §4.1: AXISSRC / D-56 **CONFIRMED** (High): same X input as the sibling, coolant latched in `FFF88DD6`; `emu/specs/axissrc_d56.spec` (14), 5 `verify_findings.py` assertions; plan status overlay |
 | 2026-12-02 | `9c1f88e` | §4 / §4.1: PEDAL / D-62 **CONFIRMED** (High): `0x62AA6` shapes both pedal sensors; sensor 1's result is the Requested Torque pedal input `FFF88DEE`; `emu/specs/pedal_d62.spec` (37), 5 `verify_findings.py` assertions; plan status overlay, `FLASH_DANGER_RANKING.md` PEDAL row |
 | 2026-12-02 | `1bbb98a` | D-34 load question closed: `FFF8C910` = air g/min × 1280 (speed-density `FUN_0012C10C`, R from undefined byte `0x333CC`); `warmup_axes.spec` 23 assertions; `0x333CC` added to `data/undocumented_calibration.csv` |
@@ -200,7 +203,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `PEDAL` | 1 | D-62 | S1 | **CONFIRMED** | High | Both pedal sensors go through `0x62AA6` (sensor 1 via axis `0x62AC6`, sensor 2 via the identical copy `0x62AE6`); sensor 1's result × `FE6`/255, min `C1CE`, is `FFF88DEE`, the pedal (X) input of the 8 Requested Torque maps (Monitor maps: `FFF89372`, same formula). Sensor 2 is used only when sensor 1 is faulted (capped at 15 %). Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/pedal_d62.spec` (37). §4.1, commit `9c1f88e` |
 | `MONITOR` | 6 | D-63, D-64, G-15, G-16, G-17, G-18 | S3 | **IN PROGRESS** | — |  |
 | `VDC` | 1 | D-65 | S2 | **NOT STARTED** | — |  |
-| `GKWH` | 1 | D-66 | S1 | **NOT STARTED** | — |  |
+| `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (quantity) / **UNDECIDABLE-STATIC** (scale) | High (quantity) / Low (scale) | `FUN_00125288` reads the map at the current gear and at the gears above / below **at the same power** (P = torque × rpm / 9549.3 kW) and advises the gear with the smallest value (margins from undefined cal `0x3F906` / `0x3F908`): a consumption per unit energy, as g/kWh is. The code never fixes the absolute scale (all comparisons are proportional); stock / 32 = 240.7–821.5, a plausible BSFC range. Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/gkwh_d66.spec` (21). §4.1, commit (this commit) |
 | `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **NOT STARTED** | — |  |
 | `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
 | `REVCUT` | 1 | G-01 | S1 | **NOT STARTED** | — |  |
@@ -212,6 +215,27 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### GKWH / D-66 — Gear Advice Consumption Map `0x3FE0A`: quantity CONFIRMED, scale UNDECIDABLE-STATIC — 2026-12-02, commit (this commit)
+- Claim: scaling units "g/kWh (inferred)" (x/32).
+- Consumer `FUN_00125288` (cross-decoded, 896 instructions, 0 mismatches; 5 KNOWN-SZ FMOV forms):
+  - `C_cur` = Map(torque, rpm) via descriptor `0x6996C`, torque = raw × 0.0125 − 200 N·m, rpm = raw × 0.1953125 (the map's axes
+    use the same scalings: 40–420 N·m, 800–6400 rpm).
+  - P = torque × rpm / 9549.3 (kW; also stored × 32.7675 in `FFF85846`).
+  - For the gear above and below: torque = P × 9549.3 / rpm in that gear (clamped by torque tables `0x69980` / `0x6998C`),
+    `C_up` / `C_down` = Map at that point (descriptors `0x69998` / `0x699AC`).
+  - Advice = smallest of `C_cur`, `C_down` − 2 × `C_cur` × 3 / 200, `C_up` − 2 × `C_cur` × (−30) / 200; the 3 and −30 are
+    undefined calibration words `0x3F908` / `0x3F906` (`data/undocumented_calibration.csv`).
+- Dimensional reading: fuel rate = C × P, and P is the same in all three gears, so comparing C compares fuel rates. C is
+  therefore fuel per unit energy, the kind of quantity g/kWh measures. The plan's method expected an explicit C × P; the
+  code instead holds P fixed, which is equivalent. The falsifier (used as a torque or a time) did not fire.
+- Scale: every comparison is proportional to C, so the code does not fix the x/32 = g/kWh scale. Stock values / 32 are
+  240.7–821.5, lowest (about 245) near 160 N·m / 1600–2400 rpm and rising at high load and rpm: the shape and level of a
+  turbo engine's BSFC map in g/kWh. Recorded as plausible, not proven.
+- Emulation (`emu/specs/gkwh_d66.spec`, 2 cases, 21 assertions): 160 N·m / 2000 rpm → 243.7, P = 33.51 kW, gear above at 1500 rpm
+  → 213.3 N·m → 268.4, gear below at 2667 rpm → 120 N·m → 253.9: stay. 40 N·m / 6000 rpm → 619.3; gear above at 3000 rpm → 80 N·m
+  → 292.9: upshift advised (`FFF85855` = 1, advised gear 4).
+- Verdict: quantity **CONFIRMED** (consumption per unit energy compared at equal power); absolute scale **UNDECIDABLE-STATIC**.
 
 #### AXISSRC / D-56 — Post-Start Idle Air Decay Delay (TGV Closed) `0x2E4C4`: coolant input CONFIRMED (High) — 2026-12-02, commit `da33645`
 - Claim (inferred): "Its coolant input is inferred from the sibling table" (sibling: Post-Start Idle Air Decay Delay `0x2D824`).

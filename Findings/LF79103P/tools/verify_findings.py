@@ -252,6 +252,18 @@ check(words(0x8C830, "d57f6651d17fa00421610500b000d17d2151") and u32(0x8CA30) ==
 check(words(0x78FA8, "640d4418000000a04484") and u32(0x79190) == 0xFFF891B0 and words(0x8C754, "4408440005f0b000345ce0054494"),
       "D-56: FFF891B0 = (E70 - 0xA00) * 256 / 160 and FFF88DD4 = (E78 * 8 - 0x5000) / 5: same unit (x/409.6 - 40 C)")
 
+# GKWH / D-66 Gear Advice Consumption Map 0x3FE0A (emu/specs/gkwh_d66.spec)
+check(all(u32(d + 16) == 0x3FE0A and u32(d + 4) == 0x3F95A and u32(d + 12) == 0x3F982 for d in (0x6996C, 0x69998, 0x699AC))
+      and words(0x125646, "0460996c") and words(0x1257E8, "04609998") and words(0x125880, "046099ac"),
+      "D-66: FUN_00125288 looks the map up three times (current gear, gear above, gear below) via descriptors 0x6996C / 0x69998 / 0x699AC")
+check(u32(0x125778) == 0x46153533 and u32(0x125770) == 0x3C4CCCCC and u32(0x12576C) == 0xC3480000 and u32(0x125774) == 0x3E480000
+      and u32(0x1259E0) == 0x46153533 and u32(0x1259D4) == 0x467A0000 and u32(0x1259D8) == 0x42A00000,
+      "D-66: power = (torque raw * 0.0125 - 200) * rpm raw * 0.1953125 / 9549.3 (kW); torque in the other gear = P * 9549.3 / rpm, raw = T * 80 + 16000")
+check(words(0x12567E, "0730f9068571") and words(0x125688, "000000c8") and words(0x1256B6, "6071") and u16(0x3F906) == 0xFFE2 and u16(0x3F908) == 3,
+      "D-66: margins = current consumption * (cal 0x3F908 = 3, 0x3F906 = -30) / 200, doubled when compared (undefined calibration)")
+check(min(u16(0x3FE0A + 2 * i) for i in range(400)) / 32 > 240 and max(u16(0x3FE0A + 2 * i) for i in range(400)) / 32 < 830,
+      "D-66: stock map / 32 lies in 240.7-821.5 (a BSFC range in g/kWh)")
+
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

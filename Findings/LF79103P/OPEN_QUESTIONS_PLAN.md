@@ -97,6 +97,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-62 Accelerator Pedal Scaling** (0x062aa6) — CONFIRMED (CAMPAIGN.md §4 PEDAL): see cluster `PEDAL` below.
 - **D-63 Throttle Opening Map Reference Torque (Monitor)** (0x04fcc2) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **D-64 Full-Load Reference Brake Torque (Monitor)** (0x053df0) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **D-66 Gear Advice Consumption Map** (0x03fe0a) — CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH): see cluster `GKWH` below.
 - **G-02 Transient Fuel Film Target** (0x03d0a6) — CONFIRMED (CAMPAIGN.md §4 FILM): see cluster `FILM` below.
 - **G-15 Throttle Opening from Target Torque (TGV Closed, Monitor)** (0x04f878) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-16 Throttle Opening from Target Torque (TGV Open, Monitor)** (0x04f414) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
@@ -206,7 +207,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-66 | Gear Advice Consumption Map (0x03fe0a) | "Scaling units: "g/kWh (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:45793 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67561` | NOT STARTED (CAMPAIGN.md §4 GKWH) |
+| D-66 | Gear Advice Consumption Map (0x03fe0a) | "Scaling units: "g/kWh (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:45793 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67561` | CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH) |
 
 #### `ATCVT` — phase S1, 1 item(s)
 
