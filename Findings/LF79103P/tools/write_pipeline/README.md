@@ -289,6 +289,23 @@ list in sync with the ranking doc, drift detected, tier policy raises `warn` to 
 keep-stock list in sync and covering §2.1, refused by default (bit-level), per-byte override with the Ghidra
 policy and recorded, unused or blanket overrides refused. The stock file hash is checked before and after the run.
 
+## Undocumented calibration (`data/undocumented_calibration.csv`)
+
+The harness thread lists calibration the code reads that no definition names (12 entries today, e.g. the
+film tables `0x3CFBB`, `0x3D00B`, `0x3CFFB` and scalars `0x22BE2`, `0x333CC`, `0x3F906`). `undocumented.py`
+loads it (`end` is inclusive; a `reader` of "see 0x..." inherits that entry's reader).
+
+- **Refused, no override:** any edit (data or axis) whose bytes overlap an entry aborts under every policy;
+  the message names the entry, its role, its evidence and commit. `pipeline.run()` loads the list by
+  default (`undocumented=` replaces it); no defined table overlaps an entry today, so this guards future
+  definitions and axis/region mistakes.
+- **Shared-reader note:** when a function that reads an edited defined table also reads an undocumented
+  entry, the report says so (`undocumented_reader_note`; JSON, Markdown, CLI `NOTE`), because the reader
+  then combines the edit with undocumented stock values. Derivation: S0 `call_sites` of the table ->
+  nearest preceding entry in `data/functions.csv` -> compared with the `FUN_` names in the entry's
+  `reader` column. Needs the S0 resolver; 12 defined tables get the note today (transient-film family,
+  Injector Scaling). Approximate where `functions.csv` misses an entry.
+
 ## Open items
 
 - **EGR permit gate selector `0x37C0B` bit 6** (listed in §2.1 and `failsafe_protected_cells.csv`) has no
@@ -298,7 +315,7 @@ policy and recorded, unused or blanket overrides refused. The stock file hash is
   documented under the §2.1 table in `FLASH_DANGER_RANKING.md`, not enforced by this tool.
 - Live check of the CVN model (stock mode 09 read, `CVN_NOTE.md`), parked for Matt (L0).
 
-## Limitations (v1.8)
+## Limitations (v1.9)
 
 - Axis edits only in raw units and only for S0 VERIFIED tables. Masked / `skipCells` tables only in the
   dtcpair shape.

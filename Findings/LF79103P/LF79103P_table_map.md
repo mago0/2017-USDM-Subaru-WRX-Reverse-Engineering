@@ -25,7 +25,7 @@ Calibration words that the code reads but no definition names are listed in `dat
 `tools/write_pipeline` cannot select them; treat them as keep-stock until a cluster confirms their role. Found so far:
 the transient fuel film retention tables `0x3CFBB` (axes `0x3CFAB` / `0x3CFB3`), `0x3D00B`, `0x3CFFB`, the film-term
 negative gain `0x3D040` and upper limit `0x3D050`, the film increment scale `0x3D090`, the engine displacement
-`0x22BE2` used by the air-mass and load calculations, the gas-constant byte `0x333CC`, and the gear-advice margins `0x3F906` / `0x3F908` (`CAMPAIGN.md` §4.1, FILM / G-02 and D-34).
+`0x22BE2` used by the air-mass and load calculations, the gas-constant byte `0x333CC` and its parallel constant byte `0x333D0`, and the gear-advice margins `0x3F906` / `0x3F908` (`CAMPAIGN.md` §4.1, FILM / G-02 and D-34).
 
 ## Categories
 

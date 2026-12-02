@@ -103,3 +103,20 @@ expect 0xFFF8C910 4 0x002E4746
 expect 0xFFF8B3E6 2 0x5BA0
 expect 0xFFF8ABB6 1 0x5B
 end
+
+# Parallel calculation FUN_0012C190 (same task, output FFF8C918): the same speed-density form with a constant
+# K = 200 + 0.5 * byte 0x333D0 (stock 255 -> 327.5) where FUN_0012C10C uses R = 287; stored as (value + 0.1) * 5.
+# Role of K and of C918 (read by FUN_0012BBFC) not established; 0x333D0 is undefined in the definitions.
+case sd_c190_standard    # same inputs as sd_air_standard: 2000 * 0.002 / 2 * 101325 / (327.5 * 298) * 1000 = 2076.44 -> 10382
+pc 0x12C190
+reg fr4 0x47C5E680
+reg fr5 0x3F800000
+reg r4 10240
+reg r5 75
+reg r6 1
+reg r7 0xFFF8C918
+watch 0xFFF8C918 0xFFF8C91C
+expectend RETURNED
+expect 0xFFF8C918 4 0x0000288E
+end
+
