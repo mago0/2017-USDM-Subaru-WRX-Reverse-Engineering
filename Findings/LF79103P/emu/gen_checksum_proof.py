@@ -21,6 +21,8 @@ import json
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # importing tools/write_pipeline must not leave __pycache__ in the tree
+
 HERE = Path(__file__).resolve().parent
 LF = HERE.parent
 REPO = LF.parent.parent

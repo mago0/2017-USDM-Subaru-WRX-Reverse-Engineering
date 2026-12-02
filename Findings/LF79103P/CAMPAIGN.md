@@ -1,8 +1,8 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 1:40 AM ET.** Reflects branch `ecu-findings-lf79103p` through commit `2d80d82`
-> (writer hunts: EGRREQ setter and BASETIMING gate writers found, `FFF99846` bit1 not found; before that SCALE255 and CAM
-> two-tool + emulator; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
+> **Status as of 2026-12-02 2:00 AM ET.** Reflects branch `ecu-findings-lf79103p` through commit `b0b0699`
+> (firmware integrity checks located and the WS1 pipeline outputs proven to pass them in emulation; before that writer hunts
+> and SCALE255/CAM two-tool + emulator; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
 > **Static-cluster validation: IN PROGRESS.** **BASETIMING, FAILSAFE, SCALE255 and CAM now meet the plan's standard, and so does the EGRREQ setter**
 > (Ghidra SLEIGH + Capstone cross-decode with 0 mismatches, `verify_findings.py` assertions with 0 failures, plus emulator
@@ -53,6 +53,15 @@
 - **Landed — writer hunts (`2d80d82`):** EGRREQ `FFF8B05E` bit5 setter (`0x146C04`); BASETIMING task gates `FFF8938A`
   bit7 (`0x1E25A8`) and `FFF892DB` bit6 (`FUN_0008B9C4` and two siblings); `FFF99846` bit1 setter **not found** (§4.1).
   387 functions missing from `data/functions.csv` were created for the scans (`LF79AddFunctions.java`).
+- **Landed — firmware integrity checks (`b0b0699`):** the boot routine `0x000C54` is a marker check only (word `0x6000` ==
+  `0x5555`, word `0x1FFFF2` == `0xAAAA`, word `0x006C` == word `0x6010`; `FFF99819` bit1 = fail). FA20Sum16 (u16 sum over
+  `0x6000`–`0x1FFFFF` == `0x5AA5`, expected value read from `0x1FFFE0`) is checked by the application background task
+  `FUN_000A4C0C` (`FFF99819` bit6 / `FFF8A792` bit0 = fail) and by the diagnostic RoutineControl handler `0x319E`
+  (response `0x71` / `0x7F 0x31 0x22`); `0xC52D2` applies the same sum to a downloaded range. In emulation, stock and the
+  WS1 pipeline's `no_edit` and `one_cell_test_edit` outputs pass all three; the edit without its correction word fails both
+  sums (`emu/specs/checksum_proof.spec`, 38 assertions; images built in memory, no `.bin` written). The rule the pipeline
+  implements matches the firmware's own checks. Not covered: the CVN (`FUN_00078C04` looks like it, seed `0xE6F8456C`) and
+  any check run only by the bootloader during reflash.
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; FUEL_ROLE `FFF8B5D0` → `FFF8C720` link (needs an
   engine-running RAM state); `FFF99846` bit1 via a request-driven or interrupt-path writer — owned by the harness worker;
   remaining static clusters (CAT, TIPIN, DASHPOT, DAM, MONITOR, PEDALLIM, and the unstarted S1/S2 set).
@@ -91,7 +100,8 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-02 | (this commit) | §4 / §4.1: EGRREQ setter FOUND (two-tool + emulator); BASETIMING caveat 3 gate writers FOUND; `FFF99846` bit1 setter NOT FOUND (routes ruled out listed) |
+| 2026-12-02 | `b0b0699` + this commit | Firmware integrity checks located (boot marker check `0xC54`, background FA20Sum16 `FUN_000A4C0C`, RoutineControl `0x319E`); `emu/specs/checksum_proof.spec` 38 assertions: WS1 pipeline outputs pass all three in emulation; 7 `verify_findings.py` assertions |
+| 2026-12-02 | `b7da21f` | §4 / §4.1: EGRREQ setter FOUND (two-tool + emulator); BASETIMING caveat 3 gate writers FOUND; `FFF99846` bit1 setter NOT FOUND (routes ruled out listed) |
 | 2026-12-02 | `2d80d82` | Writer hunts: `LF79AddFunctions.java` (387 uncatalogued functions), `LF79WriteHunt.java`, `script-rw`, `expectmask`; `egrreq_u03` (20 assertions); 970 more instructions cross-decoded, 0 mismatches; 5 `verify_findings.py` assertions |
 | 2026-12-02 | `d8c1eaf`, `3cd60af` | WS2 S0 resolver M1: design doc + direct-reference resolver; 8 reviewed lookup-routine signatures; stock table map 174 VERIFIED / 0 MISMATCH / 1,365 UNRESOLVED (`data/s0_verdicts.csv`); Base Timing anchor and `verify_findings.py` descriptor checks reproduced (`test_s0_resolver.py`, 0 failures) |
 | 2026-12-02 | `cbe1a83` | §4 / §4.1: SCALE255 and CAM to two-tool + emulator; CAM flag writer found; FUEL_ROLE final hop found (link to the aggregator still open); `FLASH_DANGER_RANKING.md` SCALE255 note |
