@@ -113,7 +113,7 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-02 | (this commit) | `OPEN_QUESTIONS_PLAN.md` regenerated with a status overlay (`data/open_questions_status.csv`, 107 items from §4 / §5); generator carries the delay-slot result paragraph and writes LF CSVs (a plain re-run reproduces the previous files byte for byte); §9 rule 1 |
+| 2026-12-02 | `1f7a445` | `OPEN_QUESTIONS_PLAN.md` regenerated with a status overlay (`data/open_questions_status.csv`, 107 items from §4 / §5); generator carries the delay-slot result paragraph and writes LF CSVs (a plain re-run reproduces the previous files byte for byte); §9 rule 1 |
 | 2026-12-02 | `e74e5a4` | `data/undocumented_calibration.csv`: 9 calibration words the code reads that no definition names (film retention `0x3CFBB` + axes, `0x3D00B`, `0x3CFFB`, film gain `0x3D040`, upper limit `0x3D050`, scale `0x3D090`, displacement `0x22BE2`); note in `LF79103P_table_map.md`; FILM record names `0x22BDE` as Injector Scaling (defined) |
 | 2026-12-02 | `6e1f2f8` | §4 / §4.1: FUEL_ROLE / D-34 warm-up Y axis identified: `FFF8ABB6` = engine load (`FFF8B3E6` >> 8, the Base Timing load; % of 1.293 g/rev); `warmup_axes.spec` +12 assertions, 4 `verify_findings.py` assertions; `FLASH_DANGER_RANKING.md` FUEL_ROLE row |
 | 2026-12-02 | `920f737` | §4 / §4.1: FILM / G-02 **CONFIRMED** (High): target rise → difference added per cylinder, decays ×0.985 per injection; decay tables `0x3CFBB`/`0x3D00B`/`0x3CFFB` undefined in the definitions; `emu/specs/film_g02.spec` (52), 11 `verify_findings.py` assertions; `FLASH_DANGER_RANKING.md` FILM row |
