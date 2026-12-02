@@ -226,6 +226,8 @@ These checks run first. Each one only adds to the reasons; none of them can make
 
 ## 6. Verdict rules
 
+The current reason and note codes are in section 12 (M2); this section gives the rules.
+
 The verdict precedence is **MISMATCH > UNRESOLVED > VERIFIED**: any mismatch reason wins. Every reason code is
 written to the CSV.
 
@@ -431,3 +433,95 @@ about 30 s for the tests.
 are `0x1AF974` (114), `0x1AF6D8` (72), `0x1B503C` (52), `0x1AF664` (48), `0x1B3238` (44), `0x1B00FC` (41),
 `0x1B3018` (39) and `0x1B13B4` (30). Also in M2: 1D/switch access widths, array detection,
 `s0_harness_requests.csv`, and T6-T8.
+
+### M2 - done (2026-12-02)
+
+**Result** (stock definitions; `data/s0_verdicts.csv`):
+
+| | VERIFIED | MISMATCH | UNRESOLVED |
+|---|---|---|---|
+| All 1,539 tables | 1,117 | 0 | 422 |
+| Plan items with a ROM address (105) | 92 | 0 | 13 |
+
+`test_s0_resolver.py` (T0-T8) gives 0 failures; `verify_findings.py` gives 0 failures.
+
+**Lookup classes now supported:**
+
+- **Layout A** descriptors (2D 12 bytes / 3D 20 bytes, section 2).
+- **Layout B** descriptors, 12 bytes: `+0` data, `+4` axis, `+8` n (byte 0). They are in `0x6D0xx` and
+  `0x1F8xxx`. They hold the sensor scalings (IAT, coolant, oil, A/F, fuel level, battery temperature, P0087 limit).
+- **Implicit-axis curves:** r4 is the data pointer itself, and the routine fixes 16 cells and an evenly spaced axis.
+  These are `0x75CC` (uint16 cells, input 0..0xF000), `0x7398` (uint8 cells, input 0..240) and `0x74BC` (uint16
+  cells, input 0..240). The definitions for these tables have no axis address, which agrees.
+- **1D tables and bit switches:** each constant load of a calibration address is followed forward. A read at exactly
+  the address with the storage width (byte bit ops for switches) gives VERIFIED.
+
+**Signatures.** `tools/s0_propose.py` (Capstone dataflow, devbox) proposes a signature for every routine called with a
+descriptor candidate in r4 and writes `data/s0_routines.csv` (107 routines). `tools/s0_routines.py` holds 22
+hand-reviewed signatures, which override the proposals. Only unambiguous proposals with the exact descriptor field set
+are used (`review=auto`). T8 checks that no such proposal contradicts a hand review. One proposer error (`0x1B3DE0`,
+taint across a delay slot) was caught by the definition cross-check, and mixed sign evidence now gives `?` (hand
+review). `NOT_LOOKUP` excludes `0x78D42`, a word checksum that is called with descriptor-like pointers.
+
+**Other changes:**
+
+- Block dataflow depth 24, memoised. Loops stay conservative: the back-edge path runs out of depth and empties the
+  state.
+- Descriptor candidates accept axes in `0x6000`-`0x66000`: shared ROM axes at `0x6284` (uint8 0x00..0xF0) and
+  `0x6304` (uint16 0..0xF000).
+- `data/s0_descriptors.csv` now has `layout`, the axis types and `defined`. **1,008 of the 2,103 resolved descriptors
+  point at data with no definition** (undocumented tables).
+- `data/s0_harness_requests.csv` (section 7) lists every harness-relevant UNRESOLVED table, plus lookup calls whose r4
+  is not a ROM descriptor. One descriptor is built in RAM (`0xFFF85A04`, call `0x12AD82`).
+
+**Current reason codes:**
+
+| Verdict | Code | Meaning |
+|---|---|---|
+| MISMATCH | `OFFSET_INTO_OBJECT` | Address strictly inside a resolved data/axis extent, or a 1D address inside a table |
+| MISMATCH | `KIND`, `DIMS`, `AXIS_ADDR`, `CELL_TYPE` | Definition differs from the descriptor / routine. `AXIS_ADDR` is also given when the definition names an axis for an implicit-axis table |
+| MISMATCH | `DESC_CONFLICT` | Descriptors, routines or implicit lookups for the same data disagree |
+| MISMATCH | `ALIGN` | A 16/32-bit axis or data start is odd (SH-2A address error) |
+| MISMATCH | `EXTENT`, `AXIS_ORDER`, `OVERLAP`, `BASELINE:*` | As section 6.2 |
+| MISMATCH | `ACCESS_WIDTH` | 1D/switch is read only with other widths |
+| UNRESOLVED | `TARGET_UNKNOWN` | r4 = the descriptor at a call whose target is not a constant (spilled or loop-carried) |
+| UNRESOLVED | `ARRAY_MEMBER` | Descriptor reached only through a loaded array base (computed index) |
+| UNRESOLVED | `DESC_UNREFERENCED` | Descriptor exists; no reference of any kind found |
+| UNRESOLVED | `NO_DESCRIPTOR` | No descriptor or implicit lookup reaches the data |
+| UNRESOLVED | `ROUTINE_UNREVIEWED` | The routine signature is ambiguous and not hand-reviewed |
+| UNRESOLVED | `NO_ACCESS_FOUND` | 1D: loaded as a constant, but no read through it was found on the fall-through path |
+| UNRESOLVED | `NO_REFERENCE` | 1D: no constant load or base+displacement read reaches it |
+
+**Notes** (informational; do not change the verdict):
+
+| Note | Meaning |
+|---|---|
+| `SIGN_BY_CALLER` | Step lookup returns the raw cell; only the width was checked |
+| `DEF_AXIS_MISSING:<addr>` | The definition has no axis address; the ROM axis is given |
+| `AXIS_IMPLICIT` | Implicit-axis curve |
+| `ACCESS:<op><width>`, `BITS:<n>`, `MIXED_WIDTH` | 1D/switch reads seen (`ld` sign-extending, `ldu` zero-extending, `bit` byte bit op) |
+| `DATA_LOADED_DIRECTLY:<sites>` | The data address is loaded by code without a descriptor (often an implicit-axis call with an unknown target) |
+| `SIBLINGS:<addrs>` | Same-shape resolved tables a whole number of table sizes away (suggests base + k × size) |
+
+The `decoders` column says which tools back each VERIFIED row:
+
+- `own+capstone-hand`: a hand-reviewed routine;
+- `own+capstone-auto`: an auto proposal;
+- `own`: 1D/switch reads.
+
+The Ghidra cross-decode is still M5.
+
+**Plan items still UNRESOLVED (13).** The harness thread needs these; they are listed first in
+`s0_harness_requests.csv`:
+
+- `TARGET_UNKNOWN`: D-11 … D-16 (cam targets), D-31 … D-33 (after-start enrichment 3);
+- `ARRAY_MEMBER`: U-02;
+- `NO_DESCRIPTOR`: D-37;
+- `NO_ACCESS_FOUND`: D-17 (`0x35286`);
+- `NO_REFERENCE`: G-01 (`0x2431A`).
+
+**Next:**
+
+- **M3:** axis-input and output RAM endpoints for the direct sites.
+- **M4:** ingest the harness CSV.
+- **M5:** Ghidra cross-decode of the loading sites and of the hand-reviewed routines, and the WS1 `resolve()` gate.

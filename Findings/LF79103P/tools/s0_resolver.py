@@ -30,7 +30,8 @@ ROUTINES_CSV = os.path.join(FINDINGS, 'data', 's0_routines.csv')
 ROUTINES = load_routines(ROUTINES_CSV)
 STOCK_SHA256 = '815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab'
 CAL = (0x10000, 0x66000)            # calibration data (memory_map.md, "Calibration block")
-DESC_SCAN = (0x60000, 0x74000)      # where descriptor candidates are scanned for
+DESC_SCANS = ((0x60000, 0x74000), (0x1F8000, 0x1FFFF0))   # descriptor candidate windows
+AXIS_ROM = (0x6000, CAL[1])         # axes may also sit in the constant area below CAL (shared axes, e.g. 0x6284)
 CODE_HI = 0x1F0000                  # live vector table starts here
 DEPTH = 24                          # predecessor depth for the block dataflow (entry_state)
 WIDTH = {'int8': 1, 'uint8': 1, 'int16': 2, 'uint16': 2, 'int32': 4, 'uint32': 4, 'any8': 1, 'any16': 2, 'any32': 4}
@@ -136,9 +137,9 @@ def in_cal(a, n=1):
 
 
 def structural_candidates(rom):
-    """Section 5.1: word-aligned 2D/3D descriptor candidates in DESC_SCAN. Hints only."""
+    """Section 5.1: word-aligned 2D/3D descriptor candidates in DESC_SCANS. Hints only."""
     out = []
-    for a in range(DESC_SCAN[0], DESC_SCAN[1], 4):
+    for a in (x for lo, hi in DESC_SCANS for x in range(lo, hi, 4)):
         for layout in LAYOUTS:
             d = read_descriptor(rom, a, layout)
             if not d.pad_ok or not (2 <= d.nx <= 64) or not in_cal(d.data):
@@ -146,7 +147,7 @@ def structural_candidates(rom):
             axes = [d.x_axis] + ([d.y_axis] if d.kind == '3D' else [])
             if d.kind == '3D' and not (2 <= d.ny <= 64):
                 continue
-            if all(in_cal(ax, 1) for ax in axes):   # alignment is checked per signature (ALIGN)
+            if all(AXIS_ROM[0] <= ax < AXIS_ROM[1] for ax in axes):   # alignment: per signature (ALIGN)
                 out.append(d)
     return out
 
@@ -634,7 +635,8 @@ class Resolver:
             axes = [(p, n, t or 'uint8') for p, n, t in axes]
         if any(p % min(WIDTH[t], 2) for p, _, t in axes) or lo % min(w, 2):
             bad.append('ALIGN')     # SH-2A word/long accesses must be aligned
-        if not in_cal(lo, hi - lo) or not all(in_cal(p, n * WIDTH[t]) for p, n, t in axes):
+        if not in_cal(lo, hi - lo) or not all(AXIS_ROM[0] <= p and p + n * WIDTH[t] <= AXIS_ROM[1]
+                                              for p, n, t in axes):
             bad.append('EXTENT')
         else:
             for p, n, t in axes:
@@ -743,11 +745,15 @@ def write_reports(res, outdir):
                         res.rom.sha256, VERSION])
     with open(os.path.join(outdir, 's0_descriptors.csv'), 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
-        w.writerow(['descriptor', 'kind', 'nx', 'ny', 'x_axis', 'y_axis', 'data', 'routines', 'cell_type'])
+        w.writerow(['descriptor', 'layout', 'kind', 'nx', 'ny', 'x_axis', 'y_axis', 'data', 'routines',
+                    'cell_type', 'x_axis_type', 'y_axis_type', 'defined'])
+        defined = {int(r['storageaddress'], 16) for r in res.defs}
         for a in sorted(res.desc):
             d = res.desc[a]
-            w.writerow([_h(a), d.kind, d.nx, d.ny if d.kind == '3D' else '', _h(d.x_axis), _h(d.y_axis),
-                        _h(d.data), ' '.join(map(_h, res.routine_of(a))), res.cell_type(a) or ''])
+            ax = res.axes(d)
+            w.writerow([_h(a), d.layout, d.kind, d.nx, d.ny if d.kind == '3D' else '', _h(d.x_axis), _h(d.y_axis),
+                        _h(d.data), ' '.join(map(_h, res.routine_of(a))), res.cell_type(a) or '', ax[0][2] or '',
+                        (ax[1][2] or '') if len(ax) > 1 else '', int(d.data in defined)])
     with open(os.path.join(outdir, 's0_references.csv'), 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['call_site', 'routine', 'descriptor', 'r4_site', 'how', 'in_delay_slot', 'abi_assumed',
@@ -756,7 +762,51 @@ def write_reports(res, outdir):
             for c in sorted(res.desc_calls[a], key=lambda c: c.call):
                 w.writerow([_h(c.call), _h(c.routine), _h(a), _h(c.r4_site), c.how, int(c.in_slot), int(c.abi),
                             'direct'])
+        for a in sorted(res.implicit):          # implicit-axis curves: r4 is the data pointer itself
+            for c in sorted(res.implicit[a], key=lambda c: c.call):
+                w.writerow([_h(c.call), _h(c.routine), _h(a), _h(c.r4_site), c.how, int(c.in_slot), int(c.abi),
+                            'direct-implicit'])
+    write_harness_requests(res, vs, os.path.join(outdir, 's0_harness_requests.csv'))
     return vs
+
+
+PLAN_ITEMS = os.path.join(FINDINGS, 'data', 'open_questions_items.csv')
+HARNESS_REASONS = ('TARGET_UNKNOWN', 'ARRAY_MEMBER', 'DESC_UNREFERENCED', 'NO_DESCRIPTOR', 'NO_ACCESS_FOUND',
+                   'NO_REFERENCE')
+
+
+def plan_items_by_addr():
+    out = {}
+    with open(PLAN_ITEMS, newline='') as f:
+        for r in csv.DictReader(f):
+            try:
+                out.setdefault(int(r['addr'], 16), []).append(r['id'])
+            except ValueError:
+                pass
+    return out
+
+
+def write_harness_requests(res, vs, path):
+    """S0_DESCRIPTOR_RESOLVER.md section 7: what S0 cannot resolve statically, for the harness thread.
+    Rows: one per UNRESOLVED table with a harness-relevant reason, plus calls to a lookup routine whose r4
+    is not a ROM descriptor (e.g. a descriptor built in RAM). Plan-item rows first."""
+    items = plan_items_by_addr()
+    rows = []
+    for v in vs:
+        reason = next((r for r in v.reasons if r in HARNESS_REASONS), None)
+        if v.verdict != 'UNRESOLVED' or reason is None:
+            continue
+        rows.append([_h(v.storageaddress), ' '.join(map(_h, v.descriptors)), reason, ' '.join(map(_h, v.calls)),
+                     ' '.join(map(_h, v.routines)), ' '.join(items.get(v.storageaddress, [])), v.name,
+                     ';'.join(v.notes)])
+    for c in sorted(res.anomalies, key=lambda c: c.call):
+        rows.append(['', _h(c.r4), 'NON_ROM_DESCRIPTOR' if c.r4 >= 0x80000000 else 'MALFORMED_DESCRIPTOR',
+                     _h(c.call), _h(c.routine), '', '', 'r4 from %s at %s' % (c.how, _h(c.r4_site))])
+    rows.sort(key=lambda r: (r[5] == '', r[2], r[0], r[3]))
+    with open(path, 'w', newline='') as f:
+        w = csv.writer(f, lineterminator='\n')
+        w.writerow(['data', 'descriptors', 'reason', 'sites', 'routines', 'plan_items', 'name', 'notes'])
+        w.writerows(rows)
 
 
 def main(argv):

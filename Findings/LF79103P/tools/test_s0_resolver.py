@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T5).
+"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T8).
 
 Usage (repo root):  python3 Findings/LF79103P/tools/test_s0_resolver.py
 Environment: ROM (default 2017_WRX_FA20DIT_6MTread_image.bin). Exits non-zero on any failure.
 Read-only: negative cases mutate an in-memory copy only; the image file is never opened for writing.
 """
-import ast, filecmp, hashlib, os, subprocess, sys, tempfile
+import ast, csv, filecmp, hashlib, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -139,7 +139,61 @@ def main():
         names = sorted(os.listdir(a))
         same = names == sorted(os.listdir(b)) and all(filecmp.cmp(os.path.join(a, n), os.path.join(b, n), False)
                                                        for n in names)
-        check(same and len(names) == 3, 'T5 two runs give byte-identical %s' % ' '.join(names))
+        check(same and len(names) == 4, 'T5 two runs give byte-identical %s' % ' '.join(names))
+
+    # T6 - indirect cases stay UNRESOLVED with the right reason (never guessed)
+    for addr, reason, label in ((0x16182, 'TARGET_UNKNOWN', 'D-31 call target not constant at 0xDE54C'),
+                                (0x62B42, 'ARRAY_MEMBER', 'U-02 descriptor reached only through an array base'),
+                                (0x3DDEE, 'NO_DESCRIPTOR', 'D-37 data loaded at 0xFCC50, call target unknown')):
+        v = verdict_at(res, addr)
+        check(v.verdict == 'UNRESOLVED' and reason in v.reasons,
+              'T6 %#x %s -> UNRESOLVED %s (%s %s)' % (addr, label, reason, v.verdict, ';'.join(v.reasons)))
+
+    # T7 - dataflow and lookup classes added in M2
+    cases = ((0x46026, 0x16B3BA, 'D-01: movi20s+add call target'),
+             (0x47238, 0x1684A2, 'D-09: hoisted jsr @r13 (callee-saved ABI)'),
+             (0x161E2, 0xDE4FA, 'D-28: target resolved through predecessor merge'),
+             (0x3DDCE, 0xFCC46, 'D-36: implicit-axis curve 0x75CC, data pointer in r4'),
+             (0x63098, 0x78406, 'IAT sensor scaling: layout B descriptor, routine 0x7408'))
+    for addr, call, label in cases:
+        v = verdict_at(res, addr)
+        check(v.verdict == 'VERIFIED' and call in v.calls, 'T7 %#x VERIFIED via call %#x (%s) (%s %s)' % (
+            addr, call, label, v.verdict, ';'.join(v.reasons)))
+    v = verdict_at(res, 0x37C0A)
+    check(v.verdict == 'VERIFIED' and 'BITS:5,6' in v.notes and 0x109248 in v.calls,
+          'T7 EGR Enable 0x37C0A VERIFIED: byte bit ops, bit 5 at 0x109248 and bit 6 at 0x77A84 (%s)' % v.notes)
+    for addr, width in ((0x1071E, 'ld1'), (0x107CC, 'ldu2')):
+        v = verdict_at(res, addr)
+        check(v.verdict == 'VERIFIED' and ('ACCESS:' + width) in ';'.join(v.notes),
+              'T7 1D %#x VERIFIED by a %s read at the address (%s)' % (addr, width, v.notes))
+    expect(res.verdict(row(type='1D', storagetype='uint16', storageaddress='0x1071E', sizex='', sizey='',
+                           axis_x_address='', axis_y_address='')), 'ACCESS_WIDTH', '(h) 1D byte switch as uint16')
+
+    # T8 - signatures and coverage
+    with open(os.path.join(os.path.dirname(HERE), 'data', 's0_routines.csv'), newline='') as f:
+        auto = {int(r['routine'], 16): r for r in csv.DictReader(f)}
+    contra = []
+    for a, sig in ROUTINES.items():
+        r = auto.get(a)
+        if r is None or r['status'] != 'auto':
+            continue
+        keys = ('kind', 'x_axis', 'cell') + (('y_axis',) if sig['kind'] == '3D' else ())
+        if any((r[k] or None) != sig.get(k) for k in keys) or (r['layout'] or 'A') != (sig.get('layout') or 'A'):
+            contra.append(hex(a))
+    check(not contra, 'T8 no unambiguous proposal (s0_propose.py) contradicts a hand review %s' % contra)
+    vs = res.verdicts()
+    count = {}
+    for v in vs:
+        count[v.verdict] = count.get(v.verdict, 0) + 1
+    print('INFO coverage over %d tables: %s' % (len(vs), ' '.join('%s=%d' % kv for kv in sorted(count.items()))))
+    mism = [v for v in vs if v.verdict == 'MISMATCH']
+    check(not mism, 'T8 no MISMATCH on the stock definitions %s' % [hex(v.storageaddress) for v in mism][:10])
+    items = s0.plan_items_by_addr()
+    pv = {}
+    for v in vs:
+        if v.storageaddress in items:
+            pv[v.verdict] = pv.get(v.verdict, 0) + 1
+    print('INFO plan items with an address: %s' % ' '.join('%s=%d' % kv for kv in sorted(pv.items())))
 
     check(sha(ROM_PATH) == sha_before and os.stat(ROM_PATH).st_mtime_ns == mtime_before,
           'T0 image unchanged after the run (SHA-256 and mtime)')
