@@ -119,7 +119,7 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-02 | (this commit) | §4 CAM row status set to CONFIRMED to match §1 and its §4.1 evidence (`f802e80`, `9c60bbe`); `0x333D0` (`FUN_0012C190`, K = 327.5 where R = 287) added to `data/undocumented_calibration.csv`, `warmup_axes.spec` +1 case; plan overlay regenerated |
+| 2026-12-02 | `7469fd2` | §4 CAM row status set to CONFIRMED to match §1 and its §4.1 evidence (`f802e80`, `9c60bbe`); `0x333D0` (`FUN_0012C190`, K = 327.5 where R = 287) added to `data/undocumented_calibration.csv`, `warmup_axes.spec` +1 case; plan overlay regenerated |
 | 2026-12-02 | `5ef80fa` | §4 / §4.1: GKWH / D-66 quantity **CONFIRMED**, scale **UNDECIDABLE-STATIC**: gear advice compares the map at equal power between gears (fuel per unit energy); undefined margins `0x3F906` / `0x3F908`; `emu/specs/gkwh_d66.spec` (21), 4 `verify_findings.py` assertions; plan status overlay |
 | 2026-12-02 | `da33645` | §4 / §4.1: AXISSRC / D-56 **CONFIRMED** (High): same X input as the sibling, coolant latched in `FFF88DD6`; `emu/specs/axissrc_d56.spec` (14), 5 `verify_findings.py` assertions; plan status overlay |
 | 2026-12-02 | `9c1f88e` | §4 / §4.1: PEDAL / D-62 **CONFIRMED** (High): `0x62AA6` shapes both pedal sensors; sensor 1's result is the Requested Torque pedal input `FFF88DEE`; `emu/specs/pedal_d62.spec` (37), 5 `verify_findings.py` assertions; plan status overlay, `FLASH_DANGER_RANKING.md` PEDAL row |
