@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T9).
+"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T10).
 
 Usage (repo root):  python3 Findings/LF79103P/tools/test_s0_resolver.py
 Environment: ROM (default 2017_WRX_FA20DIT_6MTread_image.bin). Exits non-zero on any failure.
@@ -139,12 +139,11 @@ def main():
         names = sorted(os.listdir(a))
         same = names == sorted(os.listdir(b)) and all(filecmp.cmp(os.path.join(a, n), os.path.join(b, n), False)
                                                        for n in names)
-        check(same and len(names) == 4, 'T5 two runs give byte-identical %s' % ' '.join(names))
+        check(same and len(names) == 5, 'T5 two runs give byte-identical %s' % ' '.join(names))
 
     # T6 - indirect cases stay UNRESOLVED with the right reason (never guessed)
     for addr, reason, label in ((0x16182, 'TARGET_UNKNOWN', 'D-31 call target not constant at 0xDE54C'),
-                                (0x62B42, 'ARRAY_MEMBER', 'U-02 descriptor reached only through an array base'),
-                                (0x3DDEE, 'NO_DESCRIPTOR', 'D-37 data loaded at 0xFCC50, call target unknown')):
+                                (0x62B42, 'ARRAY_MEMBER', 'U-02 descriptor reached only through an array base')):
         v = verdict_at(res, addr)
         check(v.verdict == 'UNRESOLVED' and reason in v.reasons,
               'T6 %#x %s -> UNRESOLVED %s (%s %s)' % (addr, label, reason, v.verdict, ';'.join(v.reasons)))
@@ -154,6 +153,7 @@ def main():
              (0x47238, 0x1684A2, 'D-09: hoisted jsr @r13 (callee-saved ABI)'),
              (0x161E2, 0xDE4FA, 'D-28: target resolved through predecessor merge'),
              (0x3DDCE, 0xFCC46, 'D-36: implicit-axis curve 0x75CC, data pointer in r4'),
+             (0x3DDEE, 0xFCC54, 'D-37: implicit-axis call through r10 (recursive-descent decode)'),
              (0x63098, 0x78406, 'IAT sensor scaling: layout B descriptor, routine 0x7408'))
     for addr, call, label in cases:
         v = verdict_at(res, addr)
@@ -218,6 +218,16 @@ def main():
           '(%s %s)' % (good.verdict, ';'.join(good.reasons)))
     check(r9.harness_rows == 2 and bad.verdict != 'MISMATCH',
           'T9 fixture: 2 rows read; the disagreeing row is not used as a reference for 0x1ACA0 (%s)' % bad.verdict)
+
+    # T10 - M3 endpoints: Base Timing inputs and output (each hop checked by hand in the disassembly)
+    import s0_endpoints
+    ep = s0_endpoints.Endpoints(res)
+    for call in (0xD19B4, 0xD19C0, 0xD19D0, 0xD19DC):
+        y, x, o = ep.value(call, 5), ep.value(call, 6), ep.output(call)
+        check(y == ['ram:0xfff8d424/2 via 0xd2a94'] and x == ['ram:0xfff8b3e6/2 via 0xd2a94'] and
+              o == ['ram:0xfff8abec/1 via 0xd2a94'],
+              'T10 Base Timing call %#x: Y = RAM 0xFFF8D424 (RPM), X = RAM 0xFFF8B3E6 (GBR+6), result -> RAM byte '
+              '0xFFF8ABEC through stack argument +24 (%s | %s | %s)' % (call, y, x, o))
 
     check(sha(ROM_PATH) == sha_before and os.stat(ROM_PATH).st_mtime_ns == mtime_before,
           'T0 image unchanged after the run (SHA-256 and mtime)')
