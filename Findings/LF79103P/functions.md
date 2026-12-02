@@ -1,6 +1,6 @@
 # LF79103P — Functions
 
-The image contains **7,914 catalogued functions** (10,528 from the upstream pass, plus 1 added, minus 2,427 + 188 false entries removed) (`0x000074`–`0x1FF028`). The full list, each with how
+The image contains **7,293 catalogued functions** (10,528 from the upstream pass, plus 1 added, minus 2,427 + 188 + 621 false entries removed) (`0x000074`–`0x1FF028`). The full list, each with how
 many times it is referenced, is in `data/functions.csv` (address, ref_count). Function boundaries and
 reference counts were taken from the upstream Ghidra pass (`2017_WRX_ROM_DUMP_DISASSEMBLED.txt`) and
 spot-checked against our own Capstone disassembly; the ones documented below were disassembled directly
@@ -16,7 +16,10 @@ in another function reads each of them as data, in both Ghidra SLEIGH and Capsto
 A second pass on WS2's list (`data/s0_false_entries.csv`) removed 188 more: 179 literal-pool words, 8 code labels inside
 `FUN_001EE31C`, and `0x8A0F4`, the tail continuation of `FUN_00089DB8` (`data/functions_removed_round2.csv`; labels
 confirmed by recursive-descent reachability in both decoders, `emu/ghidra_scripts/LF79Reach.java` and
-`tools/flow_reach.py`). Before that pass, about 950 further entries looked the same but were kept because the loading function is itself flagged or something
+`tools/flow_reach.py`). A third pass (2026-12-02) re-ran the literal-pool rule to a fixpoint on the cleaned list and removed 621 more
+(`data/functions_removed_round3.csv`, six passes). 150 flagged entries remain: 47 have a pointer or `bsr` reaching
+them, and 103 form chains where the loading function is itself flagged; they are kept as ambiguous. Before these
+passes, about 950 further entries looked the same but were kept because the loading function is itself flagged or something
 appears to reference them. The 387 further prologue candidates created by `emu/ghidra_scripts/LF79AddFunctions.java` are not
 added here.
 

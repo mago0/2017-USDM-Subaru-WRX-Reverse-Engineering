@@ -101,15 +101,15 @@ BLOCKED  FUN_001CFC8A: bf/s @0x1D0736 -> delay-slot mov.l @(disp,PC) @0x1D0738 (
 BLOCKED  FUN_001D10BC: bt/s @0x1D117E -> delay-slot mov.l @(disp,PC) @0x1D1180 (word D69B)
 BLOCKED  FUN_001D1DB4: bsr @0x1D1E22 -> delay-slot mov.l @(disp,PC) @0x1D1E24 (word DD78)
 BLOCKED  FUN_001D8488: bsr @0x1D8656 -> delay-slot mov.l @(disp,PC) @0x1D8658 (word D633)
-BLOCKED  FUN_001DAB64: bsr @0x1DABDE -> delay-slot mov.l @(disp,PC) @0x1DABE0 (word D210)
+BLOCKED  FUN_001DA94A: bsr @0x1DABDE -> delay-slot mov.l @(disp,PC) @0x1DABE0 (word D210)
 BLOCKED  FUN_001E05AE: rts @0x1E0618 -> delay-slot mov.w @(disp,PC) @0x1E061A (word 9A80)
 BLOCKED  FUN_001E0638: rts @0x1E0924 -> delay-slot mov.w @(disp,PC) @0x1E0926 (word 9958)
-BLOCKED  FUN_001E347C: rts @0x1E3A28 -> delay-slot mov.l @(disp,PC) @0x1E3A2A (word DF5E)
-BLOCKED  FUN_001E6698: bsr @0x1E68C0 -> delay-slot mov.l @(disp,PC) @0x1E68C2 (word D248)
-BLOCKED  FUN_001E6698: bsr @0x1E68DC -> delay-slot mov.l @(disp,PC) @0x1E68DE (word D242)
-BLOCKED  FUN_001E6698: bsr @0x1E68F8 -> delay-slot mov.l @(disp,PC) @0x1E68FA (word D23C)
-BLOCKED  FUN_001E69EC: bsr @0x1E69FE -> delay-slot mov.l @(disp,PC) @0x1E6A00 (word D28B)
-BLOCKED  FUN_001E69EC: bsr @0x1E6A1C -> delay-slot mov.l @(disp,PC) @0x1E6A1E (word D286)
+BLOCKED  FUN_001E2200: rts @0x1E3A28 -> delay-slot mov.l @(disp,PC) @0x1E3A2A (word DF5E)
+BLOCKED  FUN_001E5C0C: bsr @0x1E68C0 -> delay-slot mov.l @(disp,PC) @0x1E68C2 (word D248)
+BLOCKED  FUN_001E5C0C: bsr @0x1E68DC -> delay-slot mov.l @(disp,PC) @0x1E68DE (word D242)
+BLOCKED  FUN_001E5C0C: bsr @0x1E68F8 -> delay-slot mov.l @(disp,PC) @0x1E68FA (word D23C)
+BLOCKED  FUN_001E5C0C: bsr @0x1E69FE -> delay-slot mov.l @(disp,PC) @0x1E6A00 (word D28B)
+BLOCKED  FUN_001E5C0C: bsr @0x1E6A1C -> delay-slot mov.l @(disp,PC) @0x1E6A1E (word D286)
 BLOCKED  FUN_001E9EFA: bsrf @0x1E9F30 -> delay-slot mov.l @(disp,PC) @0x1E9F32 (word D914)
 BLOCKED  FUN_001E9EFA: bsrf @0x1E9F34 -> delay-slot mov.l @(disp,PC) @0x1E9F36 (word D538)
 BLOCKED  FUN_001E9EFA: bsrf @0x1E9F38 -> delay-slot mov.l @(disp,PC) @0x1E9F3A (word D91C)
@@ -135,4 +135,4 @@ BLOCKED  FUN_001EFBD0: rts @0x1F08AC -> delay-slot mov.w @(disp,PC) @0x1F08AE (w
 BLOCKED  FUN_001EFBD0: rts @0x1F08BC -> delay-slot mov.l @(disp,PC) @0x1F08BE (word DF70)
 PREF?    FUN_001F8A78 @0x1F8C54
 BLOCKED  FUN_001FEFF8: bsr @0x1FF00E -> delay-slot mov.l @(disp,PC) @0x1FF010 (word D205)
-screened=7914 blocked=95 pref_sites=1 fschg/frchg_sites=2
+screened=7293 blocked=94 pref_sites=1 fschg/frchg_sites=2

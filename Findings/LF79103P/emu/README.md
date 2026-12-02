@@ -131,8 +131,8 @@ Ghidra's `superh.sinc` computes `mov.w`/`mov.l @(disp,PC)` and `mova` addresses 
 `inst_start + 4` in every position, including a branch delay slot. `LF79DelaySlots.java` classifies
 every pair flagged by `tools/delay_slot_screen.py` and writes `data/delay_slot_resolution.csv`.
 
-Result on the stock image (re-run 2026-12-02 on the cleaned `functions.csv`, 7,914 entries; the screen sweeps
-every byte between catalogued starts, so the 134 flagged pairs are unchanged, now in 95 functions): none is a
+Result on the stock image (re-run 2026-12-02 on the cleaned `functions.csv`, 7,293 entries; the screen sweeps
+every byte between catalogued starts, so the 134 flagged pairs are unchanged, now in 94 functions): none is a
 delayed branch in code.
 
 | Verdict | Count | Meaning |
