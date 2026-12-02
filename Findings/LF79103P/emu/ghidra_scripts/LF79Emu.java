@@ -1,0 +1,258 @@
+// Function-level P-code emulation of the LF79103P ROM (Ghidra EmulatorHelper).
+//
+// Args: <spec file> <report file>
+//
+// Spec file: one or more cases. '#' starts a comment. Numbers accept 0x hex or decimal.
+//   case <name>
+//   pc <addr>                  entry point (required)
+//   reg <name> <value>         any SLEIGH register: r0-r15, pr, sr, gbr, mach, macl, fpscr, fpul, fr0-fr15
+//   mem <addr> <size> <value>  big-endian store before the run (size 1, 2 or 4)
+//   stackarg <n> <value>       4-byte word at @(4*n, r15) at entry (stack arguments)
+//   stub <addr> [<r0 value>]   when execution reaches <addr>, return at once (PC = PR), optional r0
+//   follow <addr>              with 'nocalls', still execute calls to <addr>
+//   nocalls                    stub every call target not listed by 'follow' (r0 left unchanged)
+//   stopat <addr>              end the case when execution reaches <addr>
+//   maxsteps <n>               instruction limit (default 200000)
+//   watch <lo> <hi>            only report writes in [lo, hi) (repeatable; default: every write)
+//   dump <addr> <size>         report bytes after the run
+//   expect <addr> <size> <v>   assert memory after the run (big-endian)
+//   expectreg <name> <v>       assert a register after the run
+//   expectend <REASON>         assert the end reason starts with REASON (e.g. RETURNED)
+// Any failed assertion fails the script (and run_headless.sh) after the report is written.
+//   end
+//
+// Defaults per case: r15 = 0xFFF9F000 (stack args above it), PR = return sentinel 0xF0000000,
+// SR = 0 (T clear), FPSCR = 0x00040001 (SH-2A reset value). RAM (0xFFF80000-0xFFF9FFFF) and IO
+// (0xFFFE0000-0xFFFFFFFF) start as zero; IO reads are logged so peripheral inputs are visible.
+//
+// Delay-slot gate (OPEN_QUESTIONS_PLAN.md section 1.1): before each instruction, if it is a delayed
+// branch whose slot holds a PC-relative load (mov.w/mov.l @(disp,PC), mova), the case stops with
+// GATE. Ghidra would compute that literal from the slot address; the run must not choose a rule.
+//
+// Report per case: end reason, steps, final registers, writes (pc, addr, size, value), first reads
+// of RAM never written in the run (inputs), IO reads, stubbed calls, dumps.
+// @category LF79103P
+import ghidra.app.emulator.EmulatorHelper;
+import ghidra.app.emulator.MemoryAccessFilter;
+import ghidra.app.script.GhidraScript;
+import ghidra.program.model.address.Address;
+import ghidra.program.model.address.AddressSpace;
+import ghidra.program.model.listing.Instruction;
+import ghidra.program.model.symbol.FlowType;
+import java.io.PrintWriter;
+import java.math.BigInteger;
+import java.nio.file.*;
+import java.util.*;
+
+public class LF79Emu extends GhidraScript {
+    static final long SENTINEL = 0xF0000000L;
+    static final long RAM_LO = 0xFFF80000L, RAM_HI = 0xFFFA0000L, IO_LO = 0xFFFE0000L;
+
+    static long num(String s) {
+        s = s.trim().toLowerCase();
+        return s.startsWith("0x") ? Long.parseUnsignedLong(s.substring(2), 16) : Long.parseLong(s);
+    }
+
+    static class Case {
+        String name; Long pc; int maxSteps = 200000; boolean noCalls;
+        List<String[]> regs = new ArrayList<>(), mems = new ArrayList<>(), stackArgs = new ArrayList<>();
+        Map<Long, Long> stubs = new LinkedHashMap<>();   // value null = leave r0
+        Set<Long> follow = new HashSet<>(), stopAt = new HashSet<>();
+        List<long[]> watch = new ArrayList<>(), dumps = new ArrayList<>(), expects = new ArrayList<>();
+        List<String[]> expectRegs = new ArrayList<>();
+        String expectEnd;
+    }
+    int failures = 0;
+
+    List<Case> parse(Path p) throws Exception {
+        List<Case> out = new ArrayList<>(); Case c = null; int ln = 0;
+        for (String raw : Files.readAllLines(p)) {
+            ln++;
+            String line = raw.replaceAll("#.*", "").trim();
+            if (line.isEmpty()) continue;
+            String[] t = line.split("\\s+");
+            String k = t[0];
+            if (k.equals("case")) { c = new Case(); c.name = t.length > 1 ? t[1] : ("case" + out.size()); continue; }
+            if (c == null) throw new IllegalArgumentException("line " + ln + ": directive outside a case");
+            switch (k) {
+                case "pc": c.pc = num(t[1]); break;
+                case "reg": c.regs.add(new String[] {t[1], t[2]}); break;
+                case "mem": c.mems.add(new String[] {t[1], t[2], t[3]}); break;
+                case "stackarg": c.stackArgs.add(new String[] {t[1], t[2]}); break;
+                case "stub": c.stubs.put(num(t[1]), t.length > 2 ? num(t[2]) : null); break;
+                case "follow": c.follow.add(num(t[1])); break;
+                case "nocalls": c.noCalls = true; break;
+                case "stopat": c.stopAt.add(num(t[1])); break;
+                case "maxsteps": c.maxSteps = (int) num(t[1]); break;
+                case "watch": c.watch.add(new long[] {num(t[1]), num(t[2])}); break;
+                case "dump": c.dumps.add(new long[] {num(t[1]), num(t[2])}); break;
+                case "expect": c.expects.add(new long[] {num(t[1]), num(t[2]), num(t[3])}); break;
+                case "expectreg": c.expectRegs.add(new String[] {t[1], t[2]}); break;
+                case "expectend": c.expectEnd = t[1]; break;
+                case "end":
+                    if (c.pc == null) throw new IllegalArgumentException("case " + c.name + ": no pc");
+                    out.add(c); c = null; break;
+                default: throw new IllegalArgumentException("line " + ln + ": unknown directive " + k);
+            }
+        }
+        if (c != null) throw new IllegalArgumentException("case " + c.name + ": missing end");
+        return out;
+    }
+
+    static long be(byte[] v) { long x = 0; for (byte b : v) x = (x << 8) | (b & 0xFF); return x; }
+
+    int w(long a) throws Exception { return getShort(toAddr(a)) & 0xFFFF; }
+
+    static boolean delayed(int x) {
+        int h = x >> 12;
+        if (h == 0xA || h == 0xB) return true;                       // bra, bsr
+        if ((x & 0xFF00) == 0x8D00 || (x & 0xFF00) == 0x8F00) return true; // bt/s, bf/s
+        int lo = x & 0xF0FF;
+        return lo == 0x0023 || lo == 0x0003 || lo == 0x402B || lo == 0x400B || x == 0x000B || x == 0x002B;
+    }
+
+    static boolean pcRel(int x) { return (x >> 12) == 0x9 || (x >> 12) == 0xD || (x & 0xFF00) == 0xC700; }
+
+    @Override
+    public void run() throws Exception {
+        String[] a = getScriptArgs();
+        List<Case> cases = parse(Paths.get(a[0]));
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(Paths.get(a[1])))) {
+            for (Case c : cases) runCase(c, out);
+        }
+        println("cases=" + cases.size() + " failures=" + failures + " report=" + a[1]);
+        if (failures > 0) throw new RuntimeException(failures + " expectation(s) failed; see " + a[1]);
+    }
+
+    void runCase(Case c, PrintWriter out) throws Exception {
+        EmulatorHelper emu = new EmulatorHelper(currentProgram);
+        List<String> writes = new ArrayList<>();
+        Map<Long, String> inputs = new TreeMap<>();
+        Map<Long, Integer> ioReads = new TreeMap<>();
+        Set<Long> written = new HashSet<>();
+        boolean[] armed = {false};
+        final EmulatorHelper helper = emu;  // MemoryAccessFilter has its own 'emu' field
+
+        emu.getEmulator().addMemoryAccessFilter(new MemoryAccessFilter() {
+            @Override
+            protected void processRead(AddressSpace sp, long off, int size, byte[] v) {
+                if (!armed[0] || !sp.isMemorySpace()) return;
+                long pc = helper.getExecutionAddress().getOffset();
+                if (off >= RAM_LO && off < RAM_HI) {
+                    for (int i = 0; i < size; i++) {
+                        long x = off + i;
+                        if (!written.contains(x) && !inputs.containsKey(x))
+                            inputs.put(x, String.format("pc=0x%06X val=0x%02X", pc, v[i] & 0xFF));
+                    }
+                } else if (off >= IO_LO) {
+                    ioReads.merge(off, 1, Integer::sum);
+                }
+            }
+
+            @Override
+            protected void processWrite(AddressSpace sp, long off, int size, byte[] v) {
+                if (!armed[0] || !sp.isMemorySpace()) return;
+                for (int i = 0; i < size; i++) written.add(off + i);
+                boolean show = c.watch.isEmpty();
+                for (long[] r : c.watch) if (off < r[1] && off + size > r[0]) show = true;
+                if (show) {
+                    long pc = helper.getExecutionAddress().getOffset();
+                    writes.add(String.format("pc=0x%06X addr=0x%08X size=%d val=0x%0" + (size * 2) + "X%s", pc, off, size,
+                        be(v), off < RAM_LO ? " ROM-WRITE" : ""));
+                }
+            }
+        });
+
+        emu.writeRegister("r15", 0xFFF9F000L);
+        emu.writeRegister("pr", SENTINEL);
+        emu.writeRegister("sr", 0);
+        emu.writeRegister("fpscr", 0x00040001L);
+        for (String[] r : c.regs) emu.writeRegister(r[0], BigInteger.valueOf(num(r[1])));
+        for (String[] m : c.mems) emu.writeMemoryValue(toAddr(num(m[0])), (int) num(m[1]), num(m[2]));
+        long sp0 = emu.readRegister("r15").longValue();
+        for (String[] s : c.stackArgs) emu.writeMemoryValue(toAddr(sp0 + 4 * num(s[0])), 4, num(s[1]));
+        emu.writeRegister(emu.getPCRegister(), BigInteger.valueOf(c.pc));
+        armed[0] = true;
+
+        List<String> stubbed = new ArrayList<>();
+        String reason = "MAXSTEPS";
+        int steps = 0;
+        boolean lastWasCall = false;
+        long lastPc = -1;
+        while (steps < c.maxSteps) {
+            if (monitor.isCancelled()) { reason = "CANCELLED"; break; }
+            long pc = emu.getExecutionAddress().getOffset();
+            if (pc == SENTINEL) { reason = "RETURNED"; break; }
+            if (c.stopAt.contains(pc)) { reason = String.format("STOPAT 0x%06X", pc); break; }
+            boolean stub = c.stubs.containsKey(pc)
+                || (c.noCalls && lastWasCall && !c.follow.contains(pc) && pc != c.pc);
+            if (stub) {
+                Long r0 = c.stubs.get(pc);
+                if (r0 != null) emu.writeRegister("r0", r0);
+                long ret = emu.readRegister("pr").longValue();
+                stubbed.add(String.format("0x%06X from 0x%06X%s", pc, lastPc, r0 != null ? String.format(" r0=0x%X", r0) : ""));
+                emu.writeRegister(emu.getPCRegister(), BigInteger.valueOf(ret));
+                lastWasCall = false;
+                continue;
+            }
+            if (pc >= 0x200000) { reason = String.format("PC-OUTSIDE-ROM 0x%08X", pc); break; }
+            int x = w(pc);
+            if (delayed(x) && pcRel(w(pc + 2))) { reason = String.format("GATE delay-slot PC-relative load at 0x%06X", pc + 2); break; }
+            Instruction ins = getInstructionAt(toAddr(pc));
+            if (ins == null) ins = currentProgram.getListing().getInstructionAt(toAddr(pc));
+            FlowType ft = ins != null ? ins.getFlowType() : null;
+            lastPc = pc;
+            if (!emu.step(monitor)) {
+                reason = "ERROR " + emu.getLastError();
+                break;
+            }
+            steps++;
+            // decode-level call detection works even where the listing has no instruction
+            lastWasCall = ft != null ? ft.isCall()
+                : ((x >> 12) == 0xB || (x & 0xF0FF) == 0x400B || (x & 0xF0FF) == 0x0003 || (x & 0xF0FF) == 0x404B);
+        }
+
+        out.println("=== case " + c.name + String.format(" pc=0x%06X", c.pc));
+        out.println("end: " + reason + " steps=" + steps
+            + String.format(" at=0x%08X", emu.getExecutionAddress().getOffset()));
+        StringBuilder rs = new StringBuilder("regs:");
+        for (String r : new String[] {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11",
+                "r12", "r13", "r14", "r15", "pr", "sr", "gbr", "mach", "macl", "fpul", "fr0", "fr1"})
+            rs.append(String.format(" %s=0x%X", r, emu.readRegister(r)));
+        out.println(rs);
+        out.println("writes (" + writes.size() + "):");
+        for (String s : writes) out.println("  " + s);
+        out.println("inputs (RAM read before written, " + inputs.size() + " bytes):");
+        for (Map.Entry<Long, String> e : inputs.entrySet()) out.println(String.format("  0x%08X %s", e.getKey(), e.getValue()));
+        out.println("io-reads (" + ioReads.size() + "):");
+        for (Map.Entry<Long, Integer> e : ioReads.entrySet()) out.println(String.format("  0x%08X x%d", e.getKey(), e.getValue()));
+        out.println("stubbed (" + stubbed.size() + "):");
+        for (String s : stubbed) out.println("  " + s);
+        for (long[] d : c.dumps) {
+            byte[] b = emu.readMemory(toAddr(d[0]), (int) d[1]);
+            StringBuilder sb = new StringBuilder(String.format("dump 0x%08X:", d[0]));
+            for (byte y : b) sb.append(String.format(" %02X", y & 0xFF));
+            out.println(sb);
+        }
+        if (c.expectEnd != null) {
+            boolean ok = reason.startsWith(c.expectEnd);
+            if (!ok) failures++;
+            out.println((ok ? "PASS" : "FAIL") + " end " + c.expectEnd + " (got " + reason + ")");
+        }
+        for (long[] e : c.expects) {
+            long got = be(emu.readMemory(toAddr(e[0]), (int) e[1]));
+            boolean ok = got == e[2];
+            if (!ok) failures++;
+            out.println(String.format("%s mem 0x%08X/%d expect 0x%X got 0x%X", ok ? "PASS" : "FAIL", e[0], e[1], e[2], got));
+        }
+        for (String[] e : c.expectRegs) {
+            long got = emu.readRegister(e[0]).longValue(), want = num(e[1]);
+            boolean ok = got == want;
+            if (!ok) failures++;
+            out.println(String.format("%s reg %s expect 0x%X got 0x%X", ok ? "PASS" : "FAIL", e[0], want, got));
+        }
+        out.println();
+        out.flush();
+        emu.dispose();
+    }
+}

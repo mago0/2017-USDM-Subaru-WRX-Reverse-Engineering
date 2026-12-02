@@ -20,6 +20,20 @@ devbox run -- Findings/LF79103P/emu/run_headless.sh script LF79DelaySlots.java \
     "$PWD/Findings/LF79103P/data/delay_slot_screen.txt" "$PWD/Findings/LF79103P/data/delay_slot_resolution.csv"
 ```
 
+Emulate functions from a spec file (format in the header of `ghidra_scripts/LF79Emu.java`):
+
+```sh
+devbox run -- Findings/LF79103P/emu/run_headless.sh script LF79Emu.java \
+    "$PWD/Findings/LF79103P/emu/specs/selftest_egr_active.spec" /tmp/report.txt
+```
+
+Self-tests (run both after any change to the harness; the wrapper exits non-zero on a failed `expect`):
+
+| Spec | Checks |
+|---|---|
+| `specs/selftest_egr_active.spec` | `FUN_0010A4D4` against its static trace: on at rate >= 19, stays on down to 16, permit gates the output only (15 assertions) |
+| `specs/selftest_reset.spec` | Reset `0xE8` reaches `main` `0xCA0` with zeroed RAM/IO and no stubs (117,119 instructions) |
+
 `import` creates the project, adds blocks `RAM` (`0xFFF80000`-`0xFFF9FFFF`) and `IO`
 (`0xFFFE0000`-`0xFFFFFFFF`, volatile), and disassembles from every start in `data/functions.csv`
 (no auto-analysis). Result on the stock image: 10,460 of 10,528 functions created, 588,434 instructions.

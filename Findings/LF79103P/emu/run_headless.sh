@@ -24,10 +24,19 @@ check_hash() {
 
 check_hash before
 mkdir -p "$PROJ_DIR"
+LOG="$(mktemp)"
+trap 'rm -f "$LOG"' EXIT
+# analyzeHeadless exits 0 even when a script fails to compile or throws; scan its log instead.
+run_ah() {
+  "$AH" "$@" 2>&1 | tee "$LOG"
+  if grep -qE 'SCRIPT ERROR|GhidraScriptLoadException|Exception in thread' "$LOG"; then
+    echo "Ghidra script failed (see log above)" >&2; exit 3
+  fi
+}
 case "${1:-}" in
   import)
     rm -rf "$PROJ_DIR/$PROJ.gpr" "$PROJ_DIR/$PROJ.rep"
-    "$AH" "$PROJ_DIR" "$PROJ" -import "$ROM" \
+    run_ah "$PROJ_DIR" "$PROJ" -import "$ROM" \
       -processor SuperH:BE:32:SH-2A -cspec default \
       -loader BinaryLoader -loader-baseAddr 0x0 \
       -noanalysis -scriptPath "$HERE/ghidra_scripts" \
@@ -35,7 +44,7 @@ case "${1:-}" in
     ;;
   script)
     shift; s="$1"; shift
-    "$AH" "$PROJ_DIR" "$PROJ" -process "$PROG" -noanalysis -readOnly \
+    run_ah "$PROJ_DIR" "$PROJ" -process "$PROG" -noanalysis -readOnly \
       -scriptPath "$HERE/ghidra_scripts" -postScript "$s" "$@"
     ;;
   *) echo "usage: $0 import | script <Name.java> [args...]" >&2; exit 64 ;;
