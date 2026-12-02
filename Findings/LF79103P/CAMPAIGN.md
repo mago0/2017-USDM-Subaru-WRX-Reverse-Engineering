@@ -1,6 +1,6 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-01 10:58 PM ET.** Reflects branch `ecu-findings-lf79103p` through commit `PENDING`
+> **Status as of 2026-12-01 10:58 PM ET.** Reflects branch `ecu-findings-lf79103p` through commit `748368e`
 > (static-validation rounds 1–2 folded into §4 / §4.1). Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
 > **Static-cluster validation: IN PROGRESS — round-2 results (and the still-uncommitted round-1 rows) are in §4 / §4.1.**
@@ -75,7 +75,7 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-01 | `PENDING` | §4 / §4.1: static-validation rounds 1–2 (Capstone-only). BASETIMING forcing CONFIRMED (medium-high, 3 caveats); FAILSAFE `0xD09BC` not driven by `FFF893A0` REFUTED and `FFF892DA.2` dead; FUEL_ROLE final hop UNDECIDABLE-STATIC; SCALE255 REFUTED as all-/255 (split undecidable); EGRVSS CONFIRMED. New undefined items in §7. |
+| 2026-12-01 | `748368e` | §4 / §4.1: static-validation rounds 1–2 (Capstone-only). BASETIMING forcing CONFIRMED (medium-high, 3 caveats); FAILSAFE `0xD09BC` not driven by `FFF893A0` REFUTED and `FFF892DA.2` dead; FUEL_ROLE final hop UNDECIDABLE-STATIC; SCALE255 REFUTED as all-/255 (split undecidable); EGRVSS CONFIRMED. New undefined items in §7. |
 | 2026-12-01 | `ff43af1` | §7.1 added: scoped plan for WS1 write/checksum pipeline, WS2 descriptor resolver (S0), WS3 failsafe docs; RomRaider gap analysis A/B/C; independent checksum spot-check |
 | 2026-12-01 | `49c6bcf` | CAMPAIGN.md rewritten as living status doc; README index |
 | 2026-12-01 | `62452dd` | RCAN-TL1 disassembly listings (`disassembly/rcan_*.asm`) |
@@ -132,7 +132,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
 
-#### BASETIMING / D-60 — CONFIRMED (forcing) — 2026-12-01, commit `PENDING`
+#### BASETIMING / D-60 — CONFIRMED (forcing) — 2026-12-01, commit `748368e`
 - Hypothesis: clearing EGR Enable (`0x037C0A` bit 5) forces the EGR-off variants of the base-timing maps.
 - Evidence: the cal bit is the 4th stack argument into the EGR model `FUN_0010A02C` (pushes decoded at `0x108E3C`–`0x108E54`). At `0x10A3BE` a zero forces a branch to `0x10A49A` and the "EGR permitted" output is 0; if every gate passes, the output is 1 (set at `0x10A33C`). Permit is stored at `FFF8ADCF` bit 0 (`0x108F0A`–`0x108F10`). That bit is the enable of the EGR-active detector `FUN_0010A4D4` (call `0x10913A`). The detector output is `bst.b #7` into `FFF8ADD1` bit 7 at `0x109150` — the "EGR active" flag. The base-timing caller `0xD29F0` reads `FFF8ADD1` bit 7 at `0xD2A36` and passes it to selector `0xD1924` (call `0xD2A84`). "Active" = permit AND a hysteretic test that the target EGR rate (`FFF8ADD9`) is ≥ `0x350C1`/2; once active the limit drops to (`0x350C1` − `0x350C0`)/2, state in `FFF85230`. This matches the defs' "EGR Active Threshold" / hysteresis entries. The selector itself (round 1) is a single discrete lookup among six maps, not an EGR-rate blend; stock transition-limiter consts `0x1058C`/`0x1058E`/`0x10590` = 16320/16320/0 never limit.
 - Caveats: (1) `0x37C0B` bit 6 is a second, undefined EGR enable, tested at `0x10A388`; stock `0x37C0B` = `0x45` so the bit is set. (2) Argument 23 of the model is `FFF99846` bit 1; if set, the model jumps to permitted = 1 at `0x10A33E` and skips every other gate, including EGR Enable — probably a diagnostic/test flag; writer unknown. Clearing `0x37C0A` bit 5 only forces EGR-off while that flag is 0. (3) Task `FUN_00108B98` runs only when `FFF8938A` bit 7 and `FFF892DB` bit 6 are set; no static writers found. If the task does not run, the flags hold their initial values.
@@ -140,35 +140,35 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 - Confidence: Medium-High (single tool). The chain is long (~100 stack pushes) and should be re-verified in Ghidra.
 - What is missing for a plan-standard CONFIRMED: Ghidra cross-check, a `verify_findings.py` assertion, writers of `FFF99846` bit 1 / `FFF8938A` bit 7 / `FFF892DB` bit 6, and a live log of `FFF99846` to settle caveat 2.
 
-#### FAILSAFE / U-06 — REFUTED (`0xD09BC` not driven by `FFF893A0`; `FFF892DA` bit2 dead) — 2026-12-01, commit `PENDING`
+#### FAILSAFE / U-06 — REFUTED (`0xD09BC` not driven by `FFF893A0`; `FFF892DA` bit2 dead) — 2026-12-01, commit `748368e`
 - Hypothesis: the fail-safe rev-limit selector at `0xD09BC` is driven by shared flag `FFF893A0` bit 0 or bit 1; `FFF893A0` bit 1 at `0xD45B6` applies a rev limit.
 - Evidence: selector called from `0xD322C`. Its five flag inputs are `FFF8926A` bit 7 → limit `0x107D0`, `FFF892DA` bit 1 → `0x107D2`, `FFF892DA` bit 2 → `0x107D4`, `FFF891BC` bit 2, and a local argument — sibling flags from the same DTC-to-flag evaluator (`0x8F5C0`–`0x8FAD0`) that also sets `FFF893A0`, not that byte. The evaluator reads the DTC status bitmap at `FFF81360` and the per-DTC enable bits in the ROM block at `0x4CA70` (Jengacat's "DTC Enabled \| Triggers Fail-Safe" cells). Mapping: `FFF8926A` bit 7 = P0087 (`0x4CAD4` bit 0) or P0088 (bit 1) combined with live flags at `FFF8A17E` bits 0–3 (rail-pressure limit `0x107D0`); `FFF892DA` bit 1 = P062D (`0x4CAD4` bit 2) or P2146 (`0x4CAD6` bit 6) combined with `FFF8A107` / `FFF8A292` (injector-driver limit `0x107D2`); `FFF892DA` bit 2 is never set anywhere in the evaluator, so `0x107D4` is dead in stock (independent confirmation of the defs' "Fail-Safe Rev Limit (Unused Fault Flag)"). Stock values: `0x107D0`/`D2`/`D4` = 31232 (6100 rpm), hysteresis `0x107CC` = 512 (100 rpm), minimum above idle target `0x107CE` = 1024 (200 rpm); applied limit = min of the active ones, floored at idle target + `0x107CE`; no fault = `0xFFFF`. `FFF893A0` bit 1 at `0xD45B6` is passed to `FUN_000D8B70`, which writes `FFF8B5F6` from either default constant `0x1B0E8` or lookup desc `0x661D0` (data `0x1E57C`, axis `0x1B13C` = 3600–5100); sibling `0xD8BA0` writes `FFF8B5F8` from `0x1B0EA` / table `0x1E59C` on axis `0x1B15C`. All of those defaults and both tables are zero, so there is no stock effect. Another reader at `0xD4D76` feeds `FUN_000DF2EC` (outputs `FFF8B67E`–`FFF8B684`) with the same default-or-lookup pattern (`0x1B0F4`/`0x1B0F6`, descs `0x66D60`/`0x66D54`, …).
 - Two-disassembler check: Capstone ok, Ghidra pending; `verify_findings.py` assertion: none yet.
 - Confidence: High on the decode (single tool); Medium on the physical role of `FFF8B5F6`/`FFF8B5F8` (no defs, no table-map entry).
 - What remains open: a generic plausibility state machine was not found as a distinct unit; the EGR-enable machine is the permit AND inside `FUN_0010A02C` (its ~12 flag arguments were not all traced to a source). `FFF892DA` bit 0 (P1261–P1264) is set but its readers were not fully traced.
 
-#### FUEL_ROLE / D-34 — UNDECIDABLE-STATIC (final hop) — 2026-12-01, commit `PENDING`
+#### FUEL_ROLE / D-34 — UNDECIDABLE-STATIC (final hop) — 2026-12-01, commit `748368e`
 - Hypothesis: the coolant-axis warm-up enrichment feeds the final injector pulse; identify its path and Y axis.
 - Evidence: warm-up function `0xDFFB0`–`0xE017C` (call `0xD6AF8`) uses descriptors `0x66EB0`, `0x66E9C`, `0x66EC4`, `0x66E90`; output `FFF8B69C`. That word is r7 into aggregator `FUN_000D40B4` (only call site `0xD6046` / `jsr` at `0xD605C`). The aggregator takes the max of several terms, then sums them, and writes a u16 total through the argument at stack offset @148 and a clamped byte (sum >> 1) at `0xFFF8ABC2+53` (`FFF8ABF7`). The u16 total feeds `FUN_000DFCFC` (call `0xD6100`) and `FUN_000E2398` (call `0xD6116`), then `0xE01EC`, `0xE1B74`, `0xE1504`, `0xE1618` (calls `0xD618C`–`0xD62EE`). Per-cylinder stages `FUN_000D63A4` / `FUN_000D6F6C` write `FFF8C760`–`FFF8C76C`. Logger L24 (Injector Pulse Width) is `FFF8C772` (×0.8 µs); no static access to that address was found. SSM slot 0x20 (`FFF8AF40`) is only zero-initialised.
 - Two-disassembler check: Capstone ok on the aggregator and call chain, Ghidra pending; `verify_findings.py` assertion: none yet.
 - Confidence: Medium on the aggregator structure; Low on the untraced final hop.
 - What is missing: the link from the aggregator / per-cylinder stages to `FFF8C772`, and the identity of the warm-up Y axis. Both need the Ghidra decompiler (pointer-passed outputs). Handed to the harness worker.
 
-#### EGRVSS / D-17 — CONFIRMED — 2026-12-01 (round 1), commit `PENDING`
+#### EGRVSS / D-17 — CONFIRMED — 2026-12-01 (round 1), commit `748368e`
 - Hypothesis: EGR is only enabled above a vehicle-speed minimum at data `0x035286` (plan guessed the compare lived in `FUN_0010922C`).
 - Evidence: the compare is in `FUN_0010A02C` at `0x10A30A`–`0x10A336`. Vehicle speed (byte at `FFF99835`, source of SSM slot 0x10) is compared with `cmp/ge` against the byte at `0x035286` (stock value 2 km/h). The undefined byte at `0x035287` (stock 1) is hysteresis: when `FFF8522C` is 0 the test is speed ≥ `0x35286`; when nonzero, speed ≥ (`0x35286` − `0x35287`), floored at 0.
 - Two-disassembler check: Capstone ok, Ghidra pending; `verify_findings.py` assertion: none yet.
 - Confidence: High on the comparison sense; Medium on the speed-slot mapping (24th stack argument of the call at `0x108EF8`) and on which branch means "already enabled".
 - What is missing for a plan-standard CONFIRMED: Ghidra cross-check and a `verify_findings.py` assertion.
 
-#### SCALE255 / D-23, D-24 — REFUTED ("all three are /255"); UNDECIDABLE-STATIC (which table) — 2026-12-01 (round 1), commit `PENDING`
+#### SCALE255 / D-23, D-24 — REFUTED ("all three are /255"); UNDECIDABLE-STATIC (which table) — 2026-12-01 (round 1), commit `748368e`
 - Hypothesis: raw 255 = ×1.0 in all three cranking multipliers (RPM, start-type coolant, barometric).
 - Evidence: primary `FUN_000D8054` (call from `0xD5D72` inside `0xD49D0`) divides RPM multiplier × start-type coolant multiplier by 255·256; constant `0x2E808080` at `0xD84DC` is 1/(255·2^26). Secondary `FUN_000D7ABC` does the same with `0x2B808080` at `0xD7F6C` = 1/(255·2^32). So at most one multiplier byte is a true /255; the other is /256, or baro is /255 and both others are /256. Neutral 255/255 ≈ 0.996; all-three-neutral ≈ 0.992 (&lt;1%, negligible for safety). The open/closed RPM-mult blend is `(open·w>>16)+(closed·(65536−w)>>16)` and tops out at 254. RPM-mult descriptors: `0x65F1C` (closed) / `0x65F30` (open) in the primary, `0x65DC8` / `0x65DDC` in the secondary. Pedal fn `0xDDDD8` (out `FFF8AC25`); baro fn `0xDF91C` (out `FFF8AC3A`).
 - Two-disassembler check: Capstone ok, Ghidra pending; `verify_findings.py` assertion: none yet.
 - Confidence: High on the structural refutation; Low on per-table attribution (commutative multiplication).
 - What is missing: a live injector-pulse measurement at known neutral inputs, to settle which factor carries /255 vs /256.
 
-#### CAM / D-09 … D-16 — mixed (blends CONFIRMED; 1×/2× REFUTED as a blend; flag writer UNDECIDABLE-STATIC) — 2026-12-01 (round 1), commit `PENDING`
+#### CAM / D-09 … D-16 — mixed (blends CONFIRMED; 1×/2× REFUTED as a blend; flag writer UNDECIDABLE-STATIC) — 2026-12-01 (round 1), commit `748368e`
 - Hypothesis: cam A/B and TGV maps are blended by continuous weights; 1×/2× is also a blend, with a ~90% pedal threshold.
 - Evidence: intake `FUN_00164518`, exhaust `FUN_00168370`, parent `0x161FC8`–`0x163378`. A/B and TGV blends are linear weights of a u16 / 65535; TGV weight is `FFF8BA80`. The 1×/2× choice is a discrete flag, `FFF8AE6E` bit 7, tested at `0x1623AC`. Slew-limit constants `0x4431E`–`0x44338` are cam-angle rate limits, not pedal thresholds; gate byte at `0x441D6`. Direct-address and disp12 / GBR scans found only readers of bit 7 (`0xF07F4`, `0x117B24`, `0x16D69C`, `0x16FAA4`). `FUN_00120034` (GBR base `0xFFF8AE67`) sets bits 0–5 of the same byte (`0x120442`–`0x120598`); `FUN_00123AD0` (GBR `0xFFF8AE53`) clears every bit, including bit 7 at `0x123B32` (`and.b` after `mov #27,r0`). No `bst` / `bset` / `or.b #128` setter for bit 7 exists with a static address.
 - Two-disassembler check: Capstone ok on the blends and the bit-7 test, Ghidra pending for the writer; `verify_findings.py` assertion: none yet.
