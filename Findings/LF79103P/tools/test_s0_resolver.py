@@ -283,6 +283,12 @@ def main():
     # the four tables that lost and regained evidence sites across the functions.csv cleanups: each must be
     # static+ghidra and every one of its evidence instructions must be in the Ghidra cross-check
     xc_ok = {int(r['addr'], 16) for r in xc if r['agree'] == '1'}
+    # reads in functions added to functions.csv by the harness (3b96d3d): must be found and Ghidra cross-checked
+    for addr, want in ((0x235AD, (0x1E7462, 0x1E90A0)), (0x64604, (0x1E5572, 0x1E55B8, 0x1E55D6)),
+                       (0x64606, (0x1E557C, 0x1E55C2, 0x1E55E0))):
+        v = verdict_at(res, addr)
+        check(all(s in v.calls and s in xc_ok for s in want),
+              'T11 %#x reads %s found and Ghidra cross-checked' % (addr, ' '.join(map(hex, want))))
     for addr in (0x235AD, 0x64604, 0x64606, 0x625C3):
         v = verdict_at(res, addr)
         sites = res.evidence_sites(v)

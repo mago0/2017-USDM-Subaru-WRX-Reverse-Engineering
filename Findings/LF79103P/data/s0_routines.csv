@@ -9,12 +9,13 @@ routine,kind,layout,y_axis,x_axis,cell,status,candidate_calls
 0x7010,?,?,,uint8,uint8,ambiguous,1
 0x70f4,?,?,,uint16,uint8,ambiguous,1
 0x71d8,?,?,,uint16,uint16,ambiguous,3
-0x7340,2D,B,,uint8,uint8,auto,12
+0x7340,2D,B,,uint8,uint8,auto,14
 0x7408,2D,B,,uint16,uint8,auto,32
 0x7464,2D,B,,uint8,?int16,ambiguous,3
 0x752c,2D,B,,?,?,ambiguous,3
 0x7574,2D,B,,uint16,?int16,ambiguous,31
 0x7644,2D,B,,uint8,?int8,ambiguous,2
+0x78d42,?,?,,?,?,ambiguous,1
 0x946a8,2D,B,,uint16,?int32,ambiguous,5
 0x1af42c,2D,A,,uint8,?int8,ambiguous,2
 0x1af47c,2D,A,,uint16,?int8,ambiguous,3
