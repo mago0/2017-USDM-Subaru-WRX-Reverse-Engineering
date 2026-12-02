@@ -27,6 +27,25 @@ class Verdict:
     source: str = ""
     decoders: str = ""  # S0 evidence, e.g. "own+capstone-hand+ghidra"; empty when not VERIFIED
 
+    @property
+    def ghidra_checked(self) -> bool:
+        return "ghidra" in self.decoders.split("+")
+
+    @property
+    def emulator_only(self) -> bool:
+        """VERIFIED on emulator evidence without a Ghidra cross-check of the static chain."""
+        return self.status == VERIFIED and "emulator" in self.decoders.split("+") and not self.ghidra_checked
+
+    def evidence_note(self) -> str:
+        """Report note for a VERIFIED table that require-verified accepts but require-verified-ghidra would not."""
+        if self.status != VERIFIED or self.ghidra_checked:
+            return ""
+        if self.emulator_only:
+            return ("S0 VERIFIED on emulator-only evidence (no Ghidra cross-check): accepted by require-verified, "
+                    "not by require-verified-ghidra")
+        return (f"S0 VERIFIED without a Ghidra cross-check (decoders {self.decoders or 'none'!r}): accepted by "
+                "require-verified, not by require-verified-ghidra")
+
 
 class NullResolver:
     """No descriptor resolution: every table is NOT_CHECKED."""
@@ -50,8 +69,9 @@ def gate(verdict: Verdict, policy: str) -> str | None:
         return f"resolver verdict MISMATCH: {verdict.detail}"
     if policy in (POLICY_REQUIRE_VERIFIED, POLICY_REQUIRE_GHIDRA) and verdict.status != VERIFIED:
         return f"policy {policy} needs VERIFIED, got {verdict.status}: {verdict.detail}"
-    if policy == POLICY_REQUIRE_GHIDRA and "ghidra" not in verdict.decoders.split("+"):
-        return f"policy {policy} needs a Ghidra cross-check, decoders are {verdict.decoders or 'none'!r}"
+    if policy == POLICY_REQUIRE_GHIDRA and (verdict.emulator_only or not verdict.ghidra_checked):
+        what = "emulator-only evidence" if verdict.emulator_only else f"decoders {verdict.decoders or 'none'!r}"
+        return f"policy {policy} needs a Ghidra cross-check, got {what}"
     return None
 
 

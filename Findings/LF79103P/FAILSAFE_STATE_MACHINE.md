@@ -1,6 +1,6 @@
 # LF79103P - fail-safe (limp-home) behavior
 
-Workstream WS3 (`CAMPAIGN.md` §7.1, §7.2). Branch `ws/failsafe-docs`. Status: **skeleton + harness results of `2b502d9`** (2026-12-02).
+Workstream WS3 (`CAMPAIGN.md` §7.1, §7.2). Branch `ws/failsafe-docs`. Status: **skeleton + harness results through `71b6285` / `efd7581`** (2026-12-02).
 
 ## 0. Purpose and scope
 
@@ -194,7 +194,7 @@ Related EGR controls (not DTCs), from `CAMPAIGN.md` §4.1 BASETIMING:
 
 | Item | Address | Stock | What is known | Evidence |
 |---|---|---|---|---|
-| EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 | Clearing it forces EGR permit = 0 and so the EGR-off base-timing set. Caveats: a diagnostic bypass flag `FFF99846` bit1 (writer not found) and task gating | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) |
+| EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 | Clearing it forces EGR permit = 0 and so the EGR-off base-timing set. Caveats: a diagnostic bypass flag `FFF99846` bit1 (no writer found; not written in emulated boot, key-on, crank or run, `efd7581`) and task gating | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) |
 | Gate selector (undefined in defs; earlier called a "second EGR enable", corrected) | `0x37C0B` bit6 | 1 (byte `0x45`) | Not an enable. When set it only adds the condition `FFF8ABB6` <= `0xFA` to the permit, so clearing it makes permit easier, not harder | STATIC + EMULATOR (`egr_permit.spec`; CAMPAIGN §4.1 "WS3 dependencies") |
 | EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Speed gate inside `FUN_0010A02C` | STATIC, single tool (CAMPAIGN EGRVSS) |
 
@@ -221,6 +221,7 @@ fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_p
 | `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | DEFS | keep stock; re-check if target rail pressure is ever raised |
 | Enabled and Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146 links); DEFS (others) | keep stock (both cells) |
 | P0400 / P0403 cells (`0x4CA82`, `0x63302` mask `0x10`; `0x4CAC8`, `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, `0x37C0B` bit6 | as §6.1 | Emissions monitors and EGR permit | STATIC | keep stock |
+| Key-authentication (immobilizer-like) fuel cut: flag `FFF8ABFD` bit3 (RAM), logic in `FUN_000E4EA8` and `FUN_0009D418` | stock code | Fuel cut on failed key authentication (security logic) | STATIC (CAMPAIGN §4.1, `71b6285`) | keep stock; not analysed here; no calibration cell identified |
 | All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `FFF893A0` bit0 | STATIC (`can_diag.md` §3) | keep stock until the meaning of the bit0 cam-flag path (§4) is known |
 
 Proposed for `FLASH_DANGER_RANKING.md`: list the cells above as "protection-carrying, keep stock" (owner decision; not
@@ -232,8 +233,8 @@ edited by this workstream).
 |---|---|---|
 | Physical meaning of the `FFF893A0` bit0 path (`FFF8919E` bit0 → cam flags `FFF8AE69` bit3, `FFF8AE6C` bits 7/6, `FFF8AEF3`) | harness thread / LIVE | Path traced (`failsafe_bit0_path.spec`); "cam (AVCS) fault mode" is *inferred*. Tells what the per-DTC Fail-Safe cells actually limit |
 | Which DTCs set the EGR-permit fault inhibits (`FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1, `FFF88A3B` bit5) | harness thread | §6.1; links faults to "EGR not permitted" |
-| Writer of `FFF99846` bit1 (EGR permit bypass) | harness thread | Not found (CAMPAIGN `b7da21f`, routes ruled out listed there) |
-| The guide's "second fault-latched cut source" | harness thread | Not found in the harness pass of `2b502d9` |
+| Writer of `FFF99846` bit1 (EGR permit bypass) | harness thread / LIVE | No static setter (CAMPAIGN `b7da21f`). Not written in emulation across boot, key-on, crank and run (`efd7581`, `emu/specs/stimulus_run.spec`). Likely a diagnostic or test flag (*inferred*); a read-only log would settle it (§9) |
+| The guide's "second fault-latched cut source" | harness thread | No DTC fault latch found. The fuel-cut sources in `FUN_000E3B48` are `FFF8ABFD` bit3, `FFF8AC04` bit7 and the crank state with zero pulse (CAMPAIGN §4.1 FUEL_ROLE). `FFF8AC04` bit7 is a test/diagnostic cut. `FFF8ABFD` bit3 is the best candidate, and it is an immobilizer-like key-authentication cut (`71b6285`), not a DTC fail-safe. See §7; it is security logic and is not analysed in this document |
 | Plausibility state machine | harness thread | Not found as a distinct unit (`2b502d9`) |
 | Readers of `FFF892DA` bit0 (P1261-P1264) and bit3 | harness thread / later WS3 pass | §5 |
 | Consumers of `0x1078C`, `0x107AC`, `0x49DB4`, `0x49DB2` | S0 (`ws/descriptor-resolver`) | Map the DEFS-only rows to flags |
@@ -260,3 +261,4 @@ before any session.
 | Evaluator entry gate | `FFF99809` bit3, `FFF8B251` | to be observed |
 | Outputs with unknown role | `FFF8B5F6`, `FFF8B5F8` | 0 (zero tables) |
 | `FFF893A0` bit0 path in normal driving | `FFF8919E` bit0, `FFF8AE69` bit3 | `FFF8919E` bit0 = 0 with no fail-safe DTC current |
+| EGR permit bypass flag | `FFF99846` | bit1 = 0 (never written in emulation) |

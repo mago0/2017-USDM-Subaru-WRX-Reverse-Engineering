@@ -59,6 +59,10 @@ change needs its own CONFIRMED cluster and an owner decision first.
 | All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `0xFFF893A0` bit0 (cam-flag path) | STATIC + EMULATOR |
 | P0400 / P0403 cells (`0x4CA82` / `0x63302` mask `0x10`; `0x4CAC8` / `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, gate selector `0x37C0B` bit6 | 1/1, 0/1, 1, 1 | Emissions monitors and EGR permit | STATIC + EMULATOR |
 
+Also keep stock, but not a table row (no calibration cell identified, so `write_pipeline` cannot select it): the
+immobilizer-like key-authentication fuel cut (flag `FFF8ABFD` bit3 in RAM, logic in `FUN_000E4EA8` / `FUN_0009D418`;
+`CAMPAIGN.md` §4.1, `71b6285`). It is security logic and is not analysed. Code is never inside an edit whitelist.
+
 ## 3. Tier 3 — driveability (stall / hesitation / flare), unlikely to damage the engine on its own
 
 **STATIC (ROM-solvable):**

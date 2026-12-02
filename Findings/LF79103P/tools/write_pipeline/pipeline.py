@@ -13,7 +13,7 @@ from .resolver import NullResolver, POLICIES, POLICY_REQUIRE_GHIDRA, POLICY_WARN
 from .tablemap import TableMap, TableEntry
 
 LABEL = "NOT VALIDATED FOR FLASHING"
-TOOL_VERSION = "write_pipeline v1.5"
+TOOL_VERSION = "write_pipeline v1.6"
 EDIT_SCHEMA = "lf79-write-pipeline-edits/1"
 REPORT_SCHEMA = "lf79-write-pipeline-report/1"
 
@@ -278,6 +278,7 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
             "resolver": {"status": verdict.status, "detail": verdict.detail, "source": verdict.source,
                          "decoders": verdict.decoders},
             "policy_applied": applied, "danger_tier": tier_note, "keep_stock_overrides": edit_overrides,
+            "evidence_note": verdict.evidence_note(),
             "cells": cells,
         })
 
