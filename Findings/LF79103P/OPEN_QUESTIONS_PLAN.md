@@ -97,6 +97,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-62 Accelerator Pedal Scaling** (0x062aa6) — CONFIRMED (CAMPAIGN.md §4 PEDAL): see cluster `PEDAL` below.
 - **D-63 Throttle Opening Map Reference Torque (Monitor)** (0x04fcc2) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **D-64 Full-Load Reference Brake Torque (Monitor)** (0x053df0) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **D-65 VDC Torque Request Correction** (0x03e58c) — UNDECIDABLE-STATIC (torque-gap input confirmed; CAN frame not mapped) (CAMPAIGN.md §4 VDC): see cluster `VDC` below.
 - **D-66 Gear Advice Consumption Map** (0x03fe0a) — CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH): see cluster `GKWH` below.
 - **D-67 Cruise Maximum Speed (km/h Meter)** (0x04bddc) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-68 Cruise Maximum Speed (km/h Meter, Meter Cruise Option)** (0x04be5c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
@@ -319,7 +320,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-65 | VDC Torque Request Correction (0x03e58c) | "Correction, by the gap between the stability control (VDC) torque request and actual engine torque, that sets how tightly the ECU limits target torque during a VDC torque reduction (VDC meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8630 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67351` | NOT STARTED (CAMPAIGN.md §4 VDC) |
+| D-65 | VDC Torque Request Correction (0x03e58c) | "Correction, by the gap between the stability control (VDC) torque request and actual engine torque, that sets how tightly the ECU limits target torque during a VDC torque reduction (VDC meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8630 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67351` | UNDECIDABLE-STATIC (torque-gap input confirmed; CAN frame not mapped) (CAMPAIGN.md §4 VDC) |
 
 #### `TIPIN` — phase S3, 1 item(s)
 

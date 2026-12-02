@@ -1,6 +1,6 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 (FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity CONFIRMED; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
+> **Status as of 2026-12-02 (FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
 > (FUEL_ROLE aggregator → injector-pulse link found; fuel-cut sources and the engine-state machine; S0 request rows; before
 > that WS3 dependencies, integrity checks, writer hunts, SCALE255/CAM; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
@@ -83,6 +83,8 @@
   upper bound tested against cruise vehicle speed; what exceeding it does is not yet traced (§4.1).
 - **Landed — ATCVT / G-19 (`d3594d8`):** the AT/CVT in-Drive idle target is **not** coded off on this manual ROM; a runtime
   gate plus an undefined calibration bit select it (§4.1).
+- **Landed — VDC / D-65 ((this commit)):** the correction's input is a torque gap from a CAN-received request byte and the engine
+  torque estimate; which CAN frame carries the request is open (needs the RCAN buffer-to-ID map) (§4.1).
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
   via a request-driven or interrupt-path writer — owned by the harness worker;
   remaining static clusters (CAT, TIPIN, DASHPOT, DAM, MONITOR, PEDALLIM, and the unstarted S1/S2 set).
@@ -123,6 +125,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | (this commit) | §4 / §4.1: VDC / D-65 **UNDECIDABLE-STATIC**: input is a torque gap (CAN-received byte request − torque estimate `FFF8BA9C`), but the frame's CAN ID is not mapped; plan's expected `FFF8B470` path is not on the chain; `emu/specs/vdc_d65.spec` (12), 4 `verify_findings.py` assertions; plan overlay |
 | 2026-12-02 | `d3594d8` | §4 / §4.1: ATCVT / G-19 **REFUTED** as coded off on manual cars (runtime gate; undefined cal `0x2ADE5` bit1 enables it on this ROM), frequency **UNDECIDABLE-STATIC**; `emu/specs/atcvt_g19.spec` (18), 3 `verify_findings.py` assertions; `0x2ADE5` undocumented; plan overlay |
 | 2026-12-02 | `c8d66d6` | §4 / §4.1: CRUISE_MAX / D-67..D-72 selection, units and upper-bound role **CONFIRMED**, effect when exceeded **UNDECIDABLE-STATIC**; `emu/specs/cruise_max_d67_d72.spec` (23), 5 `verify_findings.py` assertions; plan status overlay |
 | 2026-12-02 | `72b794f` | `tools/regen_open_questions.sh`: reproducible plan regeneration (read-only clone of subaru-dit-defs into gitignored `build/`, pinned `2d82d0f`, `--check` mode); README and §9 rule 1 |
@@ -210,7 +213,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `DAM` | 1 | D-61 | S3 | **IN PROGRESS** | — |  |
 | `PEDAL` | 1 | D-62 | S1 | **CONFIRMED** | High | Both pedal sensors go through `0x62AA6` (sensor 1 via axis `0x62AC6`, sensor 2 via the identical copy `0x62AE6`); sensor 1's result × `FE6`/255, min `C1CE`, is `FFF88DEE`, the pedal (X) input of the 8 Requested Torque maps (Monitor maps: `FFF89372`, same formula). Sensor 2 is used only when sensor 1 is faulted (capped at 15 %). Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/pedal_d62.spec` (37). §4.1, commit `9c1f88e` |
 | `MONITOR` | 6 | D-63, D-64, G-15, G-16, G-17, G-18 | S3 | **IN PROGRESS** | — |  |
-| `VDC` | 1 | D-65 | S2 | **NOT STARTED** | — |  |
+| `VDC` | 1 | D-65 | S2 | **UNDECIDABLE-STATIC** (which CAN frame) | Medium (structure) | Input is a torque gap: request − estimate (`FFF8BA9C`, torque model `FUN_0011E444`) + 10000, floor −200 N·m. On the lookup path the request is rebuilt from a received-frame byte (`FFF8917D` × 16, or `FFF89186` × 20), not from word `FFF88C46` and not `FFF8B470` as the plan expected. The frame buffers' CAN ID is not mapped (`rcan_registers.md` open item). Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/vdc_d65.spec` (12). §4.1, commit (this commit) |
 | `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (quantity) / **UNDECIDABLE-STATIC** (scale) | High (quantity) / Low (scale) | `FUN_00125288` reads the map at the current gear and at the gears above / below **at the same power** (P = torque × rpm / 9549.3 kW) and advises the gear with the smallest value (margins from undefined cal `0x3F906` / `0x3F908`): a consumption per unit energy, as g/kWh is. The code never fixes the absolute scale (all comparisons are proportional); stock / 32 = 240.7–821.5, a plausible BSFC range. Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/gkwh_d66.spec` (21). §4.1, commit `5ef80fa` |
 | `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **CONFIRMED** (selection, units, upper bound on cruise speed) / **UNDECIDABLE-STATIC** (effect when exceeded) | High / Low | `FUN_00173170` picks one of the six by units bit `FFF8AE71` bit0 (km/h when 0), option `FFF81274` bit4 and alternate `FFF8B119` bit2, indexed by meter code `FFF8AE56` → `FFF8C0B2`; three cruise monitors test cruise vehicle speed `FFF8C0B6` > `C0B2`. All tables are km/h; the mph-meter table holds whole-mph limits. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/cruise_max_d67_d72.spec` (23). §4.1, commit `c8d66d6` |
 | `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
@@ -223,6 +226,27 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### VDC / D-65 — VDC Torque Request Correction `0x3E58C`: torque-gap input confirmed, CAN source UNDECIDABLE-STATIC — 2026-12-02, commit (this commit)
+- Claim (VDC meaning inferred): correction by the gap between the stability-control (VDC) torque request and actual engine
+  torque. Plan method: trace the input to CAN 0x0D2 (dictionary: bytes 0–1 → `0x116264` → `FFF8B470`).
+- Reader `FUN_00125E70` (called at `0x1202B6`): lookup (descriptor `0x69AC0`, axis `0x3E56C`) at `0x1260CE` with
+  input = clamp(request − `p8` + 10000), floored at 8000 (−200 N·m), in the axis unit (x − 10000)/10 N·m. `p8` = `FFF8BA9C`, a
+  torque estimate written by the torque model `FUN_0011E444` (`0x11E9D2`), same unit.
+- The request on the lookup path is rebuilt from a byte: `p2` × 16 + 10000 (`p2` = `FFF8917D`) or `p10` × 20 + 10000 when `p9`
+  is set (`p10` = `FFF89186`). The word argument `p1` = `FFF88C46` is used only when the hold flags are set, and then the
+  lookup is skipped (output 10000). `FFF8917D` is byte +0x2A of a received-frame buffer copied by `FUN_000979E6`; `FFF89186`
+  and `FFF88C46` are unpacked by `FUN_00094862` from buffer bytes (`FFF8D293`; `FFF8D2B6`:`D2B5` with a missing-frame default
+  `0x3700` = +408 N·m). All are gated by missing-frame flags `FFF89166`–`89168`, i.e. CAN-received data. The CAN ID that fills
+  these buffers is not mapped in this repo (open in `rcan_registers.md`), and `0x116264` / `FFF8B470` (the plan's expected path)
+  are not on this chain: `0x116264` is in `FUN_001161DC`, a flag combiner, and `FFF8B470` is written by `FUN_000CA978`.
+- Emulation (`emu/specs/vdc_d65.spec`, 4 cases, 12 assertions): `p1` = 11000 is ignored when `p2` = 0 (gap 9500 → 9820); `p2` = 0x40
+  → request 11024, gap 11024 → 12594 (interpolated between cells 11 and 12); `p9` set → request 11280 but the lookup is held on
+  that call (10000); estimate above request → gap floored at 8000.
+- Cross-decode, 0 mismatches: `FUN_00125E70`, `FUN_001161DC`, caller region `0x1201F0`–`0x1202C0`, `FUN_00094862`, `FUN_000979E6`,
+  `FUN_0011E444`. 4 `verify_findings.py` assertions.
+- Verdict: the input is a torque gap between a CAN-received request and an engine-torque estimate (structure supported);
+  that the request is the VDC unit's is **UNDECIDABLE-STATIC** until the receive buffers are mapped to CAN IDs.
 
 #### ATCVT / G-19 — Idle Speed Target (In Drive, AT/CVT) `0x2D33B`: "never used on a manual car" REFUTED as a coding gate — 2026-12-02, commit `d3594d8`
 - Claim (guide, inferred): never used on a manual car. Plan falsifier: a reachable path on the MT coding.

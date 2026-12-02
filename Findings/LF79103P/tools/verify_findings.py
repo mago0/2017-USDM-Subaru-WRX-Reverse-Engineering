@@ -289,6 +289,16 @@ check(words(0x1051F4, "644c655c666c24488f05e20125588b0126688b00e200000b2720") an
       and u32(0x100344) == 0x2ADE4 and b[0x2ADE5] == 0x07 and words(0x10001A, "3f0930703849200d"),
       "G-19: bit4 = bit0 || (!bit2 && cal 0x2ADE5 bit1) (FUN_001051F4, stored at 0x10001E); cal 0x2ADE5 = 0x07 (undefined), bit1 set")
 
+# VDC / D-65 VDC Torque Request Correction 0x3E58C (emu/specs/vdc_d65.spec)
+check(u32(0x69AC0 + 4) == 0x3E56C and u32(0x69AC0 + 8) == 0x3E58C and words(0x1260C4, "04609ac002011af97274420b6513"),
+      "D-65: FUN_00125E70 looks up 0x3E58C (desc 0x69AC0) at 0x1260CE with r5 = the torque gap")
+check(words(0x125EAC, "6a1ce0144a8005002710a0093a5c") and words(0x125EBA, "24488f066ad36aec4a084a08050027103a5c"),
+      "D-65: request rebuilt from a byte: p10 * 20 + 10000 (p9 set) or p2 * 16 + 10000 (no hold flags); word p1 used only when held")
+check(words(0x12027E, "0e80917c") and words(0x1202AE, "84e16503") and words(0x120282, "30e1800a") and words(0x12028A, "0580ba9c30519000"),
+      "D-65: caller passes p2 = byte FFF8917D, p10 = byte FFF89186 and p8 = word FFF8BA9C (torque estimate)")
+check(words(0x97D3C, "3241402a") and u32(0x97DB0) == 0xFFF8917D and u32(0x97DA4) == 0xFFF89167 and u32(0x97DA8) == 0xFFF89168,
+      "D-65: FFF8917D = byte +0x2A of a received-frame buffer (FUN_000979E6), gated by missing-frame flags FFF89167 / FFF89168")
+
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),
