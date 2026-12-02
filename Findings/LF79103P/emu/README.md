@@ -44,6 +44,7 @@ Evidence specs (each case carries its own assertions):
 | `specs/fuel_role_d34.spec` | FUEL_ROLE / D-34 | 17 assertions pass: aggregator total `FFF8B5D0` moves by exactly the warm-up delta; `FFF8C770` = clamp(`FFF8C750` - 1, 0x232, 0xFFFF), logger `FFF8C772` is its low half |
 | `specs/fuel_role_link.spec` | FUEL_ROLE / D-34 (aggregator link) | 20 assertions pass: `B5D0` -> `B6DE` (`FUN_000E2398`, x float `C71C` / 256 x 1.25) -> `B6E6` (`FUN_000E2408`, x `BA58` >> 8); in the running state (`FFF893FB` = 3, `FFF8AE1B` = 1) `C720` = `B6E6` and the pulse `C772` follows |
 | `specs/fuel_cut_sources.spec` | Fuel-cut sources (WS3 dependency) | 10 assertions pass: `FFF8ABFD` bit3 and `FFF8AC04` bit7 each zero the injector pulse in `FUN_000E3B48`; `FFF8AC04` bit7 passes `FFF893E3` bit1 only when `FFF81276` == 0xA5 |
+| `specs/warmup_axes.spec` | FUEL_ROLE warm-up inputs | 5 assertions pass: warm-up enrichment `FUN_000DFFB0` gets X = `FFF88DD4`, Y = `FFF8ABB6`, `FFF8D424`, TGV weight `FFF8BA80` from `FUN_000D6778` |
 | `specs/scale255_d23_d24.spec` | SCALE255 / D-23, D-24 | 14 assertions pass: open/closed RPM-mult blend in `FUN_000D8054` = ((65536 - w) * closed >> 16) + (w * open >> 16), stock cells 255 give 254 at every w; linear with a patched cell (227 at w = 0x8000, 199 at w = 0) |
 | `specs/cam_blends_d09_d16.spec` | CAM / D-09..D-16 (blends, flag) | 20 assertions pass: parent `0x16203C` (not catalogued); `FFF8AE6E` bit7 switches intake and exhaust outputs; A/B weight linear u16/65535 (endpoints and quarter points exact); TGV weight `FFF8BA80` is the intake `param_9` |
 | `specs/egrreq_u03.spec` | EGRREQ / U-03 | 20 assertions pass: `FFF8B05E` bit5 set at `0x146C04` (`FUN_001469C0`) when all six conditions of `FUN_00146F50` hold; each condition knocked out alone clears it |
@@ -84,6 +85,7 @@ devbox run -- python3 Findings/LF79103P/tools/cross_decode.py build/ghidra.tsv 1
 | `7408-745e`, `75cc-7644`, `1af974-1af9de`, `de52c-de744`, `afd5e-affd8`, `fcabc-fcce4` | Lookup routines and call sites for the S0 plan-item requests | 894 | 0 |
 | `e2398-e23e0`, `e2408-e2422`, `d6f6c-d797e` | FUEL_ROLE aggregator link and per-cylinder stage | 1,162 | 0 |
 | `e4a68-e4a8e`, `e4ea8-e4f1e`, `774ae-775e8`, `9051e-9056c`, `79b3e-79cba` | Fuel-cut flags, engine-state machine, counter copy | 397 | 0 |
+| `dffb0-e016c`, `d6778-d6b12`, `9d418-9da88`, `e245c-e24ea`, `118b2c-118c7e` | Warm-up enrichment and caller, attempt-counter machine, `C71C` and `BA58` writers | 1,580 | 0 |
 
 Ghidra's `fmov.s` is treated as Capstone's `fmov` (same encodings when FPSCR.SZ = 0). KNOWN-SZ: the
 32-bit `FMOV @(disp12,Rn)` forms are `fmov.s` (disp x4) when FPSCR.SZ = 0 and `fmov.d` (disp x8) when
