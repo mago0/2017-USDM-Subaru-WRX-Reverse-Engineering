@@ -1,0 +1,379 @@
+# S0 descriptor resolver: design (WS2)
+
+Status: design, 2026-12-02. Owner: workstream WS2, branch `ws/descriptor-resolver`.
+Scope: plan item **S0** (`OPEN_QUESTIONS_PLAN.md` §2) and `CAMPAIGN.md` §7.1 WS2.
+The stock image (`2017_WRX_FA20DIT_6MTread_image.bin`, SHA-256 `815a18b5…9d9dab`) is read-only input. The tool
+never writes to it, never produces a ROM image and never talks to a vehicle or a flasher.
+
+## 1. Goal
+
+For any table in `LF79103P_table_map.csv`, resolve the chain
+
+    data address -> descriptor (kind, dims, axis pointers) -> loading sites -> lookup routine -> axis-input / output RAM
+
+and give one verdict per table: **VERIFIED**, **MISMATCH** or **UNRESOLVED**. The WS1 write pipeline reads this verdict
+before it accepts any edit. The resolver must:
+
+1. Confirm that the address is the start of an object that a descriptor points to, not an arbitrary offset.
+2. Check the axis lengths, strides and types against the definition and the bytes (table-vs-ROM structure), and check
+   for table overlaps and the total size.
+3. Mark indirect (pointer-relative, indexed or computed) references UNRESOLVED. It never guesses. The harness thread
+   resolves indirect references and publishes them in a CSV (§7).
+4. Pass a regression test that reproduces the `verify_findings.py` descriptor checks and the four Base Timing
+   descriptor pointers (§9).
+
+## 2. What the bytes show (recon, 2026-12-02)
+
+Read-only checks against the stock image. Rows marked *(survey)* come from a quick pattern scan and are not yet verified
+by two decoders.
+
+**Descriptor layout** (big-endian, 4-byte aligned):
+
+| Kind | Size | Layout |
+|---|---|---|
+| 2D | 12 bytes | `+0` n (byte 0; bytes 1-3 = 0) · `+4` axis pointer · `+8` data pointer |
+| 3D | 20 bytes | `+0` ny (byte 0) · `+4` Y-axis pointer · `+8` nx (byte 0) · `+12` X-axis pointer · `+16` data pointer |
+
+Example: `0x65B78` = `16000000 00010592 10000000 000105BE 000102CC`. That is ny = 22 (RPM axis `0x10592`),
+nx = 16 (load axis `0x105BE`), data `0x102CC`.
+
+**The descriptor does not encode the cell type.** In `0x60000`-`0x70000`, 3,156 of the candidate headers have low 3 bytes
+= 0 *(survey)*. The cell type, the axis type and the stride are fixed by the **lookup routine** that the loading site
+calls. Example: `0x1B4088` (Base Timing):
+
+- `@(4,r4)` is the Y axis and `@(12,r4)` is the X axis; both are read with `movu.w`, so the axes are uint16.
+- `@(8,r4)` (nx) is the row stride: `mulu.w` of the Y index by nx, added to the data pointer.
+- The cells are read with `mov.b`, so they are signed 8-bit. This agrees with the definition (int8).
+- Inputs: r5 (Y value, clamped to the axis ends) and r6 (X value). The result is in r0.
+
+**Lookup library.** About 45 distinct lookup routines are called with a descriptor in r4. Most are in
+`0x1AF600`-`0x1B5300`, plus a few elsewhere (`0x7340`, `0x7408`, `0x7574`, `0x946A8`). The 10 most used are
+`0x1AF974`, `0x1B503C`, `0x1AF6D8`, `0x1AF89C`, `0x1AF664`, `0x1B04BC`, `0x1B1190`, `0x1B4460`, `0x1B0778` and
+`0x1B00FC` *(survey)*.
+
+**Descriptor region.** Roughly `0x64F30`-`0x6D3FF` *(survey; the exact bounds are an M1 output)*.
+
+**Loading-site shapes seen:**
+
+- `movi20 #desc,r4` with the call target in a register loaded just before: `mov.l @(disp,PC),r2; jsr/n @r2`
+  (`0xD19AE`).
+- The call target built with `movi20s #imm,r2; add #k,r2; jsr @r2` (`0xD1272`, `0x16B3B0`).
+- The call target held in a callee-saved register that was loaded earlier in the function (`jsr @r13` at
+  `0x1684A2`). This needs dataflow inside the function.
+- Arguments set in the delay slot (`jsr @r2; mov r14,r5`).
+- `mov.l @(disp,PC),r4` (literal pool).
+
+**Coverage of the naive survey.** A survey that matches only "r4 is loaded with a constant near a call" finds 1,463 call
+sites. It finds a descriptor for only **39 of the 105** plan items that have a ROM address. The other 66 split as
+follows:
+
+- **The descriptor exists but is loaded another way.** Examples: `0x6AFFC` → `0x46026` (D-01), loaded by `movi20` at
+  `0x16B3B0` (the call target is built with `movi20s`+`add`); `0x6ADBC` → `0x47238` (D-09), at `0x16849C`
+  (`jsr @r13`). M2 closes these.
+- **The descriptor exists but has no direct reference.** These descriptors sit in contiguous arrays. Examples:
+  `0x66A04` → `0x161E2` (D-28; the next descriptor is `0x66A10` → `0x16202`); `0x6C1C4` → `0x4F878`; `0x6871C` →
+  `0x2D2E8`. They are probably indexed (base + k × 12 or base + k × 20). They stay **UNRESOLVED** until the harness
+  confirms the index.
+- **No 4-byte literal anywhere equals the data address.** Example: `0x3DDCE` (D-36). The D-35…D-51 tables are spaced
+  `0x20` apart. The data pointer is probably computed (base + k × 32). These are **UNRESOLVED** and go to the harness.
+
+**Tooling trap.** Capstone 5.0.6, the version that devbox pins, **segfaults** on some undefined SH-2A encodings. For
+example: a 32-bit bit-op first word `0x3nn9` followed by a second word whose top nibble is `7`, `8`, `9` or `E`. A full
+linear sweep with Capstone over `0x1000`-`0x1F0000` (as `tools/track.py` does) crashes the interpreter, even with that
+pattern filtered out. So:
+
+- The resolver uses its **own minimal decoder**, only for the fixed encodings it needs (§5.2).
+- Capstone runs only on **bounded windows** around candidate sites and routines (with the SHFPU mode bit, as in
+  `cross_decode.py`). The window decode runs in a guarded subprocess, so a crash becomes an error result, not a dead
+  run.
+- Ghidra SLEIGH (via `emu/ghidra_scripts/LF79Listing.java` + `tools/cross_decode.py`) is the second decoder.
+
+## 3. Descriptor types to support first
+
+These are the routine signatures that the 107-item plan reaches through direct references *(survey, 39 items)*, in
+order of use:
+
+| Routine | Kind | Definition storage type of the tables reached | Plan items reached |
+|---|---|---|---|
+| `0x1B1190` | 3D | uint16 | 10 |
+| `0x1B5264` | 3D | uint16 | 8 |
+| `0x1AF89C` | 2D | uint16 | 6 |
+| `0x1AF974` | 2D | uint16 | 3 |
+| `0x1B13B4` | 3D | uint16 | 3 |
+| `0x1AF664` | 2D | uint8 | 2 |
+| `0x1B3238` | 3D | uint8 | 2 |
+| `0x1AF6D8` | 2D | uint8 | 2 |
+| `0x1B16E4` | 3D | uint16 | 2 |
+| `0x1B4088` | 3D | int8 (Base Timing) | 1 |
+| `0x1B0520` | 2D | uint16 | 1 |
+
+Also supported from the start: the routines behind the `verify_findings.py` anchors (Spark Comp Event 3D uint16;
+Full-Load IAT Factor, Torque Delay, Throttle Air Spark Comp Limit 2D uint16). M2 adds the routines reached by the
+remaining 27 plan items once their sites resolve. **1D scalars and bitwise switches** have no descriptor. They are
+resolved by a direct reference plus the access width (§6.3).
+
+Floating-point lookups (any routine that reads cells with `fmov`) are recognized and given their own signature in M2;
+none is in the first set.
+
+## 4. Data model
+
+All addresses are ROM offsets (the image is mapped at base 0). The classes are Python dataclasses; CSV is the
+interchange format.
+
+- **TableDef** (one row of `LF79103P_table_map.csv`): name, type (1D, 2D, 3D, BitwiseSwitch), storagetype,
+  storageaddress, sizex, sizey, axis_x_address, axis_y_address, scaling_expression, defined_in. In the CSV, 2D tables
+  put their count in `sizey` and their axis in `axis_y_address`.
+- **Descriptor**: addr, kind (2D, 3D), ny, nx (2D: n), y_axis, x_axis (2D: axis), data, header_pad_ok (low 3 bytes of
+  each count word = 0), extent (addr, addr + 12 or 20).
+- **Reference** (a code site that makes the descriptor address, or a scalar address, available):
+  - site, target, reg;
+  - how: `movi20`, `movi20s+add`, `literal` (mov.l @(disp,PC)), `relay` (mov Rm,Rn), `array`, `harness`;
+  - in_delay_slot;
+  - call_site, routine (resolved call target, or none);
+  - provenance: `direct` or `harness:<row>`.
+- **RoutineSig** (one per lookup routine): addr, kind, axis type, cell type and signedness, the stride rule (row-major,
+  rows indexed by Y, stride = nx × cell width), descriptor field offsets read, input registers (Y, X) and result
+  register, reviewed (true only after a human reads the disassembly), decoders (`own`, `own+capstone`,
+  `own+capstone+ghidra`), evidence (address ranges).
+- **Endpoint** (M3): per call site, the RAM addresses that feed the axis inputs (r5/r6, or the FP registers) and the
+  RAM address where the result is stored. Endpoints are direct only; anything else is "unresolved".
+- **Verdict** (one per TableDef): verdict; reason codes (§6); descriptor(s); references; routine(s); the cell type
+  from the ROM vs the definition; data extent; axis extents; decoders; rom_sha256; resolver version.
+
+**Outputs** (committed, regenerated by the tool, deterministic):
+
+- `data/s0_descriptors.csv`
+- `data/s0_references.csv`
+- `data/s0_routines.csv` (signatures; the `reviewed` flag is set by hand in `tools/s0_routines.py`, not by the
+  scanner)
+- `data/s0_verdicts.csv`
+
+Python API for WS1: `s0_resolver.resolve(storageaddress) -> Verdict`, and `s0_resolver.load_verdicts(csv)`.
+
+## 5. Algorithm
+
+### 5.1 Descriptor scan (structural)
+
+Scan each 4-byte-aligned word in the descriptor region. A **3D candidate** at `a` is accepted when all of these hold:
+
+- the count bytes are 2-64, with low 3 bytes = 0, at `a` and `a+8`;
+- the axis pointers are even and in the calibration range;
+- the data pointer is in the calibration range;
+- the axis extents (n × 2 bytes for uint16 axes) do not run past the end of the image.
+
+A **2D candidate** is the same test on 3 words. A word that passes both tests is kept as two candidates, and the
+reference and routine evidence picks one later. Candidates are hints only: **no descriptor is used for a verdict until
+a resolved reference shows which lookup routine reads it**, because the routine fixes the kind. The region bounds are an
+output of the scan, checked against the survey.
+
+### 5.2 Reference scan (own decoder, every 2-byte-aligned offset in the code range)
+
+The decoder needs only these encodings (from the SH-2A manual):
+
+- `MOVI20` (`0000nnnniiii0000` + 16) and `MOVI20S` (`0000nnnniiii0001` + 16), sign-extended (MOVI20S shifts left by 8);
+- `ADD #imm,Rn` (`0111nnnniiiiiiii`);
+- `MOV.L @(disp,PC),Rn` (`1101nnnndddddddd`) and `MOV.W @(disp,PC),Rn` (`1001…`);
+- `MOV Rm,Rn` (`0110nnnnmmmm0011`);
+- `JSR @Rn` (`0100nnnn00001011`), `JSR/N @Rn` (`0100nnnn01001011`), `BSR` (`1011dddd…`) and `BSRF`;
+- the branch, `RTS` and `RTS/N` encodings, to find block boundaries.
+
+For each site that loads a descriptor candidate (or a table address, for 1D):
+
+- **M1:** a straight-line window forward to the first call. Resolve the call register from loads inside the window.
+  An instruction in a delay slot runs before the target.
+- **M2:** dataflow inside the function. Start at the function entry (`data/functions.csv` plus `BSR`/`JSR` targets).
+  Track constant registers forward. Invalidate every register at each branch target inside the function, unless all
+  predecessors agree. This resolves hoisted call targets such as `jsr @r13`. If a value is not a single constant at the
+  call, the reference is **UNRESOLVED-computed**.
+- **Delay-slot gate:** a PC-relative load in a delay slot is a hard stop (`OPEN_QUESTIONS_PLAN.md` §1.1; the ROM has
+  none, see `data/delay_slot_resolution.csv`). If one appears, the run aborts.
+
+**Array/base references (M2):** a reference whose target is a descriptor candidate followed by more candidates of the
+same kind, and whose register later gets a non-constant add before the call, is recorded as `how=array`. Such a
+reference never resolves a descriptor other than the base by itself.
+
+### 5.3 Routine signatures
+
+For each call target, the scanner reads the routine's prologue and extracts:
+
+- which descriptor fields it loads (`@(0)`, `@(4)`, `@(8)`, `@(12)`, `@(16)` off the r4 copy);
+- the axis load opcode (`movu.w` / `mov.w` / `movu.b` / `fmov`);
+- the cell load opcode and the stride multiply.
+
+This gives a *proposed* signature. A human reviews each one against the disassembly and sets `reviewed=True` in
+`tools/s0_routines.py`, with a short evidence note. Wrapper routines that only forward r4 to another routine inherit the
+callee's signature, with the forwarding instruction as evidence. **Unreviewed routines give UNRESOLVED**, never VERIFIED.
+
+### 5.4 Join and checks
+
+For each TableDef:
+
+1. Find every resolved descriptor whose data pointer equals `storageaddress`.
+2. For 1D tables and bitwise switches, find the direct references to the address.
+3. Run the checks in §6 and give the verdict.
+
+The overlap check runs once over all resolved extents (data and axes) after the join.
+
+### 5.5 RomRaider baseline (sanity only)
+
+These checks run first. Each one only adds to the reasons; none of them can make a table VERIFIED by itself:
+
+- the ID string `LF79103P` is at `0x37C51` and is unique;
+- the address is in the image;
+- the scaling expression round-trips the value 5 within 0.001 (a restricted, non-`eval` expression parser);
+- the stock value fits the storage type.
+
+## 6. Verdict rules
+
+The verdict precedence is **MISMATCH > UNRESOLVED > VERIFIED**: any mismatch reason wins. Every reason code is
+written to the CSV.
+
+### 6.1 VERIFIED (2D and 3D)
+
+All of these must hold:
+
+- **Start of object.** Exactly the descriptor(s) whose data pointer equals `storageaddress`. If more than one, they
+  agree in kind, dims and axes.
+- **Direct reference.** At least one reference with provenance `direct` (or `harness` from M3) whose call resolves to a
+  `reviewed` RoutineSig of the same kind.
+- **Definition matches.** The definition type matches the routine kind. `sizex`/`sizey` match nx/ny (2D: `sizey` =
+  n). The axis addresses match. The definition storage type matches the routine's cell type (width and sign).
+- **Extents.** data + nx × ny × cell width, and each axis + n × axis width, stay inside the calibration range.
+- **Axes.** Each axis is non-decreasing. The routines scan the axis linearly and assume it is sorted.
+- **No partial overlap** with any other resolved data extent, axis extent or descriptor (§6.4).
+- **Baseline.** The §5.5 checks pass.
+
+### 6.2 MISMATCH (reason codes)
+
+- `OFFSET_INTO_OBJECT`: the address lies strictly inside a resolved data or axis extent, and no descriptor starts
+  there.
+- `KIND`: the definition type differs from the routine kind.
+- `DIMS`: the dims differ from the descriptor.
+- `AXIS_ADDR`: an axis address differs from the descriptor.
+- `CELL_TYPE`: the cell width or sign differs from the routine.
+- `DESC_CONFLICT`: two resolved descriptors with the same data pointer disagree.
+- `EXTENT`: an extent runs outside the calibration range or the image.
+- `AXIS_ORDER`: an axis is not non-decreasing.
+- `OVERLAP`: a partial overlap with another resolved object (§6.4).
+- `BASELINE`: a §5.5 failure.
+- `ACCESS_WIDTH`: a 1D access width differs from the storage type.
+
+### 6.3 1D tables and bitwise switches
+
+**VERIFIED** when all of these hold:
+
+- at least one direct reference loads exactly `storageaddress`;
+- the access that uses that register (the next `mov.b`/`mov.w`/`mov.l`/bit-op through it, inside the same block) has
+  the storage width;
+- for bitwise switches, the bit-op's bit number is in the mask.
+
+M1 records the reference only, so 1D gives `UNRESOLVED (WIDTH_PENDING)` until M2 adds the width check.
+
+### 6.4 Overlap rule
+
+Two objects that share an identical extent and agree in kind, dims and type are **aliases**, and that is allowed.
+`0x107E8` has three descriptors (`0x65CC0`, `0x65CCC`, `0x6BA50`); that is the anchor case. A partial overlap, or the
+same extent with a different shape, is a MISMATCH for both tables.
+
+### 6.5 UNRESOLVED (reason codes)
+
+- `NO_DESCRIPTOR`: no descriptor points at the address, and the address is not inside any resolved object.
+- `DESC_UNREFERENCED`: a descriptor exists, but no resolved reference to it.
+- `ARRAY_MEMBER`: the descriptor is inside a referenced array, and the index is not proven.
+- `COMPUTED`: the call target or the descriptor register is not a single constant.
+- `ROUTINE_UNREVIEWED`: the routine signature is not reviewed.
+- `WIDTH_PENDING`: the 1D access width is not checked yet.
+- `HARNESS_PENDING`: the descriptor is listed for the harness, with no row yet.
+
+**WS1 gate (proposed):** edit only VERIFIED tables, at the same `rom_sha256`. For tables in the Tier 1/2 clusters of
+`FLASH_DANGER_RANKING.md`, also require `decoders=own+capstone+ghidra` for every reference and routine used. This adds to
+the existing cluster-CONFIRMED gate; it does not replace it.
+
+## 7. Indirect references: input contract for the harness thread
+
+**File:** `Findings/LF79103P/data/indirect_descriptor_refs.csv`. The harness thread (`ws/harness`) writes it. S0 only
+reads it, and S0 tracks it as a dependency. It does not exist yet.
+
+| Column | Meaning |
+|---|---|
+| `site` | Hex address of the call instruction (the `jsr`/`bsr`) that does the lookup |
+| `descriptor` | Hex address of the descriptor that is in r4 at the call, as observed. One row per (site, descriptor); an indexed site has one row per index value |
+| `routine` | Hex address of the call target, as observed |
+| `index` | Index value, or the selecting condition, when the descriptor is chosen from an array; empty when it is constant |
+| `data` | The descriptor's data pointer, as observed (a cross-check; S0 re-reads it from the bytes) |
+| `method` | `emulator` (LF79Emu spec run) or `pcode-static` (Ghidra constant propagation) |
+| `evidence` | Repo-relative path to the spec or log, e.g. `emu/specs/<name>.spec` |
+| `commit` | The commit that produced the row |
+
+**S0 rules for rows:**
+
+- A row becomes a reference with provenance `harness`.
+- The row is used only if `descriptor` passes the §5.1 structural test, the bytes at `descriptor` give the same data
+  pointer as `data`, and `routine` has a reviewed signature. Otherwise the table is MISMATCH (`HARNESS_DISAGREES`).
+- S0 never invents rows.
+
+S0 also **publishes the request list** for the harness: `data/s0_harness_requests.csv`, with the columns
+`descriptor, reason (ARRAY_MEMBER|COMPUTED|DESC_UNREFERENCED|NO_DESCRIPTOR), array_base_site, plan_items`.
+
+## 8. Two-decoder rule
+
+The own decoder is the first tool and recognizes only fixed encodings. To be counted (§6.5 WS1 gate), each loading site
+and each reviewed routine must also decode the same way in:
+
+1. **Capstone** (SH2A | SHFPU | big-endian), on a bounded window, in a guarded subprocess;
+2. **Ghidra SLEIGH**, through `LF79Listing.java` output, compared with `tools/cross_decode.py`.
+
+The resolver calls these as they are; it does not edit any `emu/` file. Ghidra runs are batched per address-range list.
+
+## 9. Test plan
+
+- **Script:** `tools/test_s0_resolver.py`, plain Python. It runs in devbox and exits non-zero on any failure.
+- **Main suite:** `tools/verify_findings.py` stays as it is and stays at 0 failures. It now has 71 PASS checks: the 54
+  original checks plus the BASETIMING/FAILSAFE validation assertions. S0 milestones may add assertions there for
+  reviewed routine signatures (M5).
+
+| # | Test | Milestone |
+|---|---|---|
+| T0 | ROM SHA-256 = `815a18b5…9d9dab` before and after the run; the image file is opened read-only | M1 |
+| T1 | **Base Timing anchor:** the resolver gives descriptors `0x65B78`, `0x65B8C`, `0x65BA0`, `0x65BB4` → data `0x102CC`, `0x1042C`, `0x1000C`, `0x1016C`; 3D, nx = 16, ny = 22, X `0x105BE`, Y `0x10592`; references `movi20` r4 at `0xD19BA`, `0xD19AE`, `0xD19D6`, `0xD19CA`; routine `0x1B4088` (3D, uint16 axes, int8 cells); all four VERIFIED | M1 |
+| T2 | **Reproduce the `verify_findings.py` descriptor checks:** the resolver independently derives every `desc3d`/`desc2d` entry (descriptor, dims, axes, data, MOVI20 site) and every `scalars` site. The table set is parsed from `verify_findings.py` itself, so the two cannot drift. `verify_findings.py` runs as a subprocess and must print `0 failure(s)` | M1 (descriptors), M2 (scalar widths) |
+| T3 | **Alias:** `0x107E8` has three descriptors and is VERIFIED, not OVERLAP | M1 |
+| T4 | **Negative cases**, on an in-memory `bytearray` copy, never on disk: (a) a definition at `0x102CC + 1` → `OFFSET_INTO_OBJECT`; (b) a definition with sizex = 15 → `DIMS`; (c) storagetype uint8 for Base Timing → `CELL_TYPE`; (d) ny byte patched to 23 in the copy → `DIMS`; (e) a made-up definition partly over `0x102CC` → `OVERLAP`; (f) an address with no references → `NO_DESCRIPTOR`; (g) an X axis made non-monotonic in the copy → `AXIS_ORDER` | M1 |
+| T5 | **Determinism:** two runs give byte-identical output CSVs | M1 |
+| T6 | **Known indirect cases stay UNRESOLVED:** D-28 `0x161E2` (`ARRAY_MEMBER` or `DESC_UNREFERENCED`), D-36 `0x3DDCE` (`NO_DESCRIPTOR`) | M2 |
+| T7 | **M2 dataflow cases resolve:** D-01 `0x46026` via `0x16B3B0` (movi20s+add call target); D-09 `0x47238` via `0x16849C` (hoisted `jsr @r13`) | M2 |
+| T8 | **Coverage report** (not pass/fail): counts of VERIFIED, MISMATCH and UNRESOLVED by reason over all 1,539 rows and over the plan items. Any MISMATCH on a stock definition is listed for a human to triage (it may be a definition error, which is a finding) | M2 |
+| T9 | **Harness CSV ingest:** a fixture CSV with one good row and one disagreeing row → `harness` reference and `HARNESS_DISAGREES` | M4 |
+| T10 | **Two-decoder:** every reference and routine used by T1/T2 decodes the same in Capstone and Ghidra | M5 |
+
+## 10. Milestones and estimates
+
+Estimates are for one engineer, AI-assisted. The total is **~3 person-weeks**; the honest range is **2.5-5**. The
+uncertainty is mostly the number of distinct routine signatures and the share of indirect loaders.
+
+| Milestone | Content | Exit criteria | Estimate |
+|---|---|---|---|
+| M0 | This design doc | Committed on `ws/descriptor-resolver` | 0.5 day |
+| M1 | Own decoder (§5.2, straight-line window); descriptor scan (§5.1); `movi20`/`literal` references; signatures reviewed for the anchor routines (`0x1B4088` and the routines behind the `verify_findings` anchors); verdict engine for 2D/3D; output CSVs | T0-T5 pass; Base Timing VERIFIED | ~1 week |
+| M2 | All direct references: dataflow inside the function, `movi20s+add`, relays, wrapper routines; signatures proposed for all ~45 routines and reviewed for those reached by plan items; 1D/bitwise access widths; array detection; full join over 1,539 rows; overlap and extent checks; `s0_harness_requests.csv` | T6-T8; every plan item has a verdict with a reason | ~1 week |
+| M3 | Axis-input and output RAM endpoints for direct sites (the last hop of the S0 chain) | Endpoints for Base Timing match `egr_timing_path.md`; endpoints for every VERIFIED plan-item table | ~0.5 week |
+| M4 | Ingest the harness CSV (§7) | T9; UNRESOLVED counts drop by the rows delivered | ~0.25 week + **dependency on `ws/harness`** |
+| M5 | Two-decoder pass (§8); WS1 API and gate; CAMPAIGN.md WS2 rows; `verify_findings.py` assertions for the reviewed routine signatures | T10; WS1 can call `resolve()` | ~0.5 week |
+
+**Dependencies:**
+
+- `ws/harness`: the indirect CSV (M4), and Ghidra listings for M5. These are consumed as they are.
+- `ws/write-pipeline`: the consumer of the verdicts (M5).
+
+## 11. Files (planned)
+
+| Path | Purpose |
+|---|---|
+| `tools/s0_resolver.py` | Library + CLI (`scan`, `resolve <addr>`, `report`) |
+| `tools/s0_decode.py` | Own fixed-encoding decoder and the guarded Capstone window helper |
+| `tools/s0_routines.py` | Reviewed routine signatures with evidence notes |
+| `tools/test_s0_resolver.py` | Regression tests (§9) |
+| `data/s0_*.csv` | Generated outputs (§4) |
+
+All paths are under `Findings/LF79103P/`. Scratch output goes to the untracked `build/` directory. The tool reads
+`ROM` from the environment, or the repo-root default, like the other tools.
