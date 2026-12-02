@@ -75,14 +75,14 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 ## 3. Items our existing traces already touch
 
-- **D-09 Exhaust Cam Target 1A (TGV Open, Normal, Altitude)** (0x047238) — IN PROGRESS (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
-- **D-10 Exhaust Cam Target 1B (TGV Open, Normal, Sea Level)** (0x045514) — IN PROGRESS (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
-- **D-11 Exhaust Cam Target 2A (TGV Open, High Pedal, Altitude)** (0x047478) — IN PROGRESS (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
-- **D-12 Exhaust Cam Target 2B (TGV Open, High Pedal, Sea Level)** (0x045754) — IN PROGRESS (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
-- **D-13 Intake Cam Target 1A (TGV Open, Normal, Altitude)** (0x046878) — IN PROGRESS (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
-- **D-14 Intake Cam Target 1B (TGV Open, Normal, Sea Level)** (0x044570) — IN PROGRESS (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
-- **D-15 Intake Cam Target 2A (TGV Open, High Pedal, Altitude)** (0x046af8) — IN PROGRESS (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
-- **D-16 Intake Cam Target 2B (TGV Open, High Pedal, Sea Level)** (0x0447f0) — IN PROGRESS (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-09 Exhaust Cam Target 1A (TGV Open, Normal, Altitude)** (0x047238) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-10 Exhaust Cam Target 1B (TGV Open, Normal, Sea Level)** (0x045514) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-11 Exhaust Cam Target 2A (TGV Open, High Pedal, Altitude)** (0x047478) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-12 Exhaust Cam Target 2B (TGV Open, High Pedal, Sea Level)** (0x045754) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-13 Intake Cam Target 1A (TGV Open, Normal, Altitude)** (0x046878) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-14 Intake Cam Target 1B (TGV Open, Normal, Sea Level)** (0x044570) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-15 Intake Cam Target 2A (TGV Open, High Pedal, Altitude)** (0x046af8) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
+- **D-16 Intake Cam Target 2B (TGV Open, High Pedal, Sea Level)** (0x0447f0) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
 - **D-17 EGR Enable Vehicle Speed Minimum** (0x035286) — CONFIRMED (CAMPAIGN.md §4 EGRVSS): see cluster `EGRVSS` below.
 - **D-20 Catalyst Heating Readiness Idle Stability Time** (0x031d1a) — IN PROGRESS (CAMPAIGN.md §4 CAT): see cluster `CAT` below.
 - **D-23 Cranking Fuel RPM Multiplier (TGV Closed)** (0x012a52) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
@@ -254,14 +254,14 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-09 | Exhaust Cam Target 1A (TGV Open, Normal, Altitude) (0x047238) | "The normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44291 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65390` | IN PROGRESS (CAMPAIGN.md §4 CAM) |
-| D-10 | Exhaust Cam Target 1B (TGV Open, Normal, Sea Level) (0x045514) | "Normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44302 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65395` | IN PROGRESS (CAMPAIGN.md §4 CAM) |
-| D-11 | Exhaust Cam Target 2A (TGV Open, High Pedal, Altitude) (0x047478) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44313 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65400` | IN PROGRESS (CAMPAIGN.md §4 CAM) |
-| D-12 | Exhaust Cam Target 2B (TGV Open, High Pedal, Sea Level) (0x045754) | "High-pedal meaning inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44324 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65405` | IN PROGRESS (CAMPAIGN.md §4 CAM) |
-| D-13 | Intake Cam Target 1A (TGV Open, Normal, Altitude) (0x046878) | "The normal vs high-pedal split is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44163 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65307` | IN PROGRESS (CAMPAIGN.md §4 CAM) |
-| D-14 | Intake Cam Target 1B (TGV Open, Normal, Sea Level) (0x044570) | "Normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44174 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65312` | IN PROGRESS (CAMPAIGN.md §4 CAM) |
-| D-15 | Intake Cam Target 2A (TGV Open, High Pedal, Altitude) (0x046af8) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44185 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65317` | IN PROGRESS (CAMPAIGN.md §4 CAM) |
-| D-16 | Intake Cam Target 2B (TGV Open, High Pedal, Sea Level) (0x0447f0) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44196 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65322` | IN PROGRESS (CAMPAIGN.md §4 CAM) |
+| D-09 | Exhaust Cam Target 1A (TGV Open, Normal, Altitude) (0x047238) | "The normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44291 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65390` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-10 | Exhaust Cam Target 1B (TGV Open, Normal, Sea Level) (0x045514) | "Normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44302 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65395` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-11 | Exhaust Cam Target 2A (TGV Open, High Pedal, Altitude) (0x047478) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44313 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65400` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-12 | Exhaust Cam Target 2B (TGV Open, High Pedal, Sea Level) (0x045754) | "High-pedal meaning inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44324 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65405` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-13 | Intake Cam Target 1A (TGV Open, Normal, Altitude) (0x046878) | "The normal vs high-pedal split is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44163 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65307` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-14 | Intake Cam Target 1B (TGV Open, Normal, Sea Level) (0x044570) | "Normal vs high-pedal split is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:44174 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65312` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-15 | Intake Cam Target 2A (TGV Open, High Pedal, Altitude) (0x046af8) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44185 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65317` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
+| D-16 | Intake Cam Target 2B (TGV Open, High Pedal, Sea Level) (0x0447f0) | "The high-pedal meaning is inferred from the switching conditions." | `definitions/romraider/FA20DIT_RomRaider.xml:44196 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:65322` | CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM) |
 
 #### `DFC_AC` — phase S2, 12 item(s)
 
