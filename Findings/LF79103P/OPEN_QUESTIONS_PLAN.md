@@ -89,6 +89,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-24 Cranking Fuel RPM Multiplier (TGV Open)** (0x012ae2) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
 - **D-34 Warm-Up Enrichment (TGV Open)** (0x0131a2) — CONFIRMED (path); warm-up Y axis identified (engine load) (CAMPAIGN.md §4 FUEL_ROLE): see cluster `FUEL_ROLE` below.
 - **D-35 Tip-In Extra Pulse RPM Multiplier** (0x03ceb6) — IN PROGRESS (CAMPAIGN.md §4 TIPIN): see cluster `TIPIN` below.
+- **D-56 Post-Start Idle Air Decay Delay (TGV Closed)** (0x02e4c4) — CONFIRMED (CAMPAIGN.md §4 AXISSRC): see cluster `AXISSRC` below.
 - **D-57 Idle Feedback Carry-Over Limit (Negative)** (0x02c962) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
 - **D-58 Idle Feedback Carry-Over Limit (Positive)** (0x02c958) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
 - **D-60 Base Timing (EGR Active, TGV Closed)** (0x01042c) — CONFIRMED (forcing) (CAMPAIGN.md §4 BASETIMING): see cluster `BASETIMING` below.
@@ -166,7 +167,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-56 | Post-Start Idle Air Decay Delay (TGV Closed) (0x02e4c4) | "Its coolant input is inferred from the sibling table." | `definitions/romraider/FA20DIT_RomRaider.xml:44945 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66273` | NOT STARTED (CAMPAIGN.md §4 AXISSRC) |
+| D-56 | Post-Start Idle Air Decay Delay (TGV Closed) (0x02e4c4) | "Its coolant input is inferred from the sibling table." | `definitions/romraider/FA20DIT_RomRaider.xml:44945 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66273` | CONFIRMED (CAMPAIGN.md §4 AXISSRC) |
 
 #### `EGRVSS` — phase S1, 1 item(s)
 

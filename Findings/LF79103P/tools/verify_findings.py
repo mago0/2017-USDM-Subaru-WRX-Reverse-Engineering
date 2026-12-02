@@ -238,6 +238,20 @@ check(u32(0xCE1A0) == 0xFFF88DEE and words(0xCDFB2, "d37b6531") and words(0xCDFA
       and words(0xCA6B0, "665d6c63") and words(0xCA6B4, "046052d0") and u32(0xCA78C) == 0x1B3758 and u32(0x652D0 + 16) == 0x24BEC,
       "PEDAL: FUN_000CD818 passes FFF88DEE (r5) to FUN_000CA6A4, which passes it as r6 to the Requested Torque (Drive Mode 1) lookup 0x24BEC")
 
+# AXISSRC / D-56 Post-Start Idle Air Decay Delay (TGV Closed) 0x2E4C4 (emu/specs/axissrc_d56.spec)
+check(u32(0x689A0 + 16) == 0x2E4C4 and u32(0x68964 + 16) == 0x2D824 and u32(0x689A0 + 12) == 0x2C990 and u32(0x68964 + 12) == 0x2C990
+      and u32(0x689A0 + 4) == 0x2DAA4 and u32(0x68964 + 4) == 0x2DAA4,
+      "D-56: descriptors 0x689A0 (D-56) and 0x68964 (sibling 0x2D824) share axes X 0x2C990 (coolant) and Y 0x2DAA4 (start type)")
+check(words(0x10179E, "32f15033") and words(0x1017A2, "662d") and words(0x1017B2, "046089a0d282420b") and words(0x1017C0, "04608964d27e420b6583")
+      and u32(0x1019C0) == 0x1B13B4,
+      "D-56: FUN_0010152C calls both lookups with the same r6 = arg n4 (@(0x66,r15)) and r5 = r8; only the descriptor differs")
+check(words(0xFFB08, "05808dd6325190002f26") and words(0xFFB12, "2f16"),
+      "D-56: caller 0xFFB08 pushes word FFF88DD6 as arg n4 (then the TGV flag as n3)")
+check(words(0x8C830, "d57f6651d17fa00421610500b000d17d2151") and u32(0x8CA30) == 0xFFF891B0 and u32(0x8CA34) == 0xFFF88DD6,
+      "D-56: FUN_0008C814 latches FFF891B0 into FFF88DD6 on a rising edge of FFF88E6A bit3, or 0xB000 (70 C) on a sensor fault")
+check(words(0x78FA8, "640d4418000000a04484") and u32(0x79190) == 0xFFF891B0 and words(0x8C754, "4408440005f0b000345ce0054494"),
+      "D-56: FFF891B0 = (E70 - 0xA00) * 256 / 160 and FFF88DD4 = (E78 * 8 - 0x5000) / 5: same unit (x/409.6 - 40 C)")
+
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),
