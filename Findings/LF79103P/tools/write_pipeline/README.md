@@ -64,7 +64,8 @@ python3 -m write_pipeline verify ../../../build/wp/test.NOT_VALIDATED_FOR_FLASHI
 
 Options: `--stock PATH` and `--table-map PATH` (before the subcommand); for `apply`: `--force` to overwrite
 an output, `--resolver s0|none` (default `s0`), `--s0-verdicts PATH` (default `data/s0_verdicts.csv`),
-`--policy require-verified|require-verified-ghidra|warn` (default `require-verified`).
+`--policy require-verified|require-verified-ghidra|warn` (default `require-verified`), `--danger-tiers PATH`
+(default `data/danger_tiers.csv`; Tier 1/2 tables always get `require-verified-ghidra`).
 
 Output path rules:
 - under `build/` (gitignored) or **outside the repo**; any other path inside the repo is refused;
@@ -182,6 +183,9 @@ Policies (`--policy`):
 | `require-verified-ghidra` | `VERIFIED` **and** `ghidra` is in the S0 `decoders` column | Tier 1/2 tables of `FLASH_DANGER_RANKING.md` (WS2 recommendation) |
 | `warn` | anything but `MISMATCH` (verdict recorded) | inspection only |
 
+**Tier 1/2 tables** (`data/danger_tiers.csv`, see below) always get `require-verified-ghidra` in the CLI,
+whatever `--policy` says; the report records `policy_applied` and `danger_tier` for each edit.
+
 `MISMATCH` aborts under every policy. With `--resolver none` every table is `NOT_CHECKED`, so only `warn`
 lets an edit through. The library function `pipeline.run()` keeps `NullResolver` + `warn` as its default so
 in-process callers (the harness proof generator) are unaffected; pass `resolver=` and `policy=` to gate.
@@ -193,6 +197,27 @@ edit (`Catalyst Heating Maximum Time`) is VERIFIED with Ghidra. WS2's own test T
 
 The verdict file is read as data, not by importing the resolver code, so the pipeline does not re-run the
 resolver. WS2 adopted this reader as the interface (M5); it ships no adapter of its own.
+
+## Tier 1/2 tables (`data/danger_tiers.csv`)
+
+`FLASH_DANGER_RANKING.md` stays the human source of truth. `danger_tiers.py` derives the machine-readable
+list from it (columns `storageaddress, name, tier, refs`; `refs` names the ranking-doc row, e.g.
+`s1 #2 BASETIMING`, `s2.1 row 7`):
+
+- §1 / §2 rows: plan item IDs resolved through `data/open_questions_items.csv`; flash addresses and ranges in
+  the "Cluster" cell select every table owning a byte there; U-06 ("all codes") selects all 228 DTC
+  enable/fail-safe tables.
+- §2.1 protected cells: the addresses in the "Cells" column and in `data/failsafe_protected_cells.csv`.
+- Byte-level and conservative: a table that shares a byte with a listed cell is included (for example
+  "Transmission Coding: From Input Port" shares `0x37C0A` with EGR Enable). RAM addresses are ignored.
+- A ranking row that yields no table is an error.
+
+Current result: 256 tables (8 Tier 1, 248 Tier 2). After editing the ranking doc, regenerate with
+`python3 -m write_pipeline.danger_tiers --write` (from `tools/`); `python3 -m write_pipeline.danger_tiers`
+alone checks it. The test suite fails while the committed file differs from a fresh derivation.
+
+This is a policy input only. It does not replace the cluster-CONFIRMED rule of §5, and the §2.1 "keep
+stock" cells still need their own CONFIRMED cluster and an owner decision before any change.
 
 ## Tests
 
@@ -211,9 +236,10 @@ tampering with each marker aborts; protected ranges refused; out-of-range values
 unsafe scaling expressions refused; resolver gate; output path policy; CLI end to end (writes only under
 `build/wp-test/`); CVN/CRC model (pinned stock values, table CRC equals the firmware's bit loop, an edit
 changes only the expected CVN half); S0 plug-in (warn records, require-verified gates, wrong-image and
-missing files refused; CLI default is require-verified; the Ghidra policy); guarded axis edits. The stock file hash is checked before and after the run.
+missing files refused; CLI default is require-verified; the Ghidra policy); guarded axis edits; Tier 1/2
+list in sync with the ranking doc, drift detected, tier policy raises `warn` to `require-verified-ghidra`. The stock file hash is checked before and after the run.
 
-## Limitations (v1.3)
+## Limitations (v1.4)
 
 - Axis edits only in raw units and only for S0 VERIFIED tables. Masked / `skipCells` tables only in the
   dtcpair shape.

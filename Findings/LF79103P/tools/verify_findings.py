@@ -39,8 +39,8 @@ check(b[0x1CE98C:].startswith(b"Copyright 1999 Hitachi,Ltd.Ho7058 Operating Syst
 FS = 0x16880
 check(b[0x4CA82] & 0x10 != 0, "P0400 Enabled bit set (0x4CA82 & 0x10)")
 check(b[0x4CAC8] & 0x04 == 0, "P0403 Enabled bit clear (0x4CAC8 & 0x04)")
-check(b[0x4CA82 + FS] & 0x10 != 0, "P0400 Fail-Safe bit set (0x632F2 & 0x10)")
-check(b[0x4CAC8 + FS] & 0x04 != 0, "P0403 Fail-Safe bit set (0x63338 & 0x04)")
+check(b[0x4CA82 + FS] & 0x10 != 0, "P0400 Fail-Safe bit set (0x63302 & 0x10)")
+check(b[0x4CAC8 + FS] & 0x04 != 0, "P0403 Fail-Safe bit set (0x63348 & 0x04)")
 check(b[0x37C0A] & 0x20 != 0, "EGR Enable switch set (0x037C0A bit 5)")
 check(b[0x1071E] & 0x01 != 0, "Pedal-Released Tables Enable set (0x01071E bit 0)")
 lit = struct.pack(">I", 0x4CA70)

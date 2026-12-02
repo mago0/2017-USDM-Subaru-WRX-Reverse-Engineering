@@ -1,0 +1,257 @@
+storageaddress,name,tier,refs
+0x01000C,"Base Timing (EGR Off, TGV Open)",1,s1 #2 BASETIMING
+0x01016C,"Base Timing (EGR Off, TGV Closed)",1,s1 #2 BASETIMING
+0x0102CC,"Base Timing (EGR Active, TGV Open)",1,s1 #2 BASETIMING
+0x01042C,"Base Timing (EGR Active, TGV Closed)",1,s1 #2 BASETIMING
+0x01078C,Throttle Limit (Fuel Pressure Fault),2,s2.1 failsafe_protected_cells.csv; s2.1 row 2
+0x0107AC,Throttle Limit (Injector Circuit Fault),2,s2.1 failsafe_protected_cells.csv; s2.1 row 2
+0x0107CC,Fail-Safe Rev Limit Hysteresis,2,s2.1 failsafe_protected_cells.csv; s2.1 row 1
+0x0107CE,Fail-Safe Rev Limit Minimum Above Idle Target,2,s2.1 failsafe_protected_cells.csv; s2.1 row 1
+0x0107D0,Fail-Safe Rev Limit (Rail Pressure Fault),2,s2.1 failsafe_protected_cells.csv; s2.1 row 1
+0x0107D2,Fail-Safe Rev Limit (Injector Driver Fault),2,s2.1 failsafe_protected_cells.csv; s2.1 row 1
+0x0107D4,Fail-Safe Rev Limit (Unused Fault Flag),2,s2.1 failsafe_protected_cells.csv
+0x012A52,Cranking Fuel RPM Multiplier (TGV Closed),1,s1 #1 SCALE255
+0x012AE2,Cranking Fuel RPM Multiplier (TGV Open),1,s1 #1 SCALE255
+0x0131A2,Warm-Up Enrichment (TGV Open),1,s1 #3 FUEL_ROLE
+0x022B36,DAM Step Gain (FLKC Cell),1,s1 #4 DAM
+0x037C0A,EGR Enable,2,s2.1 failsafe_protected_cells.csv; s2.1 row 7
+0x037C0A,Transmission Coding: From Input Port,2,s2.1 failsafe_protected_cells.csv; s2.1 row 7
+0x049DB2,Rail Pressure Fail-Safe Target B,2,s2.1 failsafe_protected_cells.csv; s2.1 row 3
+0x049DB4,Rail Pressure Fail-Safe Target A,2,s2.1 failsafe_protected_cells.csv; s2.1 row 3
+0x04CA70,(P0335) Crankshaft Position Sensor A Circuit,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA70,(P0336) Crankshaft Position Sensor A Circuit Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA70,(P0604) Internal Control Module RAM Error,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA71,(P0102) Mass Air Flow Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA71,(P0103) Mass Air Flow Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA71,(P0332) Knock Sensor 2 Circuit Low (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA71,(P0333) Knock Sensor 2 Circuit High (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA71,(P0500) Vehicle Speed Sensor A [slot 12],2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA72,(P0122) Throttle Position Sensor A Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA72,(P0123) Throttle Position Sensor A Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA72,(P0327) Knock Sensor 1 Circuit Low (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA72,(P0328) Knock Sensor 1 Circuit High (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA73,(P0117) Engine Coolant Temperature Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA73,(P0118) Engine Coolant Temperature Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA73,(P0125) Insufficient Coolant Temperature for Closed Loop Fuel Control,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA73,(P0461) Fuel Level Sensor A Circuit Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA73,(P0462) Fuel Level Sensor A Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA73,(P0463) Fuel Level Sensor A Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA76,(P0851) Park/Neutral Switch Input Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA76,(P0852) Park/Neutral Switch Input Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA78,(P1492) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA78,(P1493) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA78,(P1494) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA78,(P1495) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA78,(P1496) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA78,(P1497) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA78,(P1498) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA78,(P1499) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA7A,(P0506) Idle Control System RPM Lower Than Expected,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA7A,(P0507) Idle Control System RPM Higher Than Expected,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA7C,(P0011) Intake Camshaft Timing Over-Advanced or System Performance (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA7C,(P0021) Intake Camshaft Timing Over-Advanced or System Performance (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA7C,(P0458) Evaporative Emission System Purge Control Valve Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA7C,(P0459) Evaporative Emission System Purge Control Valve Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA80,(P0141) O2 Sensor Heater Circuit (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA81,(P0133) O2 Sensor Circuit Slow Response (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA82,(P0171) System Too Lean (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CA82,(P0172) System Too Rich (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CA82,(P0400) Exhaust Gas Recirculation Flow,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CA82,(P0420) Catalyst System Efficiency Below Threshold (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CA82,(P0456) Evaporative Emission System Leak Detected (Very Small Leak),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CA83,(P0301) Cylinder 1 Misfire Detected,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA83,(P0302) Cylinder 2 Misfire Detected,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA83,(P0303) Cylinder 3 Misfire Detected,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA83,(P0304) Cylinder 4 Misfire Detected,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA85,(P0131) O2 Sensor Circuit Low Voltage (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA85,(P0132) O2 Sensor Circuit High Voltage (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA85,(P0137) O2 Sensor Circuit Low Voltage (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA85,(P0138) O2 Sensor Circuit High Voltage (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA86,(P0031) HO2S Heater Control Circuit Low (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA86,(P0032) HO2S Heater Control Circuit High (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA86,(P0037) HO2S Heater Control Circuit Low (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA86,(P0038) HO2S Heater Control Circuit High (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA86,(P0111) Intake Air Temperature Sensor 1 Circuit Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA86,(P0112) Intake Air Temperature Sensor 1 Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA86,(P0113) Intake Air Temperature Sensor 1 Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA87,(P0107) Manifold Absolute Pressure Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA87,(P0108) Manifold Absolute Pressure Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA8A,(P0128) Coolant Thermostat (Below Regulating Temperature),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA8B,(P0562) System Voltage Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA8B,(P0563) System Voltage High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA8C,(P0244) Turbocharger Wastegate Solenoid A Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA8C,(P0245) Turbocharger Wastegate Solenoid A Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA8C,(P0246) Turbocharger Wastegate Solenoid A High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA97,(P0068) MAP/MAF - Throttle Position Correlation,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA97,(P0101) Mass Air Flow Circuit Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA97,(P0230) Fuel Pump Primary Circuit,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA98,(P0030) HO2S Heater Control Circuit (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA98,(P0134) O2 Sensor Circuit No Activity Detected (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9B,(P2109) Throttle/Pedal Position Sensor A Minimum Stop Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9C,(P0222) Throttle Position Sensor B Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9C,(P0223) Throttle Position Sensor B Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9C,(P1160) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9C,(P2096) Post Catalyst Fuel Trim System Too Lean (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9C,(P2101) Throttle Actuator Control Motor Circuit Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9C,(P2102) Throttle Actuator Control Motor Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9C,(P2103) Throttle Actuator Control Motor Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9D,(P2097) Post Catalyst Fuel Trim System Too Rich (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9D,(P2122) Throttle/Pedal Position Sensor/Switch D Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9D,(P2123) Throttle/Pedal Position Sensor/Switch D Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9D,(P2127) Throttle/Pedal Position Sensor/Switch E Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9D,(P2128) Throttle/Pedal Position Sensor/Switch E Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9D,(P2135) Throttle/Pedal Position Sensor/Switch A/B Voltage Correlation,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9D,(P2138) Throttle/Pedal Position Sensor/Switch D/E Voltage Correlation,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9E,(P0340) Camshaft Position Sensor A Circuit (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9E,(P0345) Camshaft Position Sensor A Circuit (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9E,(P0365) Camshaft Position Sensor B Circuit (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9E,(P0390) Camshaft Position Sensor B Circuit (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9E,(P0605) Internal Control Module ROM Error,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9F,(P2088) A Camshaft Position Actuator Control Circuit Low (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9F,(P2089) A Camshaft Position Actuator Control Circuit High (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9F,(P2090) B Camshaft Position Actuator Control Circuit Low (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9F,(P2091) B Camshaft Position Actuator Control Circuit High (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9F,(P2092) A Camshaft Position Actuator Control Circuit Low (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9F,(P2093) A Camshaft Position Actuator Control Circuit High (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9F,(P2094) B Camshaft Position Actuator Control Circuit Low (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CA9F,(P2095) B Camshaft Position Actuator Control Circuit High (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA0,(P0197) Engine Oil Temperature Sensor Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA0,(P0700) Transmission Control System (MIL Request),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA1,(P0196) Engine Oil Temperature Sensor Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA1,(P0198) Engine Oil Temperature Sensor High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA4,(P2004) Intake Manifold Runner Control Stuck Open (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA4,(P2005) Intake Manifold Runner Control Stuck Open (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA4,(P2006) Intake Manifold Runner Control Stuck Closed (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA4,(P2007) Intake Manifold Runner Control Stuck Closed (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA4,(P2227) Barometric Pressure Sensor A Circuit Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA4,(P2228) Barometric Pressure Sensor A Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA4,(P2229) Barometric Pressure Sensor A Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA5,(P2009) Intake Manifold Runner Control Circuit Low (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA5,(P2012) Intake Manifold Runner Control Circuit Low (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA5,(P2016) Intake Manifold Runner Position Sensor/Switch Circuit Low (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA5,(P2017) Intake Manifold Runner Position Sensor/Switch Circuit High (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA5,(P2021) Intake Manifold Runner Position Sensor/Switch Circuit Low (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA5,(P2022) Intake Manifold Runner Position Sensor/Switch Circuit High (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA9,(P0016) Crankshaft/Camshaft Position Correlation (Bank 1 Sensor A),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAA9,(P0018) Crankshaft/Camshaft Position Correlation (Bank 2 Sensor A),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAAB,(P0014) Exhaust Camshaft Timing Over-Advanced or System Performance (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAAB,(P0024) Exhaust Camshaft Timing Over-Advanced or System Performance (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAAB,(P04F0) Evaporative Emission System High Pressure Purge Line Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAAB,(P1458) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAAB,(P1459) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAAC,(P0017) Crankshaft/Camshaft Position Correlation (Bank 1 Sensor B),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAAC,(P0019) Crankshaft/Camshaft Position Correlation (Bank 2 Sensor B),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAAC,(P050E) Cold Start Engine Exhaust Temperature Too Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAB8,(U0073) Control Module Communication Bus Off,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAB8,(U0101) Lost Communication with TCM,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAB8,(U0122) Lost Communication with Vehicle Dynamics Control Module,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAB8,(U0140) Lost Communication with Body Control Module,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAB8,(U0402) Invalid Data Received from TCM,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAB8,(U0416) Invalid Data Received from Vehicle Dynamics Control Module,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAB8,(U0422) Invalid Data Received from Body Control Module,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABB,(P0452) Evaporative Emission System Pressure Sensor Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABB,(P0453) Evaporative Emission System Pressure Sensor High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABB,(P050A) Cold Start Idle Air Control System Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABB,(P050B) Cold Start Ignition Timing Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABB,(P2401) Evaporative Emission System Leak Detection Pump Control Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABB,(P2419) Evaporative Emission System Switching Valve Control Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABB,(P2420) Evaporative Emission System Switching Valve Control Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABB,(P2610) ECM/PCM Internal Engine Off Timer Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABC,(P014C) O2 Sensor Slow Response - Rich to Lean (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABC,(P014D) O2 Sensor Slow Response - Lean to Rich (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABC,(P015A) O2 Sensor Delayed Response - Rich to Lean (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABC,(P015B) O2 Sensor Delayed Response - Lean to Rich (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABD,(P0441) Evaporative Emission System Incorrect Purge Flow,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABD,(P0451) Evaporative Emission System Pressure Sensor Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABD,(P0455) Evaporative Emission System Leak Detected (Large Leak),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABD,(P04AF) Evaporative Emission System Purge Control Valve 'B' Stuck Closed,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABD,(P1449) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABD,(P1451) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABD,(P219A) Bank 1 Air-Fuel Ratio Imbalance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABE,(P2402) Evaporative Emission System Leak Detection Pump Control Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABE,(P2404) Evaporative Emission System Leak Detection Pump Sense Circuit Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABF,(P013A) O2 Sensor Slow Response - Rich to Lean (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABF,(P013B) O2 Sensor Slow Response - Lean to Rich (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABF,(P013E) O2 Sensor Delayed Response - Rich to Lean (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CABF,(P013F) O2 Sensor Delayed Response - Lean to Rich (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC1,(U0155) Lost Communication with Instrument Panel Cluster Control Module,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC1,(U0423) Invalid Data Received from Instrument Panel Control Module,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC3,(P0351) Ignition Coil A Primary/Secondary Circuit,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC3,(P0352) Ignition Coil B Primary/Secondary Circuit,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC3,(P0353) Ignition Coil C Primary/Secondary Circuit,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC3,(P0354) Ignition Coil D Primary/Secondary Circuit,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC4,(P000A) Intake Camshaft Position Slow Response (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC4,(P000B) Exhaust Camshaft Position Slow Response (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC4,(P000C) Intake Camshaft Position Slow Response (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC4,(P000D) Exhaust Camshaft Position Slow Response (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC4,(P0557) Brake Booster Pressure Sensor Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC4,(P0558) Brake Booster Pressure Sensor Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC5,(P0116) Engine Coolant Temperature Circuit Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC5,(P0512) Starter Request Circuit,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC5,(P0560) System Voltage,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC5,(P0616) Starter Relay Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC5,(P0617) Starter Relay Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC5,(P081A) Starter Disable Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC5,(P2195) O2 Sensor Signal Biased/Stuck Lean (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC5,(P2196) O2 Sensor Signal Biased/Stuck Rich (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC7,(P0606) Control Module Processor,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC7,(P060A) Internal Control Module Monitoring Processor Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC7,(P060B) Internal Control Module A/D Processing Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC7,(P062F) Internal Control Module EEPROM Error,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC7,(P2119) Throttle Actuator Control Throttle Body Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC8,(P0300) Random/Multiple Cylinder Misfire Detected,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CAC8,(P0341) Camshaft Position Sensor A Circuit Range/Performance (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CAC8,(P0346) Camshaft Position Sensor A Circuit Range/Performance (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CAC8,(P0366) Camshaft Position Sensor B Circuit Range/Performance (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CAC8,(P0391) Camshaft Position Sensor B Circuit Range/Performance (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CAC8,(P0403) Exhaust Gas Recirculation Control Circuit,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6; s2.1 row 7
+0x04CAC9,(P04AC) Evaporative Emission System Purge Control Valve 'B' Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC9,(P04AD) Evaporative Emission System Purge Control Valve 'B' Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC9,(P04DB) Crankcase Ventilation System Disconnected,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAC9,(P2530) Ignition Switch Run Position Circuit,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD1,(P0071) Ambient Air Temperature Sensor Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD1,(P0072) Ambient Air Temperature Sensor Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD1,(P0073) Ambient Air Temperature Sensor Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD1,(P0500) Vehicle Speed Sensor A [slot 779],2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD1,(P2158) Vehicle Speed Sensor B,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD3,(P0010) Intake Camshaft Position Actuator Circuit (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD3,(P0013) Exhaust Camshaft Position Actuator Circuit (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD3,(P0020) Intake Camshaft Position Actuator Circuit (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD3,(P0023) Exhaust Camshaft Position Actuator Circuit (Bank 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD3,(P0685) ECM/PCM Power Relay Control Circuit/Open,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD3,(P2270) O2 Sensor Signal Biased/Stuck Lean (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD3,(P2271) O2 Sensor Signal Biased/Stuck Rich (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD3,(P2A01) O2 Sensor Circuit Range/Performance (Bank 1 Sensor 2),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 6
+0x04CAD4,(P0087) Fuel Rail/System Pressure Too Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD4,(P0088) Fuel Rail/System Pressure Too High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD4,(P0191) Fuel Rail Pressure Sensor A Circuit Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD4,(P062D) Fuel Injector Driver Circuit Performance (Bank 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD4,(P1261) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD4,(P1262) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD4,(P1263) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD4,(P1264) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD5,(P0130) O2 Sensor Circuit (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD5,(P0192) Fuel Rail Pressure Sensor A Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD5,(P0193) Fuel Rail Pressure Sensor A Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD5,(P023F) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD5,(P0627) Fuel Pump A Control Circuit/Open,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD5,(P0628) Fuel Pump A Control Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD5,(P0629) Fuel Pump A Control Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD5,(P1191) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD6,(P0096) Intake Air Temperature Sensor 2 Circuit Range/Performance,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD6,(P0097) Intake Air Temperature Sensor 2 Circuit Low,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD6,(P0098) Intake Air Temperature Sensor 2 Circuit High,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD6,(P1134) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD6,(P113A) manufacturer-specific / not named,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD6,(P2146) Fuel Injector Group A Supply Voltage Circuit/Open,2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD6,(P2627) O2 Sensor Pumping Current Trim Circuit/Open (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04CAD6,(P2628) O2 Sensor Pumping Current Trim Circuit Low (Bank 1 Sensor 1),2,s2 #5 FAILSAFE; s2.1 failsafe_protected_cells.csv; s2.1 row 5; s2.1 row 6
+0x04F414,"Throttle Opening from Target Torque (TGV Open, Monitor)",2,s2 #6 MONITOR
+0x04F878,"Throttle Opening from Target Torque (TGV Closed, Monitor)",2,s2 #6 MONITOR
+0x04FCC2,Throttle Opening Map Reference Torque (Monitor),2,s2 #6 MONITOR
+0x052E8A,"Throttle Opening from Target Torque (TGV Closed, EGR, Monitor)",2,s2 #6 MONITOR
+0x0532AA,"Throttle Opening from Target Torque (TGV Open, EGR, Monitor)",2,s2 #6 MONITOR
+0x053DF0,Full-Load Reference Brake Torque (Monitor),2,s2 #6 MONITOR
+0x0625C3,Pedal Limits Disable,2,s2 #7 PEDALLIM
+0x062BB8,P0088 Rail Pressure High Limit,2,s2.1 failsafe_protected_cells.csv; s2.1 row 4
+0x062BCA,P0088 Rail Pressure Deviation Limit,2,s2.1 failsafe_protected_cells.csv; s2.1 row 4

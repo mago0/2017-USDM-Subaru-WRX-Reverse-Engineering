@@ -5,6 +5,17 @@
 // Spec file: one or more cases. '#' starts a comment. Numbers accept 0x hex or decimal.
 //   case <name>
 //   pc <addr>                  entry point (required)
+//   boot                       first run the power-on path (reset 0xE8, SP 0xFFFA0000) to main 0xCA0 with
+//                              every RAM/IO value as the boot code leaves it (initialised-data copy, init
+//                              routines); then apply this case's reg/fill/mem/stackarg lines and run pc
+//   bootuntil <addr>           with 'boot': stop the power-on run at <addr> instead of 0xCA0
+//   preset <addr> <size> <v>   memory value set before 'boot' (e.g. a peripheral status register the
+//                              boot code polls); re-applied after boot
+//   iostub <addr> <byte>       every read of that byte returns <byte> (a peripheral that sets status bits
+//                              on its own); applies during 'boot' as well
+//   iocounter <addr> <size> <step>  a free-running counter: each read of the register returns the
+//                              previous value + <step> (big-endian, size 1/2/4); applies during 'boot'
+//   repeat <n>                 run the 'call' list n times (periodic-task loops)
 //   call <addr>                after a RETURNED end, call <addr> next with RAM kept (repeatable,
 //                              in order; r15/PR reset to their entry values, other registers kept)
 //   reg <name> <value>         any SLEIGH register: r0-r15, pr, sr, gbr, mach, macl, fpscr, fpul, fr0-fr15
@@ -16,6 +27,8 @@
 //   nocalls                    stub every call target not listed by 'follow' (r0 left unchanged)
 //   poke <addr> reg <name> <v> when execution reaches <addr> (every time), set a register first
 //   poke <addr> mem <a> <sz> <v>  same for memory
+//   logcall <addr>             each time execution reaches <addr>, record PR (return address) and r4-r7
+//   expectcall <addr> <ret> <r4>  assert a logged call to <addr> with that return address and r4
 //   stopat <addr>              end the case when execution reaches <addr>
 //   maxsteps <n>               instruction limit (default 200000)
 //   watch <lo> <hi>            only report writes in [lo, hi) (repeatable; default: every write)
@@ -65,9 +78,14 @@ public class LF79Emu extends GhidraScript {
     }
 
     static class Case {
-        String name; Long pc; int maxSteps = 200000; boolean noCalls;
+        String name; Long pc; int maxSteps = 200000; boolean noCalls, boot; int repeat = 1; long bootUntil = 0xCA0;
+        List<String[]> presets = new ArrayList<>();
+        Map<Long, Byte> ioStubs = new HashMap<>();
+        Map<Long, long[]> ioCounters = new HashMap<>();   // addr -> {size, step, value}
         List<Long> calls = new ArrayList<>();
         Map<Long, List<String[]>> pokes = new HashMap<>();
+        Set<Long> logCalls = new HashSet<>();
+        List<long[]> expectCalls = new ArrayList<>();
         List<String[]> regs = new ArrayList<>(), mems = new ArrayList<>(), stackArgs = new ArrayList<>(),
             fills = new ArrayList<>();
         Map<Long, Long> stubs = new LinkedHashMap<>();   // value null = leave r0
@@ -94,6 +112,14 @@ public class LF79Emu extends GhidraScript {
             switch (k) {
                 case "pc": c.pc = num(t[1]); break;
                 case "call": c.calls.add(num(t[1])); break;
+                case "boot": c.boot = true; break;
+                case "bootuntil": c.bootUntil = num(t[1]); break;
+                case "preset": c.presets.add(new String[] {t[1], t[2], t[3]}); break;
+                case "iostub": c.ioStubs.put(num(t[1]), (byte) num(t[2])); break;
+                case "iocounter": c.ioCounters.put(num(t[1]), new long[] {num(t[2]), num(t[3]), 0}); break;
+                case "repeat": c.repeat = (int) num(t[1]); break;
+                case "logcall": c.logCalls.add(num(t[1])); break;
+                case "expectcall": c.expectCalls.add(new long[] {num(t[1]), num(t[2]), num(t[3])}); c.logCalls.add(num(t[1])); break;
                 case "poke": c.pokes.computeIfAbsent(num(t[1]), x -> new ArrayList<>())
                     .add(Arrays.copyOfRange(t, 2, t.length)); break;
                 case "reg": c.regs.add(new String[] {t[1], t[2]}); break;
@@ -115,6 +141,10 @@ public class LF79Emu extends GhidraScript {
                 case "samewrites": c.sameWrites = t[1]; break;
                 case "end":
                     if (c.pc == null) throw new IllegalArgumentException("case " + c.name + ": no pc");
+                    if (c.repeat > 1) {
+                        List<Long> once = new ArrayList<>(c.calls);
+                        for (int i = 1; i < c.repeat; i++) c.calls.addAll(once);
+                    }
                     out.add(c); c = null; break;
                 default: throw new IllegalArgumentException("line " + ln + ": unknown directive " + k);
             }
@@ -161,7 +191,19 @@ public class LF79Emu extends GhidraScript {
         emu.getEmulator().addMemoryAccessFilter(new MemoryAccessFilter() {
             @Override
             protected void processRead(AddressSpace sp, long off, int size, byte[] v) {
-                if (!armed[0] || !sp.isMemorySpace()) return;
+                if (!sp.isMemorySpace()) return;
+                if (!c.ioStubs.isEmpty())
+                    for (int i = 0; i < size; i++) { Byte st = c.ioStubs.get(off + i); if (st != null) v[i] = st; }
+                for (Map.Entry<Long, long[]> e : c.ioCounters.entrySet()) {
+                    long ca = e.getKey(); long[] cs = e.getValue();
+                    if (off + size <= ca || off >= ca + cs[0]) continue;
+                    cs[2] += cs[1];
+                    for (int k = 0; k < cs[0]; k++) {
+                        long a = ca + k;
+                        if (a >= off && a < off + size) v[(int) (a - off)] = (byte) (cs[2] >> (8 * (cs[0] - 1 - k)));
+                    }
+                }
+                if (!armed[0]) return;
                 long pc = helper.getExecutionAddress().getOffset();
                 if (off >= RAM_LO && off < RAM_HI) {
                     for (int i = 0; i < size; i++) {
@@ -191,6 +233,21 @@ public class LF79Emu extends GhidraScript {
             }
         });
 
+        String bootNote = "";
+        for (String[] m : c.presets) emu.writeMemoryValue(toAddr(num(m[0])), (int) num(m[1]), num(m[2]));
+        if (c.boot) {
+            emu.writeRegister("r15", 0xFFFA0000L);
+            emu.writeRegister(emu.getPCRegister(), BigInteger.valueOf(0xE8));
+            int bs = 0;
+            while (bs < 20000000 && emu.getExecutionAddress().getOffset() != c.bootUntil) {
+                if (!emu.step(monitor)) throw new RuntimeException("boot failed: " + emu.getLastError());
+                bs++;
+            }
+            if (emu.getExecutionAddress().getOffset() != c.bootUntil)
+                throw new RuntimeException(String.format("boot did not reach 0x%X (at 0x%X)", c.bootUntil, emu.getExecutionAddress().getOffset()));
+            bootNote = " boot=" + bs;
+            for (String[] m : c.presets) emu.writeMemoryValue(toAddr(num(m[0])), (int) num(m[1]), num(m[2]));
+        }
         emu.writeRegister("r15", 0xFFF9F000L);
         emu.writeRegister("pr", SENTINEL);
         emu.writeRegister("sr", 0);
@@ -208,6 +265,8 @@ public class LF79Emu extends GhidraScript {
         armed[0] = true;
 
         List<String> stubbed = new ArrayList<>(), traced = new ArrayList<>();
+        Set<String> calls = new LinkedHashSet<>();
+        Set<String> callKeys = new HashSet<>();
         String reason = "MAXSTEPS";
         int steps = 0;
         boolean lastWasCall = false;
@@ -226,6 +285,12 @@ public class LF79Emu extends GhidraScript {
                 continue;
             }
             if (pc == SENTINEL) { reason = "RETURNED"; break; }
+            if (c.logCalls.contains(pc)) {
+                long pr = emu.readRegister("pr").longValue(), r4 = emu.readRegister("r4").longValue();
+                calls.add(String.format("0x%06X ret=0x%06X r4=0x%X r5=0x%X r6=0x%X r7=0x%X", pc, pr, r4,
+                    emu.readRegister("r5"), emu.readRegister("r6"), emu.readRegister("r7")));
+                callKeys.add(pc + ":" + pr + ":" + r4);
+            }
             if (c.stopAt.contains(pc)) { reason = String.format("STOPAT 0x%06X", pc); break; }
             boolean stub = c.stubs.containsKey(pc)
                 || (c.noCalls && lastWasCall && !c.follow.contains(pc) && pc != entry);
@@ -265,7 +330,7 @@ public class LF79Emu extends GhidraScript {
         }
 
         out.println("=== case " + c.name + String.format(" pc=0x%06X", c.pc));
-        out.println("end: " + reason + " steps=" + steps
+        out.println("end: " + reason + " steps=" + steps + bootNote + String.format(" last=0x%06X", lastPc)
             + String.format(" at=0x%08X", emu.getExecutionAddress().getOffset()));
         StringBuilder rs = new StringBuilder("regs:");
         for (String r : new String[] {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11",
@@ -280,6 +345,15 @@ public class LF79Emu extends GhidraScript {
         for (Map.Entry<Long, Integer> e : ioReads.entrySet()) out.println(String.format("  0x%08X x%d", e.getKey(), e.getValue()));
         out.println("stubbed (" + stubbed.size() + "):");
         for (String s : stubbed) out.println("  " + s);
+        if (!c.logCalls.isEmpty()) {
+            out.println("calls (" + calls.size() + "):");
+            for (String s : calls) out.println("  " + s);
+        }
+        for (long[] e : c.expectCalls) {
+            boolean ok = callKeys.contains(e[0] + ":" + e[1] + ":" + e[2]);
+            if (!ok) failures++;
+            out.println(String.format("%s call 0x%06X ret 0x%06X r4 0x%X", ok ? "PASS" : "FAIL", e[0], e[1], e[2]));
+        }
         if (!c.trace.isEmpty()) {
             out.println("trace (" + traced.size() + "):");
             for (String s : traced) out.println("  " + s);
