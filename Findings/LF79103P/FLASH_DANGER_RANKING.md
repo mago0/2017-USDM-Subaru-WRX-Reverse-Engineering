@@ -39,9 +39,25 @@ calibration on the running engine. Plan item IDs (`D-nn`, `G-nn`, `U-nn`) refer 
 
 | # | Cluster (plan items) | If wrong | Type | Plan status |
 |---|---|---|---|---|
-| 5 | **FAILSAFE** (U-06: *DTC [Fail-Safe] switches (all codes)*; shared flag `0xFFF893A0` in `can_diag.md` §3) | The fail-safe request is known to funnel into one shared flag with two bits and ~14 generic readers (limp-home / rev-limit block at `0x0D45B6`–`0x0D4D7A`, reader `0x121304`), but **what the request limits is "not decoded yet"** (README of the defs). Clearing a Fail-Safe switch may silently remove a protection, not just a CEL. | STATIC (S3), emulator (D1); **no LIVE fault injection** | **PARTIAL** (bit layout, setters, readers confirmed; physical meaning of each consumer open) |
+| 5 | **FAILSAFE** (U-06: *DTC [Fail-Safe] switches (all codes)*; shared flag `0xFFF893A0` in `can_diag.md` §3; mechanism in `FAILSAFE_STATE_MACHINE.md`) | The fail-safe rev limit (`0x107D0` / `0x107D2`, 6100 rpm) is driven by the P0087/P0088 and P062D/P2146 groups, not by `0xFFF893A0`. `0xFFF893A0` bit0 (any current DTC with its Fail-Safe cell set) leads to cam flags (`FFF8919E` bit0 → `FFF8AE69` bit3); its physical meaning (likely a cam fault mode) is *inferred*. Bit1 consumers have no stock effect. Clearing a Fail-Safe or Enabled switch of a fuel-system DTC, or editing a fail-safe limit table, can silently remove a protection, not just a CEL. | STATIC (S3) + emulator; **no LIVE fault injection** | **PARTIAL**: rev-limit inputs and the `0xFFF893A0` bit0/bit1 paths meet the evidence standard (`CAMPAIGN.md` §4 FAILSAFE, §4.1 WS3 dependencies); physical meaning of the bit0 cam-flag path open |
 | 6 | **MONITOR** (D-63, D-64, G-15, G-16, G-17, G-18: throttle/torque *monitor copies*) | Each monitor copy must match its main table or the monitor sees a plausibility mismatch. Editing only the main table can trip a fault/limp; conversely a monitor left stock while the main path is changed means the safety function checks against old data. Either way the torque safety monitor's behaviour is not what the edit assumed. | STATIC (S3), emulator (D1); **LIVE not allowed** (safety function) | OPEN |
 | 7 | **PEDALLIM** (U-01: *Pedal Limits Disable*, `0x0625C3`) | "Skips the pedal-speed limiter plus two other pedal limits whose purpose is not decoded". Enabling it removes limits nobody has identified; the pedal request is then never cut back by them. | STATIC (S3) | OPEN |
+
+### 2.1 Protection-carrying cells: keep stock
+
+From `FAILSAFE_STATE_MACHINE.md` §7 (full list with storage, scaling and evidence: `data/failsafe_protected_cells.csv`).
+These cells carry or feed a fault protection or an emissions control. A tune from this project leaves them at stock; any
+change needs its own CONFIRMED cluster and an owner decision first.
+
+| Cells | Stock | Protection | Evidence |
+|---|---|---|---|
+| `0x107D0`, `0x107D2` (fail-safe rev limits), `0x107CC` (hysteresis), `0x107CE` (floor above idle) | 6100 / 6100 / 100 / 200 rpm | Rev limit with rail-pressure or injector-driver faults | STATIC + EMULATOR (values; meaning of `0x107CC` / `0x107CE` from defs) |
+| `0x1078C`, `0x107AC` | 95.3 % falling to 6.0 % by rpm | Limp throttle caps, fuel-pressure and injector faults | defs only |
+| `0x49DB4`, `0x49DB2` | 50.8 psi | Fail-safe rail-pressure target | defs only |
+| `0x62BB8`, `0x62BCA` | 2175.6 / 870.2 psi | P0088 detection thresholds | defs only |
+| Enabled + Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146); defs (others) |
+| All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `0xFFF893A0` bit0 (cam-flag path) | STATIC + EMULATOR |
+| P0400 / P0403 cells (`0x4CA82` / `0x63302` mask `0x10`; `0x4CAC8` / `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, gate selector `0x37C0B` bit6 | 1/1, 0/1, 1, 1 | Emissions monitors and EGR permit | STATIC + EMULATOR |
 
 ## 3. Tier 3 — driveability (stall / hesitation / flare), unlikely to damage the engine on its own
 
