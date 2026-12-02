@@ -1,7 +1,7 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-01 ~22:45 ET.** Reflects branch `ecu-findings-lf79103p` through commit `49c6bcf`
-> (this rewrite). Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
+> **Status as of 2026-12-01 ~23:00 ET.** Reflects branch `ecu-findings-lf79103p` through commit `583e677` plus the §7.1
+> next-workstreams plan (see §3 for hashes). Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
 > **Static-cluster validation: IN PROGRESS — no result has landed yet** (branch tip had no validation commits when this
 > was written). **This file is updated after every significant validation result** (see §9); an out-of-date
@@ -31,6 +31,7 @@
   transcription (`rcan_registers.md`: per-channel offsets A/B/C machine-checked against the SH7254R manual; ROM init
   `0x3EB8`, mailbox config `0x3CD0`, default mailbox table `0x426C` = OBD-II `0x7E0`/`0x7DF` RX, `0x7E8` TX; **second
   live vector table at `0x1F0000`**, correcting `vector_table.md`).
+- **Scoped, not started:** three next workstreams — write/checksum pipeline, S0 descriptor resolver, failsafe documentation (§7.1; RomRaider closes none of the three gaps by itself).
 - **In flight:** static-cluster validation (SCALE255, FUEL_ROLE, BASETIMING, CAM blends, state machines), read-only.
 - **Gating for a first flash:** nothing in the plan is CONFIRMED yet. Per `FLASH_DANGER_RANKING.md` §5, Tier 1 and
   Tier 2 tables are not to be edited until their clusters are CONFIRMED; the stock round-trip (L0/L1) comes first.
@@ -62,6 +63,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-01 | `(this commit)` | §7.1 added: scoped plan for WS1 write/checksum pipeline, WS2 descriptor resolver (S0), WS3 failsafe docs; RomRaider gap analysis A/B/C; independent checksum spot-check |
 | 2026-12-01 | `49c6bcf` | CAMPAIGN.md rewritten as living status doc; README index |
 | 2026-12-01 | `62452dd` | RCAN-TL1 disassembly listings (`disassembly/rcan_*.asm`) |
 | 2026-12-01 | `f2ce562` | RCAN-TL1 register transcription (first pass): `rcan_registers.md`, `rcan_scan.py`, `rcan_trace.py`, CSVs, vector-table addendum |
@@ -181,9 +183,104 @@ signals); LAFM semantics; ISR bodies; A-DMAC channel assignment.
 round-trip flash → logging patch); sign-off on the proposed abort thresholds in `LIVE_LOGGING_PROTOCOLS.md`; the
 physical logging sessions (cold-soak mornings, steady-cruise road session, stall-restart).
 
-**Housekeeping:** `memory_map.md` still describes the calibration block as `~0x030000`–`~0x066FFF`; scope is now
-`0x010000`–`0x066000` (optional one-line pointer edit, not made). PR #1 description should be refreshed when the
-validation results land (it predates this pass).
+**Housekeeping:** the `memory_map.md` scope line and the PR #1 description were refreshed in `583e677`; PR #1 should be
+refreshed again once validation results and the harness land.
+
+### 7.1 Next workstreams — scoped plan (2026-12-01)
+
+Three workstreams scoped against the RomRaider / `subaru-dit-defs` check (read-only; RomRaider fork and defs @ `ad2af8d`).
+Effort figures are **our own estimates** (person-weeks, one engineer, AI-assisted), not vendor numbers; they carry wide error
+bars where marked. Nothing here has been built yet. Nothing flashes; the stock bin is never modified.
+
+**What RomRaider/Jengacat actually give us (ground truth, links to source):**
+
+| Gap | RomRaider / Jengacat does | Does **not** do | Closes? |
+|---|---|---|---|
+| **A** write + checksum → flashable | Edits cells and saves a modified `.bin`, calling `updateChecksum()` on save ([`Rom.java`](https://github.com/Jengacat/RomRaider/blob/master/src/main/java/com/romraider/maps/Rom.java)). DIT checksum is the plug-in [`FA20Sum16`](https://github.com/Jengacat/subaru-dit-defs/blob/main/definitions/romraider/checksum/FA20Sum16.java): sums big-endian 16-bit words `0x6000`–`0x200000` and rewrites the correction word at `0x1FFFFE` so the total is `0x5AA5`; the LF79103P def carries the checksum tag. The plug-in only loads thanks to Jengacat's upstream RomRaider [PR #248](https://github.com/RomRaider/RomRaider/pull/248) (merged Nov 24). | **Never flashes** (defs point to FastECU / EcuFlash). Plug-in does the `0x5AA5` sum **only**: ignores the validity markers (`0x5555`@`0x6000`, `0xAAAA`@`0x1FFFF2`, word `0x006C` = word `0x6010`) and the CVN. `tools/checksum.py verify` *reports* the markers but never edits them. No diff/whitelist guard. `FA20Sum16` is Jengacat's own code, not independently verified. | **Partially** |
+| **B** descriptor resolver (plan **S0**) | Selects the def by matching the ROM's internal ID string (`LF79103P` @ `0x37C51`) to `<romid>`; out-of-range address → "address out of bounds" popup and the table is dropped; scale expression must round-trip the value 5 within 0.001; cells clamp to the storage-type range; checksum validated on open. | Does **not** verify an address holds the right table, check overlaps, table-vs-ROM structure, or file size. The ID-string match is the only wrong-ROM guard (the defs warn a mismatched def "corrupts the calibration"). | **Partially** — S0 stays open |
+| **C** limp-home / failsafe docs | The defs/guide (not RomRaider code) document per-DTC *Enabled* + *Fail-Safe* cells, the Fail-Safe Rev Limit tables (6,100 rpm for rail-pressure and injector-driver faults, with hysteresis), limp throttle caps (fuel-pressure and injector-circuit faults) and a P0088 fuel-system fail-safe flag. | **No state-machine or flag-level description.** The guide itself calls the DTC-to-limit bit mapping "inferred" and a second fault-latched cut source "probably limp mode, not in the definition". | **Shallowly** |
+
+*Independent spot-check done while scoping (read-only, stock bin `815a18b5…d9dab`):* the big-endian 16-bit word sum over
+`0x6000`–`0x1FFFFF` (correction word `0xDE0B` @ `0x1FFFFE` included) is `0x5AA5`; word `0x6000` = `0x5555`; word
+`0x1FFFF2` = `0xAAAA`; word `0x006C` = word `0x6010` = `0x0504`; the ID string `LF79103P` is at `0x37C51`. So the stock image
+satisfies every marker the tools check — that confirms the *arithmetic* of `FA20Sum16`/`checksum.py` on this image, **not** that the
+ECU's own boot check (`0x000C54`) matches them. Minor doc inconsistency noticed: the `FA20Sum16` header and one line of
+`checksum.py` quote `0x27FFF2` / `0x31CC` / `0x095A3A` for other (FA24 / earlier FA20) images; the LF79103P value is `0x1FFFF2`.
+
+#### WS1 — Write/edit pipeline (modify a map → recompute checksum → flashable `.bin`) — *the linchpin*
+
+- **Reuse:** `tools/checksum.py` (verify; reports sum + markers); `FA20Sum16` algorithm (re-implement/cross-check, don't trust);
+  Jengacat's defs for table addresses/scales (`LF79103P_table_map.csv`); RomRaider as an *optional* GUI editor; FastECU / EcuFlash
+  for the flash itself (out of scope for us to write).
+- **Build:** (1) a small, scriptable CLI/library: load stock bin → apply an explicit **edit list** (table name/address + new
+  values, engineering units ↔ raw via the def scale) → write output. (2) **Byte whitelist + diff report**: the output may differ from
+  stock *only* inside the declared table byte ranges plus the correction word `0x1FFFFE`; anything else aborts (this is the guard
+  RomRaider lacks). (3) Checksum recompute + marker re-assertion (`0x5555`, `0xAAAA`, `0x006C`=`0x6010`, size 2,097,152) with a
+  hard fail, never an auto-edit of markers. (4) Round-trip test: no-edit pipeline output must be **byte-identical** to stock;
+  one-bit edit changes exactly the cal byte + correction word. (5) **Independent checksum check:** re-derive the rule from the ROM's
+  own boot check (`0x000C54`, and the FFF99819 bit-1 consumers) in Capstone + Ghidra, so the checksum is verified against the
+  *firmware*, not just against Jengacat's plug-in. (6) A CVN note: establish whether/where the ROM validates a CVN (currently
+  unexamined; neither tool handles it).
+- **Effort:** core pipeline + whitelist + round-trip tests **~1 person-week**; independent static re-derivation of the boot check
+  **~0.5–1 week**; confirming it *in emulation* on the harness (run `0x000C54` on edited vs stock image) **+~1 week** (only after the
+  harness steps the boot-check function). Hardware proof is L1 (Matt's hands) — not engineering effort.
+- **Dependencies:** none on static clusters for the pipeline itself; WS2 **S0** for *address validation of edits* (v1 can use the
+  def addresses with a whitelist + stock-readback check, v2 plugs in the resolver); emulator harness (NOO-15) for the in-emulation
+  checksum proof; L0/L1 stock read + round-trip flash for on-vehicle validation (nothing proves the checksum on a car yet).
+  **Gate:** per `FLASH_DANGER_RANKING.md` §5, no Tier 1/2 table is *edited for flashing* until its cluster is CONFIRMED —
+  the pipeline may be built and tested on harmless/stock-identical edits first.
+
+#### WS2 — Descriptor resolver (plan **S0**)
+
+- **Reuse:** the 1,539-table map (`LF79103P_table_map.csv`, merged from the defs); RomRaider's checks as *baseline sanity only*
+  (ID-string match, address in range, scale round-trip, storage clamp); `tools/xref.py`, `tools/track.py`, `tools/near.py`,
+  `tools/shdis.py` and `verify_findings.py` (54 checks) as the harness and the regression suite; the REA fork (`rea-headerless/`)
+  for Ghidra-side symbol/descriptor import.
+- **Build:** the actual S0 chain — *data address → descriptor (type, dims, axis pointers, scale) → loading sites (code that
+  references the descriptor) → lookup routine → axis/output RAM* — as a tool that, for any table: (1) confirms the address is the
+  start of a descriptor-referenced object, not an arbitrary offset; (2) checks axis length/stride/type against the def and the
+  bytes (table-vs-ROM structure), table overlaps, and total size; (3) emits a per-table verdict (`VERIFIED / MISMATCH /
+  UNRESOLVED`) consumed by WS1 before any edit; (4) a regression test reproducing the 54 `verify_findings.py` checks and the four
+  Base Timing descriptor pointers (`0x1000C`–`0x1042C` maps). Pointer-relative / computed descriptor references will need the
+  Ghidra harness; treat those as `UNRESOLVED`, not guessed.
+- **Effort:** **~2–3 person-weeks** to first useful version covering the descriptor types the 107-item plan touches (high
+  uncertainty; honest range 2–5 weeks, because many loaders are indirect); incremental coverage afterwards. It is a *prerequisite*
+  for most STATIC clusters (nearly every plan item says "Depends on: S0"), so this effort also pays down the validation backlog.
+- **Dependencies:** static results (SCALE255, EGRVSS, CAM, BASETIMING already give worked examples to validate against);
+  emulator harness (NOO-15) for pointer-relative writers/loads the Capstone pass cannot resolve; no live logging needed. Feeds WS1
+  (edit validation) and the remaining STATIC clusters.
+
+#### WS3 — Limp-home / failsafe behavior documentation
+
+- **Reuse:** Jengacat's defs/guide for the *parameter-level* behavior (DTC enable/fail-safe cells, Fail-Safe Rev Limit tables with
+  6,100 rpm for rail-pressure / injector-driver faults and hysteresis, limp throttle caps, P0088 flag); our `can_diag.md` (DTC-enable
+  bitmap `0x4CA70`, fail-safe bitmap `0x632F0`, shared flag `0xFFF893A0` — bit layout, setters and readers confirmed); the
+  NOO-11 rev-limit fault selector decode (min of active fault limits, no-fault = `0xFFFF`).
+- **Build:** the **mechanism-level** document RomRaider/the guide lack: (1) DTC → fail-safe-bit → consumer map (which fault sets
+  which bit, which consumers read `0xFFF893A0`, what each does: rev limit, throttle cap, boost/torque limit, fuel cut); (2) the
+  plausibility state machine and the EGR-enable state machine (clusters FAILSAFE/MONITOR/EGRREQ); (3) the *second fault-latched cut
+  source* the guide mentions but does not define; (4) entry/exit conditions and hysteresis per limp mode; (5) a "what a bad
+  edit trips" table tying each calibration table to the limp mode it can provoke — feeds `FLASH_DANGER_RANKING.md`. Every claim
+  tagged STATIC / EMULATOR-observed / LIVE-needed and marked *inferred* until proven; no copying "inferred" mappings as fact.
+- **Effort:** **~3–5 person-weeks, open-ended** (the state machines are the hard part; some limp behavior can only be
+  *observed* by provoking faults, which we will not do on a car without a separate, signed-off protocol). The documentation
+  skeleton and the parameter-level merge are ~0.5 week and can start now.
+- **Dependencies:** **static + emulator, hard-gated:** finish FAILSAFE/MONITOR/EGRREQ static clusters (partial now); the Ghidra
+  harness (NOO-15) to execute the fail-safe flag writers with forced inputs and watch `0xFFF893A0` transitions; WS2 S0 to map
+  limit tables to their consumers; LIVE only for confirming real limp entry thresholds (and only read-only logging).
+
+#### Sequencing & critical path
+
+1. **WS1 core now** (checksum + whitelist + round-trip) — no dependencies, immediate safety value, unblocks everything that
+   ever produces a flashable file. Run the independent `0x000C54` static re-derivation in parallel.
+2. **WS2 / S0 next** — longest pole and the prerequisite for most STATIC clusters and for WS1's address validation; use the harness
+   for indirect descriptors. Start with the Base Timing descriptors (already byte-verified) as the first regression anchor.
+3. **WS3 docs** — skeleton + parameter-level merge immediately; mechanism-level content **gated on** static FAILSAFE/MONITOR/EGRREQ
+   and the harness (NOO-15) being able to step the fail-safe code.
+4. **Joins:** WS1-in-emulation (harness) → L0/L1 hardware proof (stock read + round-trip flash, Matt's hands) → only then any
+   edited-calibration flash. **Critical path: harness → S0 (indirect descriptors) → FAILSAFE mechanism → first Tier 2 edit; WS1
+   core is off the critical path but is the gate to any flash.** Rough total to an *edit-ready, validated* toolchain: ~4–6 weeks
+   elapsed with WS1 and WS2 overlapped; WS3 continues beyond that.
 
 ## 8. How to read the confidence labels
 
