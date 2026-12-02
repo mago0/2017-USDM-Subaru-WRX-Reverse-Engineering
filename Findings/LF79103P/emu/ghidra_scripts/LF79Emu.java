@@ -16,6 +16,8 @@
 //   nocalls                    stub every call target not listed by 'follow' (r0 left unchanged)
 //   poke <addr> reg <name> <v> when execution reaches <addr> (every time), set a register first
 //   poke <addr> mem <a> <sz> <v>  same for memory
+//   logcall <addr>             each time execution reaches <addr>, record PR (return address) and r4-r7
+//   expectcall <addr> <ret> <r4>  assert a logged call to <addr> with that return address and r4
 //   stopat <addr>              end the case when execution reaches <addr>
 //   maxsteps <n>               instruction limit (default 200000)
 //   watch <lo> <hi>            only report writes in [lo, hi) (repeatable; default: every write)
@@ -68,6 +70,8 @@ public class LF79Emu extends GhidraScript {
         String name; Long pc; int maxSteps = 200000; boolean noCalls;
         List<Long> calls = new ArrayList<>();
         Map<Long, List<String[]>> pokes = new HashMap<>();
+        Set<Long> logCalls = new HashSet<>();
+        List<long[]> expectCalls = new ArrayList<>();
         List<String[]> regs = new ArrayList<>(), mems = new ArrayList<>(), stackArgs = new ArrayList<>(),
             fills = new ArrayList<>();
         Map<Long, Long> stubs = new LinkedHashMap<>();   // value null = leave r0
@@ -94,6 +98,8 @@ public class LF79Emu extends GhidraScript {
             switch (k) {
                 case "pc": c.pc = num(t[1]); break;
                 case "call": c.calls.add(num(t[1])); break;
+                case "logcall": c.logCalls.add(num(t[1])); break;
+                case "expectcall": c.expectCalls.add(new long[] {num(t[1]), num(t[2]), num(t[3])}); c.logCalls.add(num(t[1])); break;
                 case "poke": c.pokes.computeIfAbsent(num(t[1]), x -> new ArrayList<>())
                     .add(Arrays.copyOfRange(t, 2, t.length)); break;
                 case "reg": c.regs.add(new String[] {t[1], t[2]}); break;
@@ -208,6 +214,8 @@ public class LF79Emu extends GhidraScript {
         armed[0] = true;
 
         List<String> stubbed = new ArrayList<>(), traced = new ArrayList<>();
+        Set<String> calls = new LinkedHashSet<>();
+        Set<String> callKeys = new HashSet<>();
         String reason = "MAXSTEPS";
         int steps = 0;
         boolean lastWasCall = false;
@@ -226,6 +234,12 @@ public class LF79Emu extends GhidraScript {
                 continue;
             }
             if (pc == SENTINEL) { reason = "RETURNED"; break; }
+            if (c.logCalls.contains(pc)) {
+                long pr = emu.readRegister("pr").longValue(), r4 = emu.readRegister("r4").longValue();
+                calls.add(String.format("0x%06X ret=0x%06X r4=0x%X r5=0x%X r6=0x%X r7=0x%X", pc, pr, r4,
+                    emu.readRegister("r5"), emu.readRegister("r6"), emu.readRegister("r7")));
+                callKeys.add(pc + ":" + pr + ":" + r4);
+            }
             if (c.stopAt.contains(pc)) { reason = String.format("STOPAT 0x%06X", pc); break; }
             boolean stub = c.stubs.containsKey(pc)
                 || (c.noCalls && lastWasCall && !c.follow.contains(pc) && pc != entry);
@@ -280,6 +294,15 @@ public class LF79Emu extends GhidraScript {
         for (Map.Entry<Long, Integer> e : ioReads.entrySet()) out.println(String.format("  0x%08X x%d", e.getKey(), e.getValue()));
         out.println("stubbed (" + stubbed.size() + "):");
         for (String s : stubbed) out.println("  " + s);
+        if (!c.logCalls.isEmpty()) {
+            out.println("calls (" + calls.size() + "):");
+            for (String s : calls) out.println("  " + s);
+        }
+        for (long[] e : c.expectCalls) {
+            boolean ok = callKeys.contains(e[0] + ":" + e[1] + ":" + e[2]);
+            if (!ok) failures++;
+            out.println(String.format("%s call 0x%06X ret 0x%06X r4 0x%X", ok ? "PASS" : "FAIL", e[0], e[1], e[2]));
+        }
         if (!c.trace.isEmpty()) {
             out.println("trace (" + traced.size() + "):");
             for (String s : traced) out.println("  " + s);
