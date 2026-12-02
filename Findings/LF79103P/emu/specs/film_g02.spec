@@ -1,7 +1,7 @@
 # FILM / G-02: Transient Fuel Film Target 0x3D0A6. Claim: "when it rises, the difference is added to the following
 # injections and then decays". Chain (cross-decoded, 0 mismatches outside the literal pool 0x106364-0x106393):
 #   FUN_001060E0 (task body) -> bsr FUN_001068F0: target = 3D lookup 0x3D0A6 (desc 0x68D14; Y = FFF8B3F0 >> 8 load,
-#     X = FFF8D42C) -> FFF8B8E2; film increment = (target - previous target FFF8513E) * 2918 (0x22BDE) / 1279
+#     X = FFF8D42C) -> FFF8B8E2; film increment = (target - previous target FFF8513E) * Injector Scaling 0x22BDE (2918) / 1279
 #     * 1024 (0x3D090) / 6554 * coolant gain (0x3D146 / 0x3D126 / 0x3D136, x/64), biased 0x8000 -> FFF8513C;
 #     previous target <- target. Only engine state 3 (FFF893FB) adds an increment.
 #   -> FUN_00105A0C: per cylinder P[i] (FFF85114..511A) <- P[i] + increment; for cylinders in the injected mask

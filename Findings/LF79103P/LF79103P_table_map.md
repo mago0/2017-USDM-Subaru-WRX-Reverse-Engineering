@@ -18,6 +18,15 @@ This map is a read-only extract. The stock bin was not modified.
 - DTC switch tables pack two cells (Enabled, Fail-Safe) in one table; Fail-Safe is `skipCells+1` bytes after the listed address (92,288 bytes / `0x16880` on this ROM). The `mask` is the bit in a shared byte.
 - **21 table(s)** use a `FA20DIT_BASE` address because LF79100P did not override them. All 21 were later **checked against the LF79103P image by disassembly** (table descriptors and code cross-references), and every address is correct for this bin. See [`FINDINGS.md`](FINDINGS.md), section 3.
 
+## Undocumented calibration (not in the definitions)
+
+Calibration words that the code reads but no definition names are listed in `data/undocumented_calibration.csv`
+(address, layout, axes, descriptor, reader, stock values, role and evidence). They are **not** rows of this map, so
+`tools/write_pipeline` cannot select them; treat them as keep-stock until a cluster confirms their role. Found so far:
+the transient fuel film retention tables `0x3CFBB` (axes `0x3CFAB` / `0x3CFB3`), `0x3D00B`, `0x3CFFB`, the film-term
+negative gain `0x3D040` and upper limit `0x3D050`, the film increment scale `0x3D090`, and the engine displacement
+`0x22BE2` used by the load calculation (`CAMPAIGN.md` §4.1, FILM / G-02 and D-34).
+
 ## Categories
 
 - [Airflow & Engine Model//Airflow / Load Model](#airflow-engine-model-airflow-load-model) — 31 tables

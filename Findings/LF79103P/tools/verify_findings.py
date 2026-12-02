@@ -194,7 +194,7 @@ check(words(0x10627E, "b337") and 0x10627E + 4 + 2 * 0x337 == 0x1068F0, "FILM: 0
 check(words(0x106962, "0280513e") and words(0x10696C, "3608") and u32(0x106B3C) == 0xFFF8513C and words(0x106B2E, "8141"),
       "FILM: 0x106962 movi20 #0xFFF8513E (previous target); 0x10696C sub r0,r6 (target - previous); 0x106B2E previous <- target")
 check(words(0x1069D4, "01202bde") and u16(0x22BDE) == 2918 and words(0x106A00, "000004ff") and words(0x106A24, "0000199a")
-      and u16(0x3D090) == 1024, "FILM: increment scale 0x22BDE = 2918, /0x4FF, x 0x3D090 = 1024, /0x199A")
+      and u16(0x3D090) == 1024, "FILM: increment scale Injector Scaling 0x22BDE = 2918, /0x4FF, x 0x3D090 (undefined) = 1024, /0x199A")
 check(u32(0x105C70) == 0xFFF85104 and words(0x105A90, "32519008321c") and words(0x105B66, "2b6e") and words(0x105B6E, "4229"),
       "FILM: FUN_00105A0C P[i] (FFF85114) + increment (0x105A94 add r1,r2); injected cylinders x k >> 16 (0x105B66 mulu.w, shlr16)")
 check(words(0x1052FE, "000003004e80622d") and words(0x105306, "3e2c")
