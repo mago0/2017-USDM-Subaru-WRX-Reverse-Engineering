@@ -15,6 +15,12 @@
 //                              on its own); applies during 'boot' as well
 //   iocounter <addr> <size> <step>  a free-running counter: each read of the register returns the
 //                              previous value + <step> (big-endian, size 1/2/4); applies during 'boot'
+//   entryframe <w0> [<w1> ...] 32-bit words written at @(0,r15), @(4,r15), ... before every entry (pc and
+//                              each call): the frame an OS task entry expects its caller to have pushed;
+//                              the token 'ret' stands for the return sentinel
+//   pin <addr> <size> <v> [<from> <to>]  stimulus: memory written before every entry (pc and each call);
+//                              optional entry-index window [from, to) (entry 0 = pc), e.g. a starter pulse
+//   stackguard                 stop with STACK when r15 leaves RAM (0xFFF80000-0xFFFA0000) after a step
 //   repeat <n>                 run the 'call' list n times (periodic-task loops)
 //   call <addr>                after a RETURNED end, call <addr> next with RAM kept (repeatable,
 //                              in order; r15/PR reset to their entry values, other registers kept)
@@ -78,10 +84,12 @@ public class LF79Emu extends GhidraScript {
     }
 
     static class Case {
-        String name; Long pc; int maxSteps = 200000; boolean noCalls, boot; int repeat = 1; long bootUntil = 0xCA0;
+        String name; Long pc; int maxSteps = 200000; boolean noCalls, boot, stackGuard; int repeat = 1; long bootUntil = 0xCA0;
         List<String[]> presets = new ArrayList<>();
         Map<Long, Byte> ioStubs = new HashMap<>();
         Map<Long, long[]> ioCounters = new HashMap<>();   // addr -> {size, step, value}
+        List<Long> entryFrame = new ArrayList<>();
+        List<long[]> pins = new ArrayList<>();   // addr, size, value, from, to
         List<Long> calls = new ArrayList<>();
         Map<Long, List<String[]>> pokes = new HashMap<>();
         Set<Long> logCalls = new HashSet<>();
@@ -113,6 +121,10 @@ public class LF79Emu extends GhidraScript {
                 case "pc": c.pc = num(t[1]); break;
                 case "call": c.calls.add(num(t[1])); break;
                 case "boot": c.boot = true; break;
+                case "stackguard": c.stackGuard = true; break;
+                case "pin": c.pins.add(new long[] {num(t[1]), num(t[2]), num(t[3]),
+                    t.length > 4 ? num(t[4]) : 0, t.length > 5 ? num(t[5]) : Long.MAX_VALUE}); break;
+                case "entryframe": for (int i = 1; i < t.length; i++) c.entryFrame.add(t[i].equals("ret") ? SENTINEL : num(t[i])); break;
                 case "bootuntil": c.bootUntil = num(t[1]); break;
                 case "preset": c.presets.add(new String[] {t[1], t[2], t[3]}); break;
                 case "iostub": c.ioStubs.put(num(t[1]), (byte) num(t[2])); break;
@@ -261,6 +273,9 @@ public class LF79Emu extends GhidraScript {
         for (String[] m : c.mems) emu.writeMemoryValue(toAddr(num(m[0])), (int) num(m[1]), num(m[2]));
         long sp0 = emu.readRegister("r15").longValue();
         for (String[] s : c.stackArgs) emu.writeMemoryValue(toAddr(sp0 + 4 * num(s[0])), 4, num(s[1]));
+        for (int i = 0; i < c.entryFrame.size(); i++) emu.writeMemoryValue(toAddr(sp0 + 4L * i), 4, c.entryFrame.get(i));
+        for (long[] pn : c.pins) if (pn[3] <= 0 && 0 < pn[4]) emu.writeMemoryValue(toAddr(pn[0]), (int) pn[1], pn[2]);
+        int entryIndex = 0;
         emu.writeRegister(emu.getPCRegister(), BigInteger.valueOf(c.pc));
         armed[0] = true;
 
@@ -280,6 +295,9 @@ public class LF79Emu extends GhidraScript {
                 entry = nextCalls.next();
                 emu.writeRegister("r15", BigInteger.valueOf(sp0));
                 emu.writeRegister("pr", SENTINEL);
+                for (int i = 0; i < c.entryFrame.size(); i++) emu.writeMemoryValue(toAddr(sp0 + 4L * i), 4, c.entryFrame.get(i));
+                entryIndex++;
+                for (long[] pn : c.pins) if (pn[3] <= entryIndex && entryIndex < pn[4]) emu.writeMemoryValue(toAddr(pn[0]), (int) pn[1], pn[2]);
                 emu.writeRegister(emu.getPCRegister(), BigInteger.valueOf(entry));
                 lastWasCall = false;
                 continue;
@@ -319,6 +337,10 @@ public class LF79Emu extends GhidraScript {
                 break;
             }
             steps++;
+            if (c.stackGuard) {
+                long sp = emu.readRegister("r15").longValue();
+                if (sp < 0xFFF80000L || sp > 0xFFFA0000L) { reason = String.format("STACK r15=0x%X after 0x%06X", sp, pc); break; }
+            }
             for (long[] r : c.trace) if (pc >= r[0] && pc < r[1]) {
                 traced.add(String.format("0x%06X %-28s r0=0x%X T=%d", pc, ins != null ? ins.toString() : String.format(".word 0x%04X", x),
                     emu.readRegister("r0"), emu.readRegister("sr").longValue() & 1));

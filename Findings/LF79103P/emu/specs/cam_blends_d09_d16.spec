@@ -1,6 +1,6 @@
 # CAM / D-09..D-16 (CAMPAIGN.md section 4.1): blends and the 1x/2x flag in the cam-target parent.
-# The parent starts at 0x16203C (movmu.l r8,@-r15; GBR = 0xFFF890EC). That start is not in
-# data/functions.csv (0x161FC8 there is a separate 19-instruction function), which is why the
+# The parent starts at 0x16203C (movmu.l r8,@-r15; GBR = 0xFFF890EC). That start was missing from
+# data/functions.csv (added 2026-12-02; 0x161FC8 is a separate 19-instruction function), which is why the
 # decompiler scan finds no caller of the blends FUN_00164518 (intake) and FUN_00168370 (exhaust).
 # 0x1623AC-0x1623B2: mov.l -> 0xFFF8AE6E; mov.b @r4,r0; tst #0x80,r0; movrt r1 (a boolean argument).
 # State: RAM filled with 0x10 (with all-zero RAM the flag has no visible effect).

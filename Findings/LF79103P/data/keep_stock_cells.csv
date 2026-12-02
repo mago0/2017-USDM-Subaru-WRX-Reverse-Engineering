@@ -1,0 +1,32 @@
+start,end,mask,ref,label
+0x01078C,0x0107AB,0xFF,failsafe_protected_cells.csv; s2.1 row 2,Throttle Limit (Fuel Pressure Fault)
+0x0107AC,0x0107CB,0xFF,failsafe_protected_cells.csv; s2.1 row 2,Throttle Limit (Injector Circuit Fault)
+0x0107CC,0x0107CD,0xFF,failsafe_protected_cells.csv; s2.1 row 1,Fail-Safe Rev Limit Hysteresis
+0x0107CE,0x0107CF,0xFF,failsafe_protected_cells.csv; s2.1 row 1,Fail-Safe Rev Limit Minimum Above Idle Target
+0x0107D0,0x0107D1,0xFF,failsafe_protected_cells.csv; s2.1 row 1,Fail-Safe Rev Limit (Rail Pressure Fault)
+0x0107D2,0x0107D3,0xFF,failsafe_protected_cells.csv; s2.1 row 1,Fail-Safe Rev Limit (Injector Driver Fault)
+0x0107D4,0x0107D5,0xFF,failsafe_protected_cells.csv,Fail-Safe Rev Limit (Unused Fault Flag)
+0x037C0A,0x037C0A,0x20,failsafe_protected_cells.csv,EGR Enable
+0x037C0B,0x037C0B,0x40,failsafe_protected_cells.csv,EGR permit gate selector (undefined in defs; not a second enable)
+0x049DB2,0x049DB3,0xFF,failsafe_protected_cells.csv; s2.1 row 3,Rail Pressure Fail-Safe Target B
+0x049DB4,0x049DB5,0xFF,failsafe_protected_cells.csv; s2.1 row 3,Rail Pressure Fail-Safe Target A
+0x04CA82,0x04CA82,0x10,failsafe_protected_cells.csv,P0400 EGR Flow Enabled / Fail-Safe
+0x04CAC8,0x04CAC8,0x04,failsafe_protected_cells.csv,P0403 EGR Control Circuit Enabled / Fail-Safe
+0x04CAD4,0x04CAD4,0x01,failsafe_protected_cells.csv,P0087 Enabled / Fail-Safe
+0x04CAD4,0x04CAD4,0x02,failsafe_protected_cells.csv,P0088 Enabled / Fail-Safe
+0x04CAD4,0x04CAD4,0x04,failsafe_protected_cells.csv,P062D Enabled / Fail-Safe
+0x04CAD4,0x04CAD4,0x78,failsafe_protected_cells.csv,P1261..P1264 Enabled / Fail-Safe
+0x04CAD4,0x04CAD5,0xFF,failsafe_protected_cells.csv,P0191 / P0192 / P0193 / P1191 Enabled / Fail-Safe
+0x04CAD4,0x04CAD6,0xFF,s2.1 row 5,
+0x04CAD6,0x04CAD6,0x40,failsafe_protected_cells.csv,P2146 Enabled / Fail-Safe
+0x062BB8,0x062BB9,0xFF,failsafe_protected_cells.csv; s2.1 row 4,P0088 Rail Pressure High Limit
+0x062BCA,0x062BCB,0xFF,failsafe_protected_cells.csv; s2.1 row 4,P0088 Rail Pressure Deviation Limit
+0x0632F0,0x063356,0xFF,failsafe_protected_cells.csv; s2.1 row 6,All per-DTC Fail-Safe cells
+0x063302,0x063302,0x10,failsafe_protected_cells.csv,P0400 EGR Flow Enabled / Fail-Safe
+0x063348,0x063348,0x04,failsafe_protected_cells.csv,P0403 EGR Control Circuit Enabled / Fail-Safe
+0x063354,0x063354,0x01,failsafe_protected_cells.csv,P0087 Enabled / Fail-Safe
+0x063354,0x063354,0x02,failsafe_protected_cells.csv,P0088 Enabled / Fail-Safe
+0x063354,0x063354,0x04,failsafe_protected_cells.csv,P062D Enabled / Fail-Safe
+0x063354,0x063354,0x78,failsafe_protected_cells.csv,P1261..P1264 Enabled / Fail-Safe
+0x063354,0x063356,0xFF,s2.1 row 5,
+0x063356,0x063356,0x40,failsafe_protected_cells.csv,P2146 Enabled / Fail-Safe
