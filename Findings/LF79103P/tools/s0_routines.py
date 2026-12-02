@@ -129,6 +129,34 @@ ROUTINES.update({
                  'step 1 (7350-7364); cells to helper 0x77E8 (literal 0x7394): extu.b r6 / r5.'),
 })
 
+# Round 3 (harness S0 requests round 2): routines behind harness rows, hand-reviewed.
+ROUTINES.update({
+    0x1AF974: dict(
+        kind='2D', x_axis='uint16', cell='uint16', reviewed=True,
+        evidence='1AF978-1AF97A load +4 axis, +8 data; input extu.w r5 (1AF980); axis movu.w / mov.w+extu.w '
+                 '(1AF97C-1AF9B4); cells mov.w then mulu.w/divu, unsigned (1AF9C4-1AF9D6).'),
+    0x1B0320: dict(
+        kind='2D', x_axis='uint8', cell='uint8', reviewed=True,
+        evidence='1B0324-1B0326 load +4 axis, +8 data; input extu.b r5 (1B032C); axis movu.b / mov.b+extu.b '
+                 '(1B0328-1B034E); cells movu.b @(0|1,r4) (1B0362-1B0366), interpolation on zero-extended values.'),
+    0x1B0BE4: dict(
+        kind='3D', y_axis='uint8', x_axis='uint16', cell='uint8', reviewed=True,
+        evidence='1B0BF2-1B0BFA load +16 data, +12 X, movu.b +8 nx, +4 Y; Y axis movu.b vs extu.b r5 '
+                 '(1B0BFC-1B0C36); row offset mulu.w Yidx*nx, no shift (1B0C3A: 1-byte cells); X axis movu.w vs '
+                 'extu.w (1B0C40-1B0C6E); cells movu.b with divu (1B0C92-1B0CBE).'),
+    0x6A74: dict(
+        kind='2D', layout='implicit', n=64, x_axis='uint16 0..0x3F00 step 0x100', cell='uint32', reviewed=True,
+        evidence='Input extu.w r5 clamped to 0x3F00 (6A78-6A82); index = input>>8 (6A8C-6A92, shll2: 4-byte cells), '
+                 'fraction = low byte <<8 (6A86-6A8A); cells mov.l @r4 / @(4,r4) compared cmp/hi (6A9C-6AA8): '
+                 'unsigned 32-bit, 64 cells.'),
+    0x684C: dict(
+        kind='3D', layout='B', y_axis='uint16', x_axis='uint8', cell='int16', reviewed=True,
+        evidence='Layout B 3D (16 bytes): mov.l @r4 data, @(4,r4) Y axis, @(8,r4) X axis, movu.b @(12,r4) ny, '
+                 '@(13,r4) nx (6854-685E); Y axis movu.w vs extu.w r5, row step r9 = nx*2 (686A-6882); X axis '
+                 'movu.b vs extu.b r6, step 2 (6888-68A2); cells mov.w to helper 0x6488 (literal 0x6928): '
+                 'exts.w r6 / r7, divs (648C-64C6) - signed 16-bit.'),
+})
+
 # Called with a descriptor-like r4, but not a table lookup.
 NOT_LOOKUP = {
     0x78D42: 'Rotate-left-1-and-add 16-bit word checksum over [r4, r5) (78D42-78D6E); called at 0x78C2C '

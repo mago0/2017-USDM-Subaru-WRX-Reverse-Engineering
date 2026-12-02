@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import s0_decode as dec            # noqa: E402
 from s0_routines import NOT_LOOKUP, load_routines  # noqa: E402
 
-VERSION = 's0-m6'
+VERSION = 's0-m7'
 # References: own decoder (s0_decode.py). Routine signatures: 'hand' (human review of a Capstone window) or
 # 'auto' (s0_propose.py, Capstone dataflow). Ghidra cross-decode of sites and routines is milestone M5.
 DECODERS = {'hand': 'own+capstone-hand', 'auto': 'own+capstone-auto', 'own': 'own'}
@@ -68,6 +68,7 @@ class CallRef:
     provenance: str = 'direct'  # 'direct' (own decoder) or 'harness:<method>' (indirect_descriptor_refs.csv)
     target_site: int | None = None  # instruction that produced the call target register (JSR @Rn)
     via_stack: bool = False   # target or r4 recovered through the stack-aware dataflow (s0_endpoints.Sym)
+    via_ram: bool = False     # r4 is a RAM descriptor inside the start-up copy (read from its ROM source)
 
 
 @dataclass
@@ -80,19 +81,21 @@ class Descriptor:
     y_axis: int | None        # 2D: None
     data: int
     pad_ok: bool              # low 3 bytes of each count word are 0
-    layout: str = 'A2'        # A2 [n][axis][data], A3 [ny][Y][nx][X][data], B2 [data][axis][n]
+    layout: str = 'A2'        # A2 [n][axis][data], A3 [ny][Y][nx][X][data], B2 [data][axis][n],
+                              # B3 [data][Y][X][ny,nx bytes] (16 bytes)
 
     @property
     def size(self):
-        return 20 if self.kind == '3D' else 12
+        return {'A3': 20, 'B3': 16}.get(self.layout, 12)
 
 
-LAYOUTS = ('A3', 'A2', 'B2')
+LAYOUTS = ('A3', 'A2', 'B2', 'B3')
 
 
 def sig_layout(sig):
     """Descriptor layout read by a routine signature (kind 2D/3D, layout 'A' or 'B')."""
-    return {('3D', 'A'): 'A3', ('2D', 'A'): 'A2', ('2D', 'B'): 'B2'}.get((sig['kind'], sig.get('layout') or 'A'))
+    return {('3D', 'A'): 'A3', ('2D', 'A'): 'A2', ('2D', 'B'): 'B2', ('3D', 'B'): 'B3'}.get(
+        (sig['kind'], sig.get('layout') or 'A'))
 
 
 @dataclass
@@ -140,8 +143,12 @@ class Rom:
 def read_descriptor(rom, a, layout):
     if layout in ('3D', '2D'):          # kind given: layout A
         layout = 'A3' if layout == '3D' else 'A2'
-    if a < 0 or a + (20 if layout == 'A3' else 12) > len(rom.b):
+    if a < 0 or a + {'A3': 20, 'B3': 16}.get(layout, 12) > len(rom.b):
         return None
+    if layout == 'B3':
+        h = rom.u32(a + 12)
+        return Descriptor(a, '3D', (h >> 16) & 0xFF, h >> 24, rom.u32(a + 8), rom.u32(a + 4), rom.u32(a),
+                          (h & 0xFFFF) == 0, 'B3')
     if layout == 'A3':
         h0, h2 = rom.u32(a), rom.u32(a + 8)
         return Descriptor(a, '3D', h2 >> 24, h0 >> 24, rom.u32(a + 12), rom.u32(a + 4), rom.u32(a + 16),
@@ -163,14 +170,37 @@ def structural_candidates(rom):
     for a in (x for lo, hi in DESC_SCANS for x in range(lo, hi, 4)):
         for layout in LAYOUTS:
             d = read_descriptor(rom, a, layout)
-            if not d.pad_ok or not (2 <= d.nx <= 64) or not in_cal(d.data):
-                continue
-            axes = [d.x_axis] + ([d.y_axis] if d.kind == '3D' else [])
-            if d.kind == '3D' and not (2 <= d.ny <= 64):
-                continue
-            if all(AXIS_ROM[0] <= ax < AXIS_ROM[1] for ax in axes):   # alignment: per signature (ALIGN)
+            if plausible(d):
                 out.append(d)
     return out
+
+
+def plausible(d):
+    """Section 5.1 structural test (alignment is checked per signature, ALIGN)."""
+    if d is None or not d.pad_ok or not (2 <= d.nx <= 64) or not in_cal(d.data):
+        return False
+    if d.kind == '3D' and not (2 <= d.ny <= 64):
+        return False
+    axes = [d.x_axis] + ([d.y_axis] if d.kind == '3D' else [])
+    return all(AXIS_ROM[0] <= ax < AXIS_ROM[1] for ax in axes)
+
+
+RAM_COPY_LOOP = (0x8A4C8, bytes.fromhex('6056' '46ab' '6242' '3622' '8bfa'))  # FUN_0008A4BC copy loop
+RAM_COPY_PTRS = (0x8A5BC, 0x8A5B8, 0x8A5C0)   # literals -> pointers to (source, destination, destination end)
+
+
+def ram_copy(rom):
+    """(ram_lo, ram_hi, rom_src) of the start-up copy ROM -> RAM done by FUN_0008A4BC, derived from the ROM:
+    the loop bytes must match (mov.l @r5+,r0; mov.l r0,@r6+; mov.l @r4,r2; cmp/hs r2,r6; bf loop) and the three
+    literal pointer chains give source, destination and end (longword copy while dst < end). None otherwise."""
+    a, pat = RAM_COPY_LOOP
+    if rom.b[a:a + len(pat)] != pat:
+        return None
+    src, dst, end = (rom.u32(rom.u32(p)) for p in RAM_COPY_PTRS)
+    if not (0xFFF80000 <= dst < end <= 0xFFFA0000) or src + (end - dst) > len(rom.b):
+        return None
+    hi = dst + ((end - dst + 3) & ~3)
+    return dst, hi, src
 
 
 # ---------------------------------------------------------------- code analysis
@@ -365,6 +395,12 @@ class Code:
                     seen.add(key)
                     steps += 1
                     x = self.insns[self.order[k]]
+                    if x.kind == 'call' and x.slot and k + 1 < len(self.order):
+                        # the delay slot runs before the call: its read still sees r0-r7 (e.g. mov.w @r4,r4)
+                        self._read_step(self.insns[self.order[k + 1]], regs, small, found, a0)
+                        self._read_step(x, regs, small, found, a0)
+                        k += 2
+                        continue
                     nxt = self._read_step(x, regs, small, found, a0)
                     if x.kind == 'xfer':
                         slot_k = k + 1 if x.slot else None
@@ -529,6 +565,8 @@ class Resolver:
         self.rom = rom or Rom.load()
         self.defs = table_map if table_map is not None else load_table_map()
         self.code = Code(self.rom)
+        self.ram = ram_copy(self.rom)
+        self.ram_desc = {}      # ROM source address of a descriptor -> the RAM address the code uses
         self.cands = structural_candidates(self.rom)
         self.cand_by_data = {}
         for d in self.cands:
@@ -595,6 +633,10 @@ class Resolver:
                 self.implicit.setdefault(c.r4, []).append(c)
                 continue
             d = next((x for x in cand_at.get(c.r4, []) if x.layout == sig_layout(sig)), None)
+            if d is None and self.ram and self.ram[0] <= c.r4 < self.ram[1]:
+                d = self.ram_descriptor(c.r4, sig_layout(sig))
+                if d is not None:
+                    c.via_ram = True
             if d is None:
                 self.anomalies.append(c)
                 continue
@@ -621,6 +663,15 @@ class Resolver:
                 out.append(d.data)
         return sorted(set(out))
 
+    def ram_descriptor(self, ram_addr, layout):
+        """Descriptor at a RAM address inside the start-up copy, read from its ROM source (its initial value)."""
+        lo, hi, src = self.ram
+        d = read_descriptor(self.rom, ram_addr - lo + src, layout)
+        if not plausible(d):
+            return None
+        self.ram_desc[d.addr] = ram_addr
+        return d
+
     def _ingest_harness(self, path):
         """Section 7: rows from the harness become references with provenance 'harness:<method>' only if
         the descriptor is well-formed for the routine's layout, its data pointer equals the row's data, and
@@ -646,6 +697,8 @@ class Resolver:
                     continue
                 lay = sig_layout(sig) if sig and sig['review'] in ('hand', 'auto') else None
                 d = next((x for x in cand_at.get(da, []) if x.layout == lay), None) if lay else None
+                if d is None and lay and self.ram and self.ram[0] <= da < self.ram[1]:
+                    d = self.ram_descriptor(da, lay)
                 why = ('routine %#x has no usable signature' % rt if lay is None else
                        'descriptor %#x not well-formed for layout %s' % (da, lay) if d is None else
                        'descriptor data %#x != row data %#x' % (d.data, data) if data is not None and d.data != data
@@ -784,6 +837,9 @@ class Resolver:
             return
         v.descriptors = sorted(d.addr for d in descs)
         v.calls = sorted(c.call for d in descs for c in self.desc_calls[d.addr])
+        if any(d.addr in self.ram_desc for d in descs):
+            v.notes.append('RAM_COPY:' + ' '.join('%#x<-%#x' % (self.ram_desc[d.addr], d.addr) for d in descs
+                                                  if d.addr in self.ram_desc))
         prov = sorted({c.provenance for d in descs for c in self.desc_calls[d.addr]})
         if prov != ['direct']:
             v.notes.append('PROVENANCE:' + ','.join(prov))
@@ -854,6 +910,9 @@ class Resolver:
         v.review = 'hand' if all(ROUTINES[r]['review'] == 'hand' for r in v.routines) else 'auto'
         n, ct = self.implicit_shape(a)
         v.notes.append('AXIS_IMPLICIT')
+        prov = sorted({c.provenance for c in calls})
+        if prov != ['direct']:
+            v.notes.append('PROVENANCE:' + ','.join(prov))
         if n is None:
             bad.append('DESC_CONFLICT')
             return

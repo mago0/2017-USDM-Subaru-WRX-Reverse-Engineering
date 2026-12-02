@@ -77,7 +77,7 @@ for f in s0_verdicts s0_descriptors s0_references s0_harness_requests s0_endpoin
   fresh "$OUT/report/$f.csv" $D/$f.csv
 done
 
-stage "test_s0_resolver.py (T0-T12)"
+stage "test_s0_resolver.py"
 python3 $T/test_s0_resolver.py > "$OUT/tests.txt" 2>&1 && ok "$(tail -1 "$OUT/tests.txt")" \
   || { bad "test_s0_resolver.py: $(grep '^FAIL' "$OUT/tests.txt" | head -5 | tr '\n' ' ')"; }
 grep '^INFO' "$OUT/tests.txt" || true

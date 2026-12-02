@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T13).
+"""Regression tests for the S0 descriptor resolver (S0_DESCRIPTOR_RESOLVER.md section 9, T0-T14).
 
 Usage (repo root):  python3 Findings/LF79103P/tools/test_s0_resolver.py
 Environment: ROM (default 2017_WRX_FA20DIT_6MTread_image.bin). Exits non-zero on any failure.
@@ -302,6 +302,27 @@ def main():
     v = res.verdict(dict(base, skipCells='92279'))
     check(v.verdict != 'VERIFIED', 'T13 negative: stride that matches no pair of bitmap bases -> not VERIFIED (%s %s)'
           % (v.verdict, v.reasons))
+
+    # T14 - round 3: delay-slot reads, RAM copy, layout B 3D, implicit uint32 curve
+    v = verdict_at(res, 0x62BB8)
+    check(v.verdict == 'VERIFIED' and 0x82E4A in v.calls,
+          'T14 P0088 Rail Pressure High Limit 0x62BB8 VERIFIED: mov.w @r4,r4 in the delay slot of jsr at 0x82E48')
+    v = verdict_at(res, 0x63126)
+    check(v.verdict == 'VERIFIED' and 0x7A966 in v.calls, 'T14 Rail Pressure Sensor Maximum 0x63126 VERIFIED: '
+          'mov.w @r5,r5 in the delay slot of jsr at 0x7A964')
+    check(res.ram == (0xFFF84000, 0xFFF88984, 0x1F09F8), 'T14 start-up copy derived from FUN_0008A4BC: ROM 0x1F09F8 -> '
+          'RAM 0xFFF84000..0xFFF88984 (%s)' % (res.ram and [hex(x) for x in res.ram]))
+    d = res.desc.get(0x1F23FC)
+    check(res.ram_desc.get(0x1F23FC) == 0xFFF85A04 and d is not None and (d.nx, d.x_axis, d.data) == (16, 0x40E24, 0x33DE6),
+          'T14 RAM descriptor 0xFFF85A04 (call 0x12AD82) = ROM 0x1F23FC: n=16, axis 0x40E24, data 0x33DE6')
+    v = verdict_at(res, 0x643D0)
+    check(v.verdict == 'VERIFIED' and any(res.desc[x].layout == 'B3' for x in v.descriptors),
+          'T14 Injector 2/4 Rail Pressure Offset 0x643D0 VERIFIED through layout B 3D descriptor 0x6D12C (routine 0x684C)')
+    v = verdict_at(res, 0x30F64)
+    check(v.verdict == 'VERIFIED' and 0x6A74 in v.routines, 'T14 MAF Sensor Scaling 0x30F64 VERIFIED: implicit-axis '
+          'curve 0x6A74, 64 uint32 cells')
+    left = sorted({hex(x.storageaddress) for x in vs if x.verdict != 'VERIFIED'})
+    check(left == ['0x45e6a'], 'T14 only 0x45E6A (2 definitions) stays UNRESOLVED %s' % left)
 
     check(sha(ROM_PATH) == sha_before and os.stat(ROM_PATH).st_mtime_ns == mtime_before,
           'T0 image unchanged after the run (SHA-256 and mtime)')

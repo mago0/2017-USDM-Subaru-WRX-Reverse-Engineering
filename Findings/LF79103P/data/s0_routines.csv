@@ -1,7 +1,13 @@
 routine,kind,layout,y_axis,x_axis,cell,status,candidate_calls
+0x668c,?,?,,int16,?int16,ambiguous,4
+0x6778,?,?,,uint32,uint16,ambiguous,1
+0x684c,?,?,,uint16,uint8,ambiguous,1
 0x6a1c,2D,B,,int16,uint8,auto,3
 0x6b40,2D,B,,uint16,?int16,ambiguous,12
 0x6b94,2D,B,,int16,?int16,ambiguous,2
+0x7010,?,?,,uint8,uint8,ambiguous,1
+0x70f4,?,?,,uint16,uint8,ambiguous,1
+0x71d8,?,?,,uint16,uint16,ambiguous,3
 0x7340,2D,B,,uint8,uint8,auto,6
 0x7408,2D,B,,uint16,uint8,auto,29
 0x7464,2D,B,,uint8,?int16,ambiguous,3
