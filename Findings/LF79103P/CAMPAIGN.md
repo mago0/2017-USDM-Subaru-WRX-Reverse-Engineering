@@ -425,6 +425,12 @@ ECU's own boot check (`0x000C54`) matches them. Minor doc inconsistency noticed:
   to reconcile. Live check (L0): stock mode 09 CVN should read `AD4918CF`. The WS2 verdicts (`data/s0_verdicts.csv`, s0-m4) are
   the CLI default resolver; `--policy require-verified` gates edits to VERIFIED tables. Axis edits: raw only, S0 VERIFIED parent,
   S0-typed axis (all 1,462 axes of VERIFIED tables), strictly monotonic like stock, shared-axis users reported. 34/34 tests.
+- **v1.3 (2026-12-02): S0 gate on by default.** WS2 M5 (s0-m5: 1,201 VERIFIED, 0 MISMATCH, 338 UNRESOLVED) uses WS1's
+  `S0CsvResolver` as the interface (WS2 test T12). CLI default policy is now `require-verified`; new `require-verified-ghidra`
+  also needs `ghidra` in the S0 decoders column (WS2's advice for Tier 1/2 tables); `warn` stays for inspection only. Library
+  default (`pipeline.run`) unchanged, so the harness proof generator is unaffected (spec regenerates identically). 35/35 tests;
+  WS2 tests 0 failures. The cluster-CONFIRMED rule of `FLASH_DANGER_RANKING.md` §5 still applies on top.
+
 
 
 #### WS2 — Descriptor resolver (plan **S0**)
@@ -488,7 +494,7 @@ FOSS tools only, no upstream PRs, no personal or machine-specific identifiers in
 | Workstream | Branch | Owns |
 |---|---|---|
 | Harness + decompiler-blocked writers | `ecu-findings-lf79103p` | Extend `emu/`; find the setters of CAM `FFF8AE6E` bit7, EGRREQ `FFF8B05E` bit5, `FFF99846` bit1, and the FUEL_ROLE `FUN_000D40B4` → injector pulse `FFF8C772` link; cross-decode SCALE255 (`FUN_000D8054` / `D7ABC`) and CAM (`0x1623AC`, `FUN_00164518` / `FUN_00168370`); re-derive the checksum from the boot check at `0x000C54`; in-emulation proof for WS1 output; resolve indirect descriptors needed by S0 |
-| WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1.2 (34/34): bit switches, DTC pairs, S0 verdict gate, guarded axis edits, CVN reported; firmware sum checks proven in emulation by the harness (`b0b0699`)** |
+| WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1.3 (35/35): S0 gate on by default (`require-verified`; `require-verified-ghidra` for Tier 1/2), bit switches, DTC pairs, guarded axis edits, CVN reported; firmware sum checks proven in emulation by the harness (`b0b0699`)** |
 | WS2 descriptor resolver (S0) | `ws/descriptor-resolver` | §7.1 WS2; design, milestones and status in `S0_DESCRIPTOR_RESOLVER.md`. **M1-M5 done:** 1,201 of 1,539 tables VERIFIED, 0 MISMATCH (`data/s0_verdicts.csv`); **all 105 plan items VERIFIED**; 1,171 VERIFIED rows also cross-checked in Ghidra SLEIGH (own decoder vs Ghidra 17,299 instructions and routine bodies Ghidra vs Capstone 8,359 instructions, 0 disagreements); axis/output RAM endpoints in `data/s0_endpoints.csv` (Base Timing: Y RAM `0xFFF8D424`, X RAM `0xFFF8B3E6`, result RAM `0xFFF8ABEC`). WS1 consumes the verdicts via `S0CsvResolver`; recommended for Tier 1/2 edits: `require-verified` plus `ghidra` in `decoders`. Remaining harness requests: `data/s0_harness_requests.csv` (non-plan tables) |
 | WS3 failsafe state machine docs | `ws/failsafe-docs` | §7.1 WS3; state machine with addresses, conditions, DTC links and a diagram; dependencies on the harness: `FFF893A0` bit0 consumers (both bits' producer is the evaluator, `can_diag.md` §3), plausibility and EGR-enable machines, second fault-latched cut source. **Skeleton landed 2026-12-02** (`FAILSAFE_STATE_MACHINE.md`); scope reduced to protection documentation, no new decoding of cut/limiter internals. Updated with the harness results of `2b502d9` (`0x37C0B` bit6 correction, bit0 cam-flag path, EGR permit inhibits); protection cells mapped into `FLASH_DANGER_RANKING.md` §2.1 |
 

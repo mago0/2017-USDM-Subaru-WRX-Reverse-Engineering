@@ -14,9 +14,10 @@ UNRESOLVED = "UNRESOLVED"
 NOT_CHECKED = "NOT_CHECKED"
 VERDICTS = (VERIFIED, MISMATCH, UNRESOLVED, NOT_CHECKED)
 
-POLICY_WARN = "warn"                        # v1 default: record the verdict, abort only on MISMATCH
-POLICY_REQUIRE_VERIFIED = "require-verified"  # v2 target: abort unless VERIFIED
-POLICIES = (POLICY_WARN, POLICY_REQUIRE_VERIFIED)
+POLICY_WARN = "warn"                          # record the verdict, abort only on MISMATCH (library default)
+POLICY_REQUIRE_VERIFIED = "require-verified"  # abort unless VERIFIED (CLI default)
+POLICY_REQUIRE_GHIDRA = "require-verified-ghidra"  # VERIFIED and Ghidra cross-checked (WS2 advice for Tier 1/2)
+POLICIES = (POLICY_WARN, POLICY_REQUIRE_VERIFIED, POLICY_REQUIRE_GHIDRA)
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ class Verdict:
     status: str
     detail: str = ""
     source: str = ""
+    decoders: str = ""  # S0 evidence, e.g. "own+capstone-hand+ghidra"; empty when not VERIFIED
 
 
 class NullResolver:
@@ -40,8 +42,10 @@ def gate(verdict: Verdict, policy: str) -> str | None:
         return f"resolver returned unknown verdict {verdict.status!r}"
     if verdict.status == MISMATCH:
         return f"resolver verdict MISMATCH: {verdict.detail}"
-    if policy == POLICY_REQUIRE_VERIFIED and verdict.status != VERIFIED:
+    if policy in (POLICY_REQUIRE_VERIFIED, POLICY_REQUIRE_GHIDRA) and verdict.status != VERIFIED:
         return f"policy {policy} needs VERIFIED, got {verdict.status}: {verdict.detail}"
+    if policy == POLICY_REQUIRE_GHIDRA and "ghidra" not in verdict.decoders.split("+"):
+        return f"policy {policy} needs a Ghidra cross-check, decoders are {verdict.decoders or 'none'!r}"
     return None
 
 
@@ -50,7 +54,8 @@ class S0CsvResolver:
 
     Rows are keyed by (storageaddress, name). The file must have been produced against the stock image
     (rom_sha256 column); a table with no row is UNRESOLVED. MISMATCH aborts under every policy;
-    under `require-verified` anything but VERIFIED aborts.
+    under `require-verified` anything but VERIFIED aborts; `require-verified-ghidra` also needs
+    "ghidra" in the decoders column.
     """
 
     def __init__(self, path, expected_sha256: str):
@@ -100,4 +105,4 @@ class S0CsvResolver:
             status = UNRESOLVED
         detail = "; ".join(x for x in (r.get("reasons", ""), r.get("decoders", ""),
                                        f"descriptors {r['descriptors']}" if r.get("descriptors") else "") if x)
-        return Verdict(status, detail, self.name)
+        return Verdict(status, detail, self.name, r.get("decoders", "") if status == VERIFIED else "")

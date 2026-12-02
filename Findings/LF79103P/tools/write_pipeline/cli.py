@@ -15,7 +15,7 @@ from . import image as im
 from .output import (DEFAULT_S0_VERDICTS, DEFAULT_STOCK, DEFAULT_TABLE_MAP, check_output_path, display,
                      write_outputs)
 from .pipeline import LABEL, run
-from .resolver import POLICIES, POLICY_WARN, NullResolver, S0CsvResolver
+from .resolver import POLICIES, POLICY_REQUIRE_VERIFIED, NullResolver, S0CsvResolver
 from .tablemap import TableMap
 
 
@@ -89,8 +89,10 @@ def main(argv=None) -> int:
     ap.add_argument("edits")
     ap.add_argument("-o", "--output", required=True)
     ap.add_argument("--force", action="store_true", help="overwrite an existing output")
-    ap.add_argument("--policy", choices=POLICIES, default=POLICY_WARN,
-                    help="warn: record verdicts, abort on MISMATCH; require-verified: abort unless VERIFIED")
+    ap.add_argument("--policy", choices=POLICIES, default=POLICY_REQUIRE_VERIFIED,
+                    help="require-verified (default): abort unless S0 VERIFIED; require-verified-ghidra: also "
+                         "Ghidra cross-checked (advised for Tier 1/2 tables); warn: record verdicts, abort only "
+                         "on MISMATCH")
     ap.add_argument("--resolver", choices=("s0", "none"), default="s0",
                     help="s0: WS2 verdicts from --s0-verdicts (default); none: NOT_CHECKED for every table")
     ap.add_argument("--s0-verdicts", default=str(DEFAULT_S0_VERDICTS))

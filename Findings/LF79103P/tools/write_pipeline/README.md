@@ -64,7 +64,7 @@ python3 -m write_pipeline verify ../../../build/wp/test.NOT_VALIDATED_FOR_FLASHI
 
 Options: `--stock PATH` and `--table-map PATH` (before the subcommand); for `apply`: `--force` to overwrite
 an output, `--resolver s0|none` (default `s0`), `--s0-verdicts PATH` (default `data/s0_verdicts.csv`),
-`--policy warn|require-verified` (default `warn`).
+`--policy require-verified|require-verified-ghidra|warn` (default `require-verified`).
 
 Output path rules:
 - under `build/` (gitignored) or **outside the repo**; any other path inside the repo is refused;
@@ -174,14 +174,25 @@ source)`, where `entry` is a `tablemap.TableEntry`. Pass it as `pipeline.run(...
   `rom_sha256` is not the stock image; a table with no row is UNRESOLVED. It also reads
   `data/s0_descriptors.csv` for axis types (axis edits only).
 - `NullResolver` (`--resolver none`, and the library default) returns `NOT_CHECKED`.
-- `warn` (default): record the verdict; abort only on `MISMATCH`.
-- `require-verified`: abort unless `VERIFIED`. This is the WS2 proposed gate; for Tier 1/2 tables WS2 also
-  proposes requiring a Ghidra cross-decode of every reference, and `FLASH_DANGER_RANKING.md` §5 still
-  applies on top.
+Policies (`--policy`):
+
+| Policy | Edit proceeds when | Use |
+|---|---|---|
+| `require-verified` (**CLI default**) | the table is S0 `VERIFIED` | every edit |
+| `require-verified-ghidra` | `VERIFIED` **and** `ghidra` is in the S0 `decoders` column | Tier 1/2 tables of `FLASH_DANGER_RANKING.md` (WS2 recommendation) |
+| `warn` | anything but `MISMATCH` (verdict recorded) | inspection only |
+
+`MISMATCH` aborts under every policy. With `--resolver none` every table is `NOT_CHECKED`, so only `warn`
+lets an edit through. The library function `pipeline.run()` keeps `NullResolver` + `warn` as its default so
+in-process callers (the harness proof generator) are unaffected; pass `resolver=` and `policy=` to gate.
+None of these policies replaces the cluster-CONFIRMED rule of `FLASH_DANGER_RANKING.md` §5.
+
+WS2 status (s0-m5, `data/s0_verdicts.csv`): 1,201 VERIFIED, 0 MISMATCH, 338 UNRESOLVED; the example
+edit (`Catalyst Heating Maximum Time`) is VERIFIED with Ghidra. WS2's own test T12 checks this contract
+(verdicts, axis types, `pipeline.run` under `require-verified`).
 
 The verdict file is read as data, not by importing the resolver code, so the pipeline does not re-run the
-resolver. When WS2 lands its Python API (`resolve()`, `load_verdicts()`), an adapter with the same
-`verdict()` method can replace the CSV reader.
+resolver. WS2 adopted this reader as the interface (M5); it ships no adapter of its own.
 
 ## Tests
 
@@ -200,9 +211,9 @@ tampering with each marker aborts; protected ranges refused; out-of-range values
 unsafe scaling expressions refused; resolver gate; output path policy; CLI end to end (writes only under
 `build/wp-test/`); CVN/CRC model (pinned stock values, table CRC equals the firmware's bit loop, an edit
 changes only the expected CVN half); S0 plug-in (warn records, require-verified gates, wrong-image and
-missing files refused); guarded axis edits. The stock file hash is checked before and after the run.
+missing files refused; CLI default is require-verified; the Ghidra policy); guarded axis edits. The stock file hash is checked before and after the run.
 
-## Limitations (v1.2)
+## Limitations (v1.3)
 
 - Axis edits only in raw units and only for S0 VERIFIED tables. Masked / `skipCells` tables only in the
   dtcpair shape.

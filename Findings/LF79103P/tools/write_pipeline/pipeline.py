@@ -13,7 +13,7 @@ from .resolver import NullResolver, POLICIES, POLICY_WARN, gate
 from .tablemap import TableMap, TableEntry
 
 LABEL = "NOT VALIDATED FOR FLASHING"
-TOOL_VERSION = "write_pipeline v1.2"
+TOOL_VERSION = "write_pipeline v1.3"
 EDIT_SCHEMA = "lf79-write-pipeline-edits/1"
 REPORT_SCHEMA = "lf79-write-pipeline-report/1"
 
@@ -232,7 +232,8 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
             "regions": [[f"0x{s0:06X}", f"0x{e0:06X}", f"0x{m:02X}"] for s0, e0, m in regions],
             "storagetype": entry.storagetype, "cells_in_table": entry.cells,
             "scaling_expression": entry.expression or "x", "units": entry.units,
-            "resolver": {"status": verdict.status, "detail": verdict.detail, "source": verdict.source},
+            "resolver": {"status": verdict.status, "detail": verdict.detail, "source": verdict.source,
+                         "decoders": verdict.decoders},
             "cells": cells,
         })
 
