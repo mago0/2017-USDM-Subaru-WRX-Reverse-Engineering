@@ -631,3 +631,63 @@ these gaps (M5 or later).
 
 The four plan items left are D-31, D-32 and D-33 (`TARGET_UNKNOWN`) and U-02 (`ARRAY_MEMBER`); all four are in
 `s0_harness_requests.csv`. Tests T0-T10 give 0 failures.
+
+### M5 - done (2026-12-02): two-decoder cross-check and WS1 gate
+
+**Cross-check** (section 8, `tools/s0_crosscheck.py`, `data/s0_crosscheck.csv` and
+`data/s0_crosscheck_routines.csv`):
+
+- **Own decoder vs Ghidra SLEIGH:** 17,299 instructions, **0 disagreements**. These are the instructions every
+  VERIFIED verdict depends on: the call blocks, the r4 and call-target loads, the 1D reads and their base loads.
+  Ghidra's decode comes from the harness's `LF79Listing.java`, used unchanged. Per instruction, the comparison checks
+  the length and the fact the resolver uses:
+  - constant or literal address;
+  - JSR vs JSR/N and the register;
+  - BSR, BRA and BT/BF vs BT/S/BF/S, with the target;
+  - load/store width and base register (GBR included).
+
+  Each fact type was checked with an injected wrong row, and each was detected.
+- **Ghidra vs Capstone** on the bodies of all 56 routines that VERIFIED verdicts use (the input of `s0_propose.py`):
+  8,359 instructions, **0 mismatches**. This uses the harness's `tools/cross_decode.py`.
+- A VERIFIED row gets `+ghidra` in `decoders` only when all its evidence instructions agree and all its routines
+  agree. **1,171 of the 1,183** VERIFIED rows have it. The other 12 rest only on harness (emulator) references and
+  keep `+emulator`.
+- T11 fails if the cross-check is stale or incomplete.
+- 7 byte assertions in `verify_findings.py` cover the Base Timing routine signature, the Base Timing endpoint chain and
+  the implicit-axis curve `0x75CC`.
+
+**To reproduce** (repo root, devbox):
+
+    python3 Findings/LF79103P/tools/s0_crosscheck.py ranges build/s0_xcheck_ranges.txt
+    devbox run -- Findings/LF79103P/emu/run_headless.sh import          # once per checkout
+    devbox run -- Findings/LF79103P/emu/run_headless.sh script LF79Listing.java "$PWD/build/s0_xcheck.tsv" \
+        $(cat build/s0_xcheck_ranges.txt)
+    devbox run -- python3 Findings/LF79103P/tools/s0_crosscheck.py compare build/s0_xcheck.tsv
+    python3 Findings/LF79103P/tools/s0_resolver.py report
+
+Ghidra rejects project paths that contain a path element starting with `.`. If the checkout is under such a
+directory, set `PROJ_DIR` (an environment variable that `run_headless.sh` supports) to a scratch directory without
+one.
+
+**WS1 gate** (`tools/s0_gate.py`). `S0Gate` implements the write pipeline's resolver contract
+(`tools/write_pipeline/resolver.py`):
+
+    from s0_gate import S0Gate
+    pipeline.run(stock, edits, tmap, resolver=S0Gate(stock, require_ghidra=True), policy='require-verified')
+
+It reads `data/s0_verdicts.csv` and answers UNRESOLVED, never VERIFIED, when:
+
+- the image hash differs from the hash the verdicts describe;
+- the CSV is from another resolver version;
+- the table (name + address) is unknown;
+- `require_ghidra=True` and the row lacks `+ghidra`.
+
+MISMATCH passes through. T12 runs WS1's example edit (`0x31DD4`, VERIFIED by a GBR read at `0x11844E`) through
+`pipeline.run` with `require-verified`. The CLI wiring belongs to the WS1 thread.
+
+**Recommended policy:**
+
+- `require-verified` for every edit;
+- `require_ghidra=True` for the Tier 1/2 clusters of `FLASH_DANGER_RANKING.md`.
+
+This adds to the cluster-CONFIRMED gate there; it does not replace it.

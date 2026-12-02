@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import s0_decode as dec            # noqa: E402
 from s0_routines import NOT_LOOKUP, load_routines  # noqa: E402
 
-VERSION = 's0-m4'
+VERSION = 's0-m5'
 # References: own decoder (s0_decode.py). Routine signatures: 'hand' (human review of a Capstone window) or
 # 'auto' (s0_propose.py, Capstone dataflow). Ghidra cross-decode of sites and routines is milestone M5.
 DECODERS = {'hand': 'own+capstone-hand', 'auto': 'own+capstone-auto', 'own': 'own'}
@@ -28,6 +28,21 @@ TABLE_MAP = os.path.join(FINDINGS, 'LF79103P_table_map.csv')
 FUNCTIONS = os.path.join(FINDINGS, 'data', 'functions.csv')
 ROUTINES_CSV = os.path.join(FINDINGS, 'data', 's0_routines.csv')
 HARNESS_CSV = os.path.join(FINDINGS, 'data', 'indirect_descriptor_refs.csv')   # written by the harness thread
+XCHECK_CSV = os.path.join(FINDINGS, 'data', 's0_crosscheck.csv')                # s0_crosscheck.py (M5)
+XCHECK_ROUTINES = os.path.join(FINDINGS, 'data', 's0_crosscheck_routines.csv')
+
+
+def load_crosscheck():
+    """(instructions own == Ghidra, routines Ghidra == Capstone) from the M5 cross-check, or empty sets."""
+    agree, routines = set(), set()
+    if os.path.exists(XCHECK_CSV):
+        with open(XCHECK_CSV, newline='') as f:
+            agree = {int(r['addr'], 16) for r in csv.DictReader(f) if r['agree'] == '1'}
+    if os.path.exists(XCHECK_ROUTINES):
+        with open(XCHECK_ROUTINES, newline='') as f:
+            routines = {int(r['routine'], 16) for r in csv.DictReader(f)
+                        if r['ghidra_vs_capstone_mismatches'] == '0' and int(r['instructions']) > 0}
+    return agree, routines
 ROUTINES = load_routines(ROUTINES_CSV)
 STOCK_SHA256 = '815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab'
 CAL = (0x10000, 0x66000)            # calibration data (memory_map.md, "Calibration block")
@@ -51,6 +66,7 @@ class CallRef:
     abi: bool = False         # r4 or the target survived an earlier call (callee-saved ABI assumed)
     in_slot: bool = False     # r4 was set in the delay slot
     provenance: str = 'direct'  # 'direct' (own decoder) or 'harness:<method>' (indirect_descriptor_refs.csv)
+    target_site: int | None = None  # instruction that produced the call target register (JSR @Rn)
 
 
 @dataclass
@@ -93,6 +109,7 @@ class Verdict:
     data_extent: tuple | None = None
     notes: list = field(default_factory=list)
     review: str = ''
+    ghidra: bool = False
 
 
 # ---------------------------------------------------------------- ROM access
@@ -308,14 +325,15 @@ class Code:
             t = regs.get(call.reg)
             routine = t[0] if t else None
             t_abi = bool(t and t[3])
+            t_site = t[1] if t else None
         else:
-            routine, t_abi = call.target, False
+            routine, t_abi, t_site = call.target, False, None
         if call.slot and i + 1 < len(self.order):
             _apply(regs, self.insns[self.order[i + 1]], True)
         r4 = regs.get(4)
         if r4 is None:
-            return CallRef(call.addr, routine, None, None, 'unknown', t_abi)
-        return CallRef(call.addr, routine, r4[0], r4[1], r4[2], r4[3] or t_abi, r4[4])
+            return CallRef(call.addr, routine, None, None, 'unknown', t_abi, target_site=t_site)
+        return CallRef(call.addr, routine, r4[0], r4[1], r4[2], r4[3] or t_abi, r4[4], target_site=t_site)
 
     def accesses(self, lo=CAL[0], hi=CAL[1], limit=48):
         """Memory reads through a register that holds a constant in [lo, hi), followed forward from each
@@ -633,7 +651,20 @@ class Resolver:
             self._verdict_scalar(row, a, v, bad, unres)
         v.reasons = bad + unres
         v.verdict = 'MISMATCH' if bad else ('UNRESOLVED' if unres else 'VERIFIED')
+        if v.verdict == 'VERIFIED':
+            v.ghidra = self.ghidra_checked(v)
         return v
+
+    def ghidra_checked(self, v):
+        """True when every instruction the verdict depends on decodes the same in Ghidra (s0_crosscheck.csv) and
+        every routine it uses decodes the same in Ghidra and Capstone (s0_crosscheck_routines.csv)."""
+        if not hasattr(self, '_xc'):
+            self._xc = load_crosscheck()
+        agree, routines = self._xc
+        if not agree:
+            return False
+        sites = self.evidence_sites(v)
+        return bool(sites) and sites <= agree and all(r in routines for r in v.routines)
 
     def _verdict_table(self, row, a, v, bad, unres):
         t, st = row['type'], row['storagetype']
@@ -796,6 +827,30 @@ class Resolver:
         else:
             unres.append('NO_REFERENCE')
 
+    def evidence_sites(self, v):
+        """Instruction addresses a VERIFIED verdict depends on (S0_DESCRIPTOR_RESOLVER.md section 8): for each
+        direct call, the r4 and call-target loads, the call block up to the delay slot; for 1D, the reads and the
+        loads of their base. Routine bodies are covered separately (hand-reviewed routines)."""
+        out = set()
+        code = self.code
+        idx = getattr(self, '_idx', None)
+        if idx is None:
+            idx = self._idx = {a: i for i, a in enumerate(code.order)}
+        calls = [c for d in v.descriptors for c in self.desc_calls.get(d, [])] + list(
+            self.implicit.get(v.storageaddress, []))
+        for c in calls:
+            if c.provenance != 'direct' or c.call not in idx:
+                continue
+            i = idx[c.call]
+            s = code.block_start(i)
+            for k in range(s, min(i + 2, len(code.order))):
+                out.add(code.order[k])
+            out |= {x for x in (c.r4_site, c.target_site) if x is not None}
+        if v.type not in ('2D', '3D'):
+            for site, _, _, _, load in self.acc.get(v.storageaddress, []):
+                out |= {site, load}
+        return out
+
     def verdicts(self):
         return [self.verdict(r) for r in self.defs]
 
@@ -826,8 +881,9 @@ def write_reports(res, outdir):
                         ' '.join(map(_h, v.descriptors)), ' '.join(map(_h, v.calls)),
                         ' '.join(map(_h, v.routines)), v.cell_type_rom,
                         _h(v.data_extent[0]) if v.data_extent else '', _h(v.data_extent[1]) if v.data_extent else '',
-                        (DECODERS[v.review] + ('+emulator' if any(n.startswith('PROVENANCE:') for n in v.notes)
-                                               else '')) if v.verdict == 'VERIFIED' else '', ';'.join(v.notes),
+                        (DECODERS[v.review] + ('+ghidra' if v.ghidra else '') +
+                         ('+emulator' if any(n.startswith('PROVENANCE:') for n in v.notes) else ''))
+                        if v.verdict == 'VERIFIED' else '', ';'.join(v.notes),
                         res.rom.sha256, VERSION])
     with open(os.path.join(outdir, 's0_descriptors.csv'), 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
