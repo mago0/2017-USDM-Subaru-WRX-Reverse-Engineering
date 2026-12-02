@@ -222,6 +222,22 @@ check(words(0x12C13E, "02202be232219000") and u32(0x12C184) == 0x32D1B717 and u3
       and words(0x12BB1A, "b2c9") and 0x12BB1A + 4 + 2 * 0x2C9 == 0x12C0B0,
       "D-34: FUN_0012C10C air = VE * rpm * 0x22BE2 * 2.4414062e-8 / 2 * P / (R T) * 1000 (g/min); 0x12BB1A bsr FUN_0012C0B0 -> FFF8C910")
 
+# PEDAL / D-62 Accelerator Pedal Scaling 0x62AA6 (emu/specs/pedal_d62.spec)
+check(u32(0x72EBC) == 0x62AA6 and u32(0x72EC0) == 0x62AC6 and u32(0x72EC8) == 0x62AA6 and u32(0x72ECC) == 0x62AE6
+      and b[0x72EC4] == 16 and b[0x72ED0] == 16 and b[0x62AC6:0x62AE6] == b[0x62AE6:0x62B06],
+      "PEDAL: descriptors 0x72EBC (data 0x62AA6, axis 0x62AC6) and 0x72EC8 (same data, axis copy 0x62AE6 with identical values)")
+check(words(0xAFC08, "d465") and words(0xAFC16, "d564410b6551") and u32(0xAFDA0) == 0x72EBC and u32(0xAFDA4) == 0x7574
+      and u32(0xAFDA8) == 0xFFF88FE4 and u32(0xAFDAC) == 0xFFF88FD6,
+      "PEDAL: 0xAFC18 jsr FUN_00007574(0x72EBC, sensor 1 FFF88FE4) -> FFF88FD6")
+check(words(0xAFD36, "d42051f1d620410b6561") and u32(0xAFDB8) == 0x72EC8 and u32(0xAFDBC) == 0xFFF88FE2 and u32(0xAFDB4) == 0xFFF88FDC,
+      "PEDAL: 0xAFD3C jsr FUN_00007574(0x72EC8, sensor 2 FFF88FE2) -> FFF88FDC (second channel, same data)")
+check(words(0xAFE32, "d17036119000d273302180004680000000ff4684d5712561") and u32(0xAFFF4) == 0xFFF88FD6 and u32(0xB0008) == 0xFFF88FE6
+      and u32(0xB000C) == 0xFFF89276 and u32(0xB0010) == 0xFFF8C1CE and u32(0xAFD74) == 0x76F4 and words(0xAFE5A, "2b01") and u32(0xAFD64) == 0xFFF88DEE,
+      "PEDAL: 0xAFE32 FFF89276 = FD6 * FE6 / 255; FFF88DEE = min(89276, C1CE) (FUN_000076F4) stored at 0xAFE5A")
+check(u32(0xCE1A0) == 0xFFF88DEE and words(0xCDFB2, "d37b6531") and words(0xCDFAA, "02010ca772a4")
+      and words(0xCA6B0, "665d6c63") and words(0xCA6B4, "046052d0") and u32(0xCA78C) == 0x1B3758 and u32(0x652D0 + 16) == 0x24BEC,
+      "PEDAL: FUN_000CD818 passes FFF88DEE (r5) to FUN_000CA6A4, which passes it as r6 to the Requested Torque (Drive Mode 1) lookup 0x24BEC")
+
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

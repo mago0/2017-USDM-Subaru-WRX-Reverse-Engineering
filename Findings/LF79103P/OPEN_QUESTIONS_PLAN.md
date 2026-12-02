@@ -93,6 +93,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-58 Idle Feedback Carry-Over Limit (Positive)** (0x02c958) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
 - **D-60 Base Timing (EGR Active, TGV Closed)** (0x01042c) — CONFIRMED (forcing) (CAMPAIGN.md §4 BASETIMING): see cluster `BASETIMING` below.
 - **D-61 DAM Step Gain (FLKC Cell)** (0x022b36) — IN PROGRESS (CAMPAIGN.md §4 DAM): see cluster `DAM` below.
+- **D-62 Accelerator Pedal Scaling** (0x062aa6) — CONFIRMED (CAMPAIGN.md §4 PEDAL): see cluster `PEDAL` below.
 - **D-63 Throttle Opening Map Reference Torque (Monitor)** (0x04fcc2) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **D-64 Full-Load Reference Brake Torque (Monitor)** (0x053df0) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-02 Transient Fuel Film Target** (0x03d0a6) — CONFIRMED (CAMPAIGN.md §4 FILM): see cluster `FILM` below.
@@ -154,7 +155,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-62 | Accelerator Pedal Scaling (0x062aa6) | "Shapes the accelerator pedal position before it goes into the Requested Torque maps (role inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:4014 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:63977` | NOT STARTED (CAMPAIGN.md §4 PEDAL) |
+| D-62 | Accelerator Pedal Scaling (0x062aa6) | "Shapes the accelerator pedal position before it goes into the Requested Torque maps (role inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:4014 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:63977` | CONFIRMED (CAMPAIGN.md §4 PEDAL) |
 
 #### `AXISSRC` — phase S1, 1 item(s)
 
