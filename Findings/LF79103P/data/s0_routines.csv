@@ -9,7 +9,7 @@ routine,kind,layout,y_axis,x_axis,cell,status,candidate_calls
 0x70f4,?,?,,uint16,uint8,ambiguous,1
 0x71d8,?,?,,uint16,uint16,ambiguous,3
 0x7340,2D,B,,uint8,uint8,auto,6
-0x7408,2D,B,,uint16,uint8,auto,25
+0x7408,2D,B,,uint16,uint8,auto,26
 0x7464,2D,B,,uint8,?int16,ambiguous,3
 0x752c,2D,B,,?,?,ambiguous,3
 0x7574,2D,B,,uint16,?int16,ambiguous,22
