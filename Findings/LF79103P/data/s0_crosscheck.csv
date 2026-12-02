@@ -7822,6 +7822,8 @@ addr,own,ghidra,agree,detail,used_by
 0x1469d4,"movi20 #0x625c3,r9","movi20 #0x625c3,r9",1,,t0x625c3
 0x1469d8,6090,"mov.b @r9,r0",1,,t0x625c3
 0x146ba2,6090,"mov.b @r9,r0",1,,t0x625c3
+0x1620ac,"movi20 #0x625c3,r6","movi20 #0x625c3,r6",1,,t0x625c3
+0x1620b0,6060,"mov.b @r6,r0",1,,t0x625c3
 0x1638da,disp12,"mov.w @(0x92,r15),r2",1,,t0x478f8
 0x1638de,652d,"extu.w r2,r5",1,,t0x478f8
 0x1638e0,"movi20 #0x6a960,r4","movi20 #0x6a960,r4",1,,t0x478f8
