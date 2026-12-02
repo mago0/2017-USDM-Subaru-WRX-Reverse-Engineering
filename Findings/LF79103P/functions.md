@@ -1,6 +1,6 @@
 # LF79103P — Functions
 
-The image contains **7,492 catalogued functions** (10,528 from the upstream pass, plus 1 + 291 added, minus 2,427 + 188 + 621 + 92 false entries removed) (`0x000074`–`0x1FF028`). The full list, each with how
+The image contains **7,511 catalogued functions** (10,528 from the upstream pass, plus 1 + 291 + 21 added, minus 2,427 + 188 + 621 + 92 + 2 false entries removed) (`0x000074`–`0x1FF028`). The full list, each with how
 many times it is referenced, is in `data/functions.csv` (address, ref_count). Function boundaries and
 reference counts were taken from the upstream Ghidra pass (`2017_WRX_ROM_DUMP_DISASSEMBLED.txt`) and
 spot-checked against our own Capstone disassembly; the ones documented below were disassembled directly
@@ -19,6 +19,16 @@ The referencing code lies on a catalogued body in both decoders, and the candida
 and Capstone, decodes fully, ends in a return or jump, contains no literal word and does not overlap catalogued code
 mid-instruction. Examples: `0x13E9E0` (prologue after padding), `0x13F74C` (after the thunk at `0x13F730`). `ref_count`
 for these is the number of call / jump references found. On a fresh import all 291 are Ghidra function starts (70 as thunks).
+
+A second addition pass (2026-12-02, passes 7-10 in `data/functions_added.csv`) added 21 more. Five start points are
+push prologues referenced only from ROM pointer tables, following a return and literal-pool words (kind `pointer`):
+`0xCEFB0`, `0x10C7FC`, `0x115BCC` (they contain the Pedal Limits Disable reads at `0xCEFC6`, `0x10CE70` / `0x10CEF4`
+and `0x115D14`) and `0x1E15F4`. The rest are their callees under the call / prologue rules above, including
+`0x1E7748` (`jsr` through the literal at `0x1E1804`) and 11 `rts/n` empty stubs in rows whose siblings were already
+catalogued. `0x1E0F3C`, the other caller of `0x1E7748` (literal `0x1E1120`), is not added: its body runs through the
+catalogued entry `0x1E0FAA`, which is the delay slot of `jsr @r6` at `0x1E0FA8`. Two entries were removed
+(`data/functions_removed_round5.csv`): `0x000DB7` (odd address; `0xDB6` and `0xDB8` are instructions inside
+`FUN_00000CA0`) and `0x09EAF8` (literal word of `FUN_0009E894`, loaded at `0x9E98C`).
 
 On 2026-12-02, 2,427 entries were removed because they are literal-pool words, not code: a PC-relative load
 in another function reads each of them as data, in both Ghidra SLEIGH and Capstone, and no call reaches them
