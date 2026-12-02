@@ -277,6 +277,31 @@ def main():
         ok = False
         print('     pipeline error: %s' % e)
     check(ok, 'T12 pipeline.run of the WS1 example edit with S0CsvResolver and policy require-verified')
+    import write_pipeline.resolver as wpr
+    if hasattr(wpr, 'POLICY_REQUIRE_GHIDRA'):
+        try:
+            ok = pipeline.run(stock, json.load(open(ex)), TableMap(s0.TABLE_MAP), resolver=g,
+                              policy=wpr.POLICY_REQUIRE_GHIDRA) is not None
+        except Exception as e:  # noqa: BLE001
+            ok = False
+            print('     pipeline error: %s' % e)
+        check(ok, 'T12 the same edit passes WS1 policy %s (decoders carry +ghidra)' % wpr.POLICY_REQUIRE_GHIDRA)
+
+    # T13 - DTC switch pairs (plan item U-06): enable bit in the 0x4CA70 bitmap + fail-safe bit in the 0x632F0 bitmap
+    for addr, name in ((0x4CA82, 'P0400'), (0x4CAC8, 'P0403')):
+        v = next(x for x in vs if x.storageaddress == addr and '(%s)' % name in x.name)
+        check(v.verdict == 'VERIFIED' and v.descriptors == [0x4CA70, 0x632F0] and v.ghidra,
+              'T13 %s %#x VERIFIED: bitmaps 0x4CA70 / 0x632F0 (stride 0x16880), Ghidra cross-checked (%s)' % (
+                  name, addr, ';'.join(v.notes)))
+    dtc = [x for x in vs if any(n.startswith('DTC_PAIR:') for n in x.notes)]
+    check(len(dtc) == 228 and all(x.verdict == 'VERIFIED' for x in dtc), 'T13 all 228 DTC switch pairs VERIFIED')
+    base = next(r for r in res.defs if r['name'].startswith('(P0400)'))
+    bad_mask = dict(base, mask='03')
+    v = res.verdict(bad_mask)
+    check(v.verdict == 'MISMATCH' and 'MASK' in v.reasons, 'T13 negative: two-bit mask -> MISMATCH MASK (%s)' % v.reasons)
+    v = res.verdict(dict(base, skipCells='92279'))
+    check(v.verdict != 'VERIFIED', 'T13 negative: stride that matches no pair of bitmap bases -> not VERIFIED (%s %s)'
+          % (v.verdict, v.reasons))
 
     # T13 - DTC switch pairs (plan item U-06): enable bit in the 0x4CA70 bitmap + fail-safe bit in the 0x632F0 bitmap
     for addr, name in ((0x4CA82, 'P0400'), (0x4CAC8, 'P0403')):

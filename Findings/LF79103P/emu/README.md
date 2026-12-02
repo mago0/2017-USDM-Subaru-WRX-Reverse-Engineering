@@ -42,6 +42,8 @@ Evidence specs (each case carries its own assertions):
 | `specs/failsafe_u06.spec` | FAILSAFE / U-06 | 24 assertions pass: `FFF893A0` (bit0, bit1, all) changes no write of the base-timing caller (330 bytes); `FFF8926A` bit7, `FFF892DA` bit1 and bit2 each set the applied limit to 0x7A00; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only, never bit2, with all inputs 0xFF |
 | `specs/cam_1x2x_flag.spec` | CAM / D-09..D-16 (flag writer) | 27 assertions pass: `FUN_00120034` writes `FFF8AE6E` bit7 at `0x120C46` from latch `FUN_0012A5EC`; set by `FFF8BAA8` >= lookup `0x69BD4` (stock 1 everywhere) or `FFF8AE6F` bit2/bit4; held while `FFF88DEE` >= `0xD999`; cleared after 2 consecutive calls below |
 | `specs/fuel_role_d34.spec` | FUEL_ROLE / D-34 | 17 assertions pass: aggregator total `FFF8B5D0` moves by exactly the warm-up delta; `FFF8C770` = clamp(`FFF8C750` - 1, 0x232, 0xFFFF), logger `FFF8C772` is its low half |
+| `specs/fuel_role_link.spec` | FUEL_ROLE / D-34 (aggregator link) | 20 assertions pass: `B5D0` -> `B6DE` (`FUN_000E2398`, x float `C71C` / 256 x 1.25) -> `B6E6` (`FUN_000E2408`, x `BA58` >> 8); in the running state (`FFF893FB` = 3, `FFF8AE1B` = 1) `C720` = `B6E6` and the pulse `C772` follows |
+| `specs/fuel_cut_sources.spec` | Fuel-cut sources (WS3 dependency) | 10 assertions pass: `FFF8ABFD` bit3 and `FFF8AC04` bit7 each zero the injector pulse in `FUN_000E3B48`; `FFF8AC04` bit7 passes `FFF893E3` bit1 only when `FFF81276` == 0xA5 |
 | `specs/scale255_d23_d24.spec` | SCALE255 / D-23, D-24 | 14 assertions pass: open/closed RPM-mult blend in `FUN_000D8054` = ((65536 - w) * closed >> 16) + (w * open >> 16), stock cells 255 give 254 at every w; linear with a patched cell (227 at w = 0x8000, 199 at w = 0) |
 | `specs/cam_blends_d09_d16.spec` | CAM / D-09..D-16 (blends, flag) | 20 assertions pass: parent `0x16203C` (not catalogued); `FFF8AE6E` bit7 switches intake and exhaust outputs; A/B weight linear u16/65535 (endpoints and quarter points exact); TGV weight `FFF8BA80` is the intake `param_9` |
 | `specs/egrreq_u03.spec` | EGRREQ / U-03 | 20 assertions pass: `FFF8B05E` bit5 set at `0x146C04` (`FUN_001469C0`) when all six conditions of `FUN_00146F50` hold; each condition knocked out alone clears it |
@@ -80,6 +82,8 @@ devbox run -- python3 Findings/LF79103P/tools/cross_decode.py build/ghidra.tsv 1
 | `c54-c8a`, `319e-321a`, `3582-3590`, `884-892`, `a4c0c-a4cc2` | Boot marker check, RoutineControl checksum, word-sum loops, background sum | 172 | 0 |
 | `120e44-1221fa`, `128de4-128eda`, `1285ec-128700`, `129ae0-129af0`, `12a4d4-12a4f6`, `12cac0-12cad4` | `FFF893A0` bit0 consumer path | 2,290 | 0 |
 | `7408-745e`, `75cc-7644`, `1af974-1af9de`, `de52c-de744`, `afd5e-affd8`, `fcabc-fcce4` | Lookup routines and call sites for the S0 plan-item requests | 894 | 0 |
+| `e2398-e23e0`, `e2408-e2422`, `d6f6c-d797e` | FUEL_ROLE aggregator link and per-cylinder stage | 1,162 | 0 |
+| `e4a68-e4a8e`, `e4ea8-e4f1e`, `774ae-775e8`, `9051e-9056c`, `79b3e-79cba` | Fuel-cut flags, engine-state machine, counter copy | 397 | 0 |
 
 Ghidra's `fmov.s` is treated as Capstone's `fmov` (same encodings when FPSCR.SZ = 0). KNOWN-SZ: the
 32-bit `FMOV @(disp12,Rn)` forms are `fmov.s` (disp x4) when FPSCR.SZ = 0 and `fmov.d` (disp x8) when

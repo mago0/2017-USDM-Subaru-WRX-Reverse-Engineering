@@ -21,8 +21,8 @@ from write_pipeline.cli import main as cli_main  # noqa: E402
 from write_pipeline.output import (BUILD_DIR, DEFAULT_S0_VERDICTS, DEFAULT_STOCK,  # noqa: E402
                                    DEFAULT_TABLE_MAP, LABEL_TOKEN, check_output_path)
 from write_pipeline.pipeline import EDIT_SCHEMA, LABEL, run, static_guard  # noqa: E402
-from write_pipeline.resolver import (MISMATCH, POLICY_REQUIRE_VERIFIED, UNRESOLVED,  # noqa: E402
-                                     VERIFIED, S0CsvResolver, Verdict)
+from write_pipeline.resolver import (MISMATCH, POLICY_REQUIRE_GHIDRA, POLICY_REQUIRE_VERIFIED,  # noqa: E402
+                                     UNRESOLVED, VERIFIED, S0CsvResolver, Verdict)
 from write_pipeline.tablemap import TableEntry, TableMap  # noqa: E402
 
 # Harmless test edit: a 1-cell catalyst-heating time limit, 10.00 s -> 10.01 s (raw 1000 -> 1001).
@@ -388,6 +388,37 @@ def test_s0_resolver_plugin():
     assert r.report["edits"][0]["resolver"]["status"] == VERIFIED and r.output == stock()
 
 
+def test_s0_ghidra_policy():
+    """require-verified-ghidra: VERIFIED and 'ghidra' in the S0 decoders column."""
+    res = _s0()
+    with_g = without_g = None
+    for e in tmap().entries:
+        if e.editable_reason() or e.layout != "plain":
+            continue
+        try:
+            static_guard(e)
+        except im.PipelineAbort:
+            continue
+        v = res.verdict(e)
+        if v.status != VERIFIED:
+            continue
+        if "ghidra" in v.decoders.split("+"):
+            with_g = with_g or e
+        else:
+            without_g = without_g or e
+    assert with_g is not None
+    ed = lambda e: edits({"table": e.name, "units": "raw", "cells": {"0": e.read_raw(stock())[0]}})  # noqa: E731
+    r = run(stock(), ed(with_g), tmap(), resolver=res, policy=POLICY_REQUIRE_GHIDRA)
+    assert "ghidra" in r.report["edits"][0]["resolver"]["decoders"]
+    if without_g is not None:  # e.g. emulator-only evidence; may disappear as WS2 progresses
+        run(stock(), ed(without_g), tmap(), resolver=res, policy=POLICY_REQUIRE_VERIFIED)
+        expect_abort(lambda: run(stock(), ed(without_g), tmap(), resolver=res, policy=POLICY_REQUIRE_GHIDRA),
+                     "Ghidra cross-check")
+    fake = _Fixed(VERIFIED)  # VERIFIED with no decoders recorded
+    expect_abort(lambda: run(stock(), ed(with_g), tmap(), resolver=fake, policy=POLICY_REQUIRE_GHIDRA),
+                 "Ghidra cross-check")
+
+
 def test_s0_resolver_guards():
     d = BUILD_DIR / "wp-test"
     d.mkdir(parents=True, exist_ok=True)
@@ -495,7 +526,12 @@ def test_cli_end_to_end():
     unr.write_text(json.dumps(edits({"table": _first_plain(_s0(), UNRESOLVED).name, "units": "raw",
                                      "cells": {"0": _first_plain(_s0(), UNRESOLVED).read_raw(stock())[0]}})))
     assert cli_main(["apply", str(unr), "-o", str(outdir / "ru.bin"), "--policy", "require-verified"]) == 2
-    assert cli_main(["apply", str(unr), "-o", str(outdir / "rn.bin"), "--resolver", "none"]) == 0
+    assert cli_main(["apply", str(unr), "-o", str(outdir / "rd.bin")]) == 2  # default policy is require-verified
+    assert cli_main(["apply", str(unr), "-o", str(outdir / "rw.bin"), "--policy", "warn"]) == 0
+    assert cli_main(["apply", str(unr), "-o", str(outdir / "rn.bin"), "--resolver", "none"]) == 2  # NOT_CHECKED
+    assert cli_main(["apply", str(unr), "-o", str(outdir / "rn.bin"), "--resolver", "none",
+                     "--policy", "warn"]) == 0
+    assert rep["resolver"]["policy"] == "require-verified"
     assert cli_main(["apply", str(ed), "-o", str(out)]) == 2  # exists, no --force
     assert cli_main(["apply", str(ed), "-o", str(out), "--force"]) == 0
     noedit = outdir / "noedit.json"

@@ -182,6 +182,11 @@ check(words(0xBDB1C, "60238806") and words(0xBDB28, "d18931093000") and u32(0xBD
       and u32(0xBDD58) == 0xFFF806D0 and u32(0xBDD5C) == 0xFFF806D2,
       "CVN: mode 09 InfoType 06 (0xBDB1E cmp/eq #6) serves FFF806D0/FFF806D2 when FFF8065E bit0")
 
+# FUEL_ROLE aggregator -> C720 link (emu/specs/fuel_role_link.spec)
+check(words(0xE23D4, "000b2521"), "FUEL_ROLE: 0xE23D4 rts; slot mov.w r2,@r5 (FUN_000E2398: B6DE = B5D0 * C71C / 256 * 1.25)")
+check(words(0xE241C, "2621000b"), "FUEL_ROLE: 0xE241C mov.w r2,@r6 (FUN_000E2408: B6E6 = B6DE * BA58 >> 8)")
+check(words(0xE270A, "2562"), "FUEL_ROLE: 0xE270A mov.l r6,@r5 (FUN_000E24FC writes C720)")
+
 # FPSCR mode set by main (tools/cross_decode.py KNOWN-SZ class)
 check(u32(0xCFC) == 0xFFE7FFFF, "FPSCR: main masks FPSCR with 0xFFE7FFFF (clears SZ and PR) at 0xCA8-0xCB0")
 
