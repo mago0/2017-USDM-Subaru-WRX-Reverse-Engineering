@@ -1,0 +1,53 @@
+# LF79103P function-level emulation harness (Ghidra)
+
+Read-only harness that loads the stock LF79103P image into Ghidra (SuperH:BE:32:SH-2A, base 0) and
+steps individual functions with stubbed peripherals. Tooling is pinned in the repository `devbox.json`
+(Ghidra 12.1.2, JDK 21, radare2 6.2.0, Python 3.12 + Capstone 5.0.6).
+
+## Safety
+
+- `run_headless.sh` hashes the ROM before and after every run and fails unless it is the stock value
+  `815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab`.
+- `LF79Import.java` re-hashes the 2 MiB image after import and aborts on mismatch.
+- Ghidra works on its own project copy under `build/ghidra/` (not tracked). Script runs use `-readOnly`.
+- Nothing here writes a `.bin`.
+
+## Usage
+
+```sh
+devbox run -- Findings/LF79103P/emu/run_headless.sh import
+devbox run -- Findings/LF79103P/emu/run_headless.sh script LF79DelaySlots.java \
+    "$PWD/Findings/LF79103P/data/delay_slot_screen.txt" "$PWD/Findings/LF79103P/data/delay_slot_resolution.csv"
+```
+
+`import` creates the project, adds blocks `RAM` (`0xFFF80000`-`0xFFF9FFFF`) and `IO`
+(`0xFFFE0000`-`0xFFFFFFFF`, volatile), and disassembles from every start in `data/functions.csv`
+(no auto-analysis). Result on the stock image: 10,460 of 10,528 functions created, 588,434 instructions.
+
+## Second disassembler
+
+radare2 6.2.0 cannot serve as an independent SH-2A decoder for this image: its native `sh` plugin
+decodes `mov.l @(disp,PC)` (`0xDnnn`) as `invalid` and lacks SH-2A forms, and its `sh.cs` plugin is
+Capstone-backed and ignores `cfg.bigendian`. The independent pair is Ghidra SLEIGH and Capstone.
+
+## Delay-slot gate (OPEN_QUESTIONS_PLAN.md §1.1)
+
+Ghidra's `superh.sinc` computes `mov.w`/`mov.l @(disp,PC)` and `mova` addresses from
+`inst_start + 4` in every position, including a branch delay slot. `LF79DelaySlots.java` classifies
+every pair flagged by `tools/delay_slot_screen.py` and writes `data/delay_slot_resolution.csv`.
+
+Result on the stock image: 134 flagged pairs (100 functions); none is a delayed branch in code.
+
+| Verdict | Count | Meaning |
+|---|---|---|
+| `POOL` | 74 | A PC-relative load elsewhere reads the flagged word as a literal |
+| `SH2A_32BIT_TAIL` | 28 | The "branch" is the second word of a 32-bit SH-2A instruction; all 28 follow a `0x3nm9` bit-manipulation word (`bld.b`/`bset.b`/... `#imm3,@(disp12,Rn)`), which `delay_slot_screen.py` does not skip |
+| `PTR_TABLE` | 31 | The "branch" is half of an entry in a run of 3 or more ROM/RAM/IO pointers |
+| `MANUAL` | 1 | `0x006278` (in `FUN_00004098`): reviewed by hand, data. The words `0x01000000 0x000B9958 0x00204060 0x80A0C0E0` are a constant table, not code |
+
+Because no real site exists, the two candidate rules (slot-relative and branch-destination-relative)
+cannot be told apart from a real delay-slot load in this image. On the flagged pairs, the
+slot-relative address gives ROM/RAM pointers and the destination-relative address mostly lands on
+instruction words; that is consistent with Ghidra's rule but is not proof, because those pairs are
+not code. The harness therefore keeps the gate: emulation stops on any executed delay-slot
+PC-relative load instead of choosing a rule.
