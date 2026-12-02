@@ -75,6 +75,7 @@
 | `strings.md` | The only 3 real strings | initial |
 | `egr_timing_path.md` | EGR-Enable → EGR-active flag → base-timing-map path; PROVEN/UNPROVEN verdict | initial |
 | `can_diag.md` | CAN band, A-DMAC alias region, DTC/fail-safe bitmaps, shared flag `0xFFF893A0` | updated (pointer to `rcan_registers.md`) |
+| `FAILSAFE_STATE_MACHINE.md` | WS3: fail-safe rev limit, `FFF893A0` producers and consumers, DTC-to-flag map, "keep these protections intact" table (`data/failsafe_protected_cells.csv`), open dependencies | new (WS3 skeleton) |
 | `rcan_registers.md` | **RCAN-TL1 per-channel register offsets (first pass)**, ROM use of channel A, interrupt vectors | new |
 | `LF79103P_table_map.md` / `.csv` | The 1,539-table map merged from the RomRaider defs | initial |
 | `disassembly/` | Capstone SH-2A listings for every cited region (+ `rcan_*.asm`) | updated |
@@ -414,7 +415,7 @@ FOSS tools only, no upstream PRs, no personal or machine-specific identifiers in
 | Harness + decompiler-blocked writers | `ws/harness` | Extend `emu/`; find the setters of CAM `FFF8AE6E` bit7, EGRREQ `FFF8B05E` bit5, `FFF99846` bit1, and the FUEL_ROLE `FUN_000D40B4` → injector pulse `FFF8C772` link; cross-decode SCALE255 (`FUN_000D8054` / `D7ABC`) and CAM (`0x1623AC`, `FUN_00164518` / `FUN_00168370`); re-derive the checksum from the boot check at `0x000C54`; in-emulation proof for WS1 output; resolve indirect descriptors needed by S0 |
 | WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1 core built + tested (22/22); waiting on harness for the `0x000C54` proof, on S0 for v2** |
 | WS2 descriptor resolver (S0) | `ws/descriptor-resolver` | §7.1 WS2; design + milestones first |
-| WS3 failsafe state machine docs | `ws/failsafe-docs` | §7.1 WS3; state machine with addresses, conditions, DTC links and a diagram; dependencies on the harness: `FFF893A0` producer, plausibility and EGR-enable machines, second fault-latched cut source |
+| WS3 failsafe state machine docs | `ws/failsafe-docs` | §7.1 WS3; state machine with addresses, conditions, DTC links and a diagram; dependencies on the harness: `FFF893A0` bit0 consumers (both bits' producer is the evaluator, `can_diag.md` §3), plausibility and EGR-enable machines, second fault-latched cut source. **Skeleton landed 2026-12-02** (`FAILSAFE_STATE_MACHINE.md`); scope reduced to protection documentation, no new decoding of cut/limiter internals |
 
 A parked earlier draft of a pyghidra-based harness is on branch `harness/d0-pyghidra-wip` (superseded by `emu/`; not to be
 merged without the owner's decision).

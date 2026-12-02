@@ -1,0 +1,214 @@
+# LF79103P - fail-safe (limp-home) behavior
+
+Workstream WS3 (`CAMPAIGN.md` §7.1, §7.2). Branch `ws/failsafe-docs`. Status: **skeleton** (2026-12-02).
+
+## 0. Purpose and scope
+
+This document records which faults engage which fail-safe protections in the stock LF79103P calibration, and which
+calibration cells carry those protections. Its purpose is to keep an open-source tune from weakening a protection by
+accident. It is not a guide to the internals of the fuel-cut or limiter logic, and it does not describe how to avoid a
+fault response.
+
+In scope:
+
+1. Parameter-level behavior from the RomRaider defs and guide (Jengacat `subaru-dit-defs`), quoted as their claims.
+2. Mechanism-level summary of results that `CAMPAIGN.md` already holds as CONFIRMED or REFUTED, with addresses and
+   evidence.
+3. A "keep these protections intact" table (§6, data in `data/failsafe_protected_cells.csv`).
+4. Open dependencies and read-only LIVE logging proposals.
+
+Out of scope (by decision 2026-12-02): new instruction-level decoding of the cut and limiter internals (hysteresis
+mechanics, latch and clear paths, bypass conditions). No fault is provoked on a car. Nothing here flashes or talks to an
+ECU.
+
+## 1. Evidence tags
+
+| Tag | Meaning |
+|---|---|
+| **STATIC** | Byte-exact chain in Capstone and Ghidra SLEIGH (0 mismatches) plus a `tools/verify_findings.py` assertion. The `CAMPAIGN.md` §4.1 entry is cited. |
+| **EMULATOR** | Observed in the Ghidra P-code harness (`emu/`), spec file cited. |
+| **DEFS** | Stated by the RomRaider defs or guide. Not independently verified here. |
+| **LIVE-needed** | Can only be settled by read-only logging on the car. See §8. |
+| *inferred* | Not proven by any of the above. Kept until a STATIC, EMULATOR or LIVE result replaces it. |
+
+ROM: `2017_WRX_FA20DIT_6MTread_image.bin`, SHA-256 `815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab`.
+Stock values in this document are read from that image.
+
+## 2. Parameter level (what the defs and guide say)
+
+All rows are **DEFS** unless the Evidence column says otherwise.
+
+| Item | Address | Stock | Defs claim |
+|---|---|---|---|
+| Per-DTC *Enabled* cell | `0x4CA70` + offset, bit mask | per DTC | 1 = the code can set and report. 0 = it never sets (its monitor still runs). |
+| Per-DTC *Fail-Safe* cell | `0x632F0` + offset (= Enabled + `0x16880`) | per DTC; 119 of 228 defs-mapped DTC bits set | 1 = a failed test raises the fail-safe request. The defs say what that request limits is "not yet decoded". |
+| Fail-Safe Rev Limit (Rail Pressure Fault) | `0x107D0` | 31232 = 6100 rpm | Above it, fuel to all cylinders is cut while a rail-pressure fault is active. |
+| Fail-Safe Rev Limit (Injector Driver Fault) | `0x107D2` | 31232 = 6100 rpm | Same, while an injector-driver fault has put the fuel system in its low-pressure fail-safe. |
+| Fail-Safe Rev Limit (Unused Fault Flag) | `0x107D4` | 31232 = 6100 rpm | Tied to a flag nothing sets; no effect in stock. **STATIC + EMULATOR agree (§3).** |
+| Fail-Safe Rev Limit Hysteresis | `0x107CC` | 512 = 100 rpm | How far rpm must fall below an active limit before fuel returns. |
+| Fail-Safe Rev Limit Minimum Above Idle Target | `0x107CE` | 1024 = 200 rpm | A fail-safe limit is never set lower than idle target plus this. |
+| Throttle Limit (Fuel Pressure Fault) | `0x1078C`, 16 cells by rpm | 95.3 % at 400 rpm, falling to 17.5 % at 4000 rpm, 6.0 % from 4400 rpm up | Limp throttle cap while a fuel-pressure fault (P0087, P0088, P0192/P0193 and related) is pending. |
+| Throttle Limit (Injector Circuit Fault) | `0x107AC`, 16 cells by rpm | identical to `0x1078C` | Limp throttle cap while an injector or injector-driver fault (P1261-P1264, P2146, P062D) is set. |
+| Rail Pressure Fail-Safe Target A | `0x49DB4` | 574 = 50.8 psi | Rail pressure target while an injector-driver fault (P062D / P2146) is active. |
+| Rail Pressure Fail-Safe Target B | `0x49DB2` | 574 = 50.8 psi | Second target; the lower of A and B is used. Defs: nothing found that activates it. |
+| P0088 Rail Pressure High Limit | `0x62BB8` | 24590 = 2175.6 psi | P0088 trips above this value plus 2.5 MPa hysteresis for ~2 s and triggers fail-safe. |
+| P0088 Rail Pressure Deviation Limit | `0x62BCA` | 9836 = 870.2 psi | How far actual may exceed target (~10 s) before P0088 sets. |
+
+The throttle-cap axis is `0x2B894` (shared by both tables); read as uint16 × 0.1953125 it gives 400, 800 … 4800, 5600,
+6400, 7200, 8000 rpm (*inferred* scaling: the defs give the axis label "Engine Speed" only).
+
+The guide itself calls the DTC-to-limit bit mapping "inferred" and mentions a "second fault-latched cut source"
+("probably limp mode, not in the definition") without defining it. §3 replaces the first point with STATIC evidence;
+the second stays open (§7).
+
+## 3. The fail-safe rev limit (confirmed)
+
+Source: `CAMPAIGN.md` §4 row FAILSAFE and §4.1 "FAILSAFE / U-06"; cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`,
+`d2c40-d3678` (3,668 instructions, 0 mismatches, commit `a280462`); `emu/specs/failsafe_u06.spec` (24 assertions);
+6 `verify_findings.py` assertions.
+
+| Claim | Tag |
+|---|---|
+| The rev-limit selector is `0xD09BC`, called at `0xD322C` from the base-timing caller `0xD29F0`. | STATIC |
+| The selector is **not** driven by the shared flag `FFF893A0` (bit0, bit1 or any bit). Setting `FFF893A0` to `0x01`, `0x02` or `0xFF` changes no write of the caller. | STATIC + EMULATOR (`sel_893a0_*`) |
+| Input `FFF8926A` bit7 selects limit `0x107D0`. The bit is set by evaluator `FUN_0008E7EA` from the P0087 / P0088 group (`0x4CAD4` bits 0, 1) combined with live flags at `FFF8A17E`. | STATIC + EMULATOR (`sel_8926a_bit7`) |
+| Input `FFF892DA` bit1 selects limit `0x107D2`. The bit is set by the same evaluator from the P062D / P2146 group (`0x4CAD4` bit 2, `0x4CAD6` bit 6) combined with `FFF8A107` / `FFF8A292`. | STATIC + EMULATOR (`sel_892da_bit1`) |
+| Input `FFF892DA` bit2 selects limit `0x107D4`, but no code sets that bit, so `0x107D4` is dead in stock. The evaluator sets `FFF892DA` bits 0, 1 and 3 only, even with every input forced to `0xFF`. | STATIC + EMULATOR (`sel_892da_bit2`, `ev_all_inputs_set`, `ev_bit2_preserved`, `ev_stock_dtc_live`) |
+| Applied limit = the minimum of the limits of the active faults, never lower than idle target + `0x107CE`. With no fault active the limit is `0xFFFF` (no limit). | STATIC + EMULATOR (`sel_base`: outputs `FFF8B55E` / `FFF8B560` = `0xFFFF`) |
+| Hysteresis value `0x107CC` = 100 rpm. Its use as "fall below limit before fuel returns" is the defs' description. | value STATIC; meaning DEFS |
+| The evaluator runs its flag logic only when `FFF99809` bit3 is set or the byte `FFF8B251` = `0xA5`; otherwise it clears its flag bytes. | STATIC (entry gate literal `0x8E914` / `0x8E918`); EMULATOR (spec header) |
+| The selector also reads `FFF891BC` bit2 and a local argument; their role is not documented here. | STATIC (input list only) |
+
+### 3.1 State diagram (parameter level)
+
+The diagram shows the behavior the confirmed inputs and constants imply. Transitions on rpm (cut and restore) are the
+**DEFS** description, not an emulator observation.
+
+```mermaid
+stateDiagram-v2
+    [*] --> NoFault
+    NoFault: No fail-safe limit\napplied limit = 0xFFFF
+    Limited: Fail-safe limit active\nlimit = min(active of 0x107D0, 0x107D2, 0x107D4)\nfloor = idle target + 0x107CE
+    Cut: rpm above limit\nfuel cut (DEFS)
+    NoFault --> Limited: FFF8926A.7 set (P0087/P0088 group)\nor FFF892DA.1 set (P062D/P2146 group)\n[FFF892DA.2 never set in stock]
+    Limited --> Cut: rpm > limit (DEFS)
+    Cut --> Limited: rpm < limit - 0x107CC (100 rpm) (DEFS)
+    Limited --> NoFault: all input flags clear\n(clear path not documented, see §7)
+```
+
+### 3.2 DTC to flag to consumer
+
+```mermaid
+flowchart LR
+    subgraph ROM_cells[Calibration cells]
+        EN[DTC Enabled bitmap 0x4CA70]
+        FS[DTC Fail-Safe bitmap 0x632F0]
+    end
+    ST[DTC status bitmap FFF81360]
+    EV[Evaluator FUN_0008E7EA\n0x8F5C0-0x8FAD0\ngate FFF99809.3 or FFF8B251 = 0xA5]
+    EN --> EV
+    FS --> EV
+    ST --> EV
+    L1[live FFF8A17E] --> EV
+    L2[live FFF8A107 / FFF8A292] --> EV
+    EV -->|P0087/P0088| F926A7[FFF8926A bit7]
+    EV -->|P062D/P2146| F892DA1[FFF892DA bit1]
+    EV -->|P1261-P1264| F892DA0[FFF892DA bit0]
+    EV --> F892DA3[FFF892DA bit3]
+    EV -->|any current DTC with Fail-Safe cell set| F893A00[FFF893A0 bit0]
+    EV -->|status byte 97 bits 0-2| F893A01[FFF893A0 bit1]
+    F926A7 --> SEL[Rev-limit selector 0xD09BC\ncall 0xD322C]
+    F892DA1 --> SEL
+    SEL --> OUT[FFF8B55E / FFF8B560\napplied fail-safe limit]
+    F893A01 --> C1[0xD45B6 -> FUN_000D8B70 -> FFF8B5F6]
+    F893A01 --> C2[0xD8BA0 -> FFF8B5F8]
+    F893A01 --> C3[0xD4D76 -> FUN_000DF2EC -> FFF8B67E-FFF8B684]
+    F893A00 --> C4[0x121304 with FFF8ADED bit7 -> FUN_00128DE4]
+    F892DA0 --> Q1[readers not traced]
+    F892DA3 --> Q2[readers not traced]
+```
+
+Edges from the evaluator to `FFF8926A` / `FFF892DA` and from those flags to the selector are STATIC + EMULATOR. The
+`FFF893A0` edges are STATIC (`can_diag.md` §3). The consumer boxes C1-C4 are STATIC for the read site; their physical
+role is open (§4).
+
+## 4. The shared fail-safe flag `FFF893A0`
+
+Source: `can_diag.md` §3 (bit layout, setters, readers: Confirmed) and `CAMPAIGN.md` §4.1 FAILSAFE (bit1 consumers).
+
+| Bit | Producer | Condition | Consumers | Stock effect | Tag |
+|---|---|---|---|---|---|
+| bit0 | Evaluator `FUN_0008E7EA`: `bclr` `0x8F61C`, `bset` `0x8F626` | A DTC is current (status bitmap `FFF81360`) and its Fail-Safe cell (`0x632F0`) is set | `0x121304` (with `FFF8ADED` bit7, then `FUN_00128DE4`); other readers not fully mapped | unknown | STATIC (producer, read site); role open |
+| bit1 | Evaluator: `bclr` `0x8FA2E`, `bset` `0x8FA38` | Status bitmap byte offset 97, bits 0-2 | `0xD45B6` → `FUN_000D8B70` → `FFF8B5F6`; sibling `0xD8BA0` → `FFF8B5F8`; `0xD4D76` → `FUN_000DF2EC` → `FFF8B67E`-`FFF8B684` | **None in stock**: each consumer only swaps a default constant (`0x1B0E8`, `0x1B0EA`, `0x1B0F4`, `0x1B0F6`, all 0) for a lookup whose table (`0x1E57C`, `0x1E59C`, ...) is also all zero | STATIC |
+| whole byte | `0x8E832` (mov.b) on the evaluator's ungated path | Cleared when the entry gate is not met | - | - | STATIC |
+
+So the producer of `FFF893A0` bits 0 and 1 is known (the evaluator). What is still open is the physical role of the
+bit0 consumers and of the outputs `FFF8B5F6` / `FFF8B5F8`. None of the `FFF893A0` consumers found so far applies a rev
+limit.
+
+Note: in the defs-derived DTC map, status offset 97 bits 0-2 are P0072, P0073 and P0071 (ambient air temperature). That
+would make bit1 an "ambient temperature sensor fault" flag, and the zero-default swaps above a sensor fallback. This
+assumes the status bitmap uses the same layout as the Enabled bitmap: *inferred*, not confirmed.
+
+## 5. Other fail-safe flags from the same evaluator
+
+| Flag | Set at | Condition (CAMPAIGN) | Readers | Tag |
+|---|---|---|---|---|
+| `FFF892DA` bit0 | `0x8F810` | P1261-P1264 group | not fully traced | STATIC (setter); readers open |
+| `FFF892DA` bit3 | `0x8F8FE` | set by the evaluator | not traced | STATIC (setter); readers open |
+| `FFF892DA` bit2 | never | - | selector (limit `0x107D4`) | STATIC + EMULATOR |
+
+The limp throttle caps (`0x1078C`, `0x107AC`) and the rail-pressure fail-safe targets (`0x49DB4`, `0x49DB2`) are
+**DEFS** only: their consumers have not been traced to a flag. Mapping them needs the descriptor resolver (S0).
+
+## 6. Keep these protections intact
+
+Every cell below carries (or feeds) a fault protection. A tune built from this project should leave them at stock.
+`FLASH_DANGER_RANKING.md` §5 already gates edits to Tier 1/2 tables on a CONFIRMED cluster; this table adds the
+fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_protected_cells.csv`.
+
+| Cells | Stock | Protection it carries | Evidence | Rule |
+|---|---|---|---|---|
+| `0x107D0`, `0x107D2` | 6100 rpm | Fail-safe rev limit for rail-pressure and injector-driver faults | STATIC + EMULATOR | keep stock |
+| `0x107CC`, `0x107CE` | 100 rpm, 200 rpm | Hysteresis and floor of that limit | value STATIC; meaning DEFS | keep stock |
+| `0x107D4` | 6100 rpm | none in stock | STATIC + EMULATOR | no reason to edit |
+| `0x1078C`, `0x107AC` | 95.3 % → 6.0 % by rpm | Limp throttle caps for fuel-pressure and injector faults | DEFS | keep stock |
+| `0x49DB4`, `0x49DB2` | 50.8 psi | Fail-safe rail-pressure target | DEFS | keep stock |
+| `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | DEFS | keep stock; re-check if target rail pressure is ever raised |
+| Enabled and Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146 links); DEFS (others) | keep stock (both cells) |
+| All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `FFF893A0` bit0 | STATIC (`can_diag.md` §3) | keep stock until the bit0 consumers are known |
+
+Proposed for `FLASH_DANGER_RANKING.md`: list the cells above as "protection-carrying, keep stock" (owner decision; not
+edited by this workstream).
+
+## 7. Open dependencies and notes
+
+| Item | Owner | Why it matters here |
+|---|---|---|
+| Physical role of `FFF893A0` bit0 consumers (`0x121304` → `FUN_00128DE4`, others) | harness thread (`ws/harness`) | Tells what the per-DTC Fail-Safe cells actually limit |
+| Plausibility state machine (not found as a distinct unit) | harness thread | WS3 item (2) |
+| EGR-enable state machine: permit AND inside `FUN_0010A02C`, ~12 flag arguments not all traced | harness thread | WS3 item (2); see `CAMPAIGN.md` §4.1 BASETIMING |
+| EGRREQ `FFF8B05E` bit5 setter | harness thread | EGR request path |
+| The guide's "second fault-latched cut source" | harness thread | Not identified |
+| Readers of `FFF892DA` bit0 (P1261-P1264) and bit3 | harness thread / later WS3 pass | §5 |
+| Consumers of `0x1078C`, `0x107AC`, `0x49DB4`, `0x49DB2` | S0 (`ws/descriptor-resolver`) | Map the DEFS-only rows to flags |
+| Role of `FFF8B5F6` / `FFF8B5F8` | open | §4 |
+
+Open notes (not reviewed, not part of this document's claims):
+
+- A static pass in this workstream raised a question about which DTC bitmap gates the rev-limit flags. It is held back
+  pending review and is not used anywhere above.
+- `tools/track.py` crashes Capstone 5.0.6 (segfault) on eight words of the image when it scans the full range. Scans for
+  this document were run in 64 KiB chunks with those words masked in memory (scratch wrapper, not committed).
+
+## 8. LIVE proposals (read-only logging only)
+
+No fault is provoked. These are logging proposals for normal drives, to be pre-registered in `LIVE_LOGGING_PROTOCOLS.md`
+before any session.
+
+| Question | Log | Expected in a healthy car |
+|---|---|---|
+| Fail-safe flags stay clear in normal driving | `FFF8926A`, `FFF892DA`, `FFF893A0` | all relevant bits 0 |
+| Applied fail-safe limit in normal driving | `FFF8B55E`, `FFF8B560` | `0xFFFF` |
+| Evaluator entry gate | `FFF99809` bit3, `FFF8B251` | to be observed |
+| Outputs with unknown role | `FFF8B5F6`, `FFF8B5F8` | 0 (zero tables) |
