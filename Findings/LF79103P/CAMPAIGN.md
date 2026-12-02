@@ -1,6 +1,6 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 4:30 AM ET.** Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
+> **Status as of 2026-12-02 (FILM / G-02 CONFIRMED; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
 > (FUEL_ROLE aggregator → injector-pulse link found; fuel-cut sources and the engine-state machine; S0 request rows; before
 > that WS3 dependencies, integrity checks, writer hunts, SCALE255/CAM; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
@@ -68,6 +68,11 @@
 - **Landed — FUEL_ROLE link and fuel-cut sources (`5014121`, `aa3de38`):** aggregator total `FFF8B5D0` reaches the injector
   pulse `FFF8C772` through `B6DE` → `B6E6` → `C720` (running state) → `C750` → `C770`; the final stage zeroes the pulse on
   `FFF8ABFD` bit3 or `FFF8AC04` bit7 (§4.1).
+- **Landed — FILM / G-02 (`920f737`):** Transient Fuel Film Target `0x3D0A6` **CONFIRMED**: a rise adds the difference
+  to each cylinder's fuel term `FFF8C8A4` → `C720`, which then decays ×0.985 per injection of that cylinder; falls never
+  remove fuel in stock. The decay tables `0x3CFBB`, `0x3D00B`, `0x3CFFB` are not in the definitions (§4.1).
+- **Landed — D-34 warm-up Y axis (`6e1f2f8`):** `FFF8ABB6` is engine load in % (integer part of the Base Timing load
+  `FFF8B3E6`, 100 % = 1.293 g/rev), matching the definitions' "Engine Load"; the unit of its air input `FFF8C910` is inferred.
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
   via a request-driven or interrupt-path writer — owned by the harness worker;
   remaining static clusters (CAT, TIPIN, DASHPOT, DAM, MONITOR, PEDALLIM, and the unstarted S1/S2 set).
@@ -107,6 +112,8 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | `6e1f2f8` | §4 / §4.1: FUEL_ROLE / D-34 warm-up Y axis identified: `FFF8ABB6` = engine load (`FFF8B3E6` >> 8, the Base Timing load; % of 1.293 g/rev); `warmup_axes.spec` +12 assertions, 4 `verify_findings.py` assertions; `FLASH_DANGER_RANKING.md` FUEL_ROLE row |
+| 2026-12-02 | `920f737` | §4 / §4.1: FILM / G-02 **CONFIRMED** (High): target rise → difference added per cylinder, decays ×0.985 per injection; decay tables `0x3CFBB`/`0x3D00B`/`0x3CFFB` undefined in the definitions; `emu/specs/film_g02.spec` (52), 11 `verify_findings.py` assertions; `FLASH_DANGER_RANKING.md` FILM row |
 | 2026-12-02 | `3b96d3d` | `functions.csv` 7,511 → 7,774: +339 (54 uncatalogued OS task-table entries at `0x1F5B80` incl. `0x1E0D16`, `0x1E0DC4`, `0x1E0F3C`; 285 callees incl. `0x78C0C`), −76 (`0x1E0FAA` delay slot, `0x9EAF4`, and all 74 literal-pool flags, settled in both decoders; 0 left ambiguous). Fresh import, all specs and `verify_findings.py` unchanged. Delay-slot screen unchanged (132 pairs). WS2 hand-off per §9 rule 5 |
 | 2026-12-02 | `a231aef` | `functions.csv` 7,492 → 7,511: 21 added (pointer-table starts `0xCEFB0`, `0x10C7FC`, `0x115BCC` holding the Pedal Limits Disable reads, `0x1E15F4`; callees incl. `0x1E7748`), 2 removed (`0x000DB7` odd address, `0x09EAF8` literal word); `0x1E0F3C` not added (runs through false entry `0x1E0FAA`). Fresh import, all specs and `verify_findings.py` unchanged. Delay-slot screen unchanged (132 pairs). WS2 hand-off per §9 rule 5 |
 | 2026-12-02 | `391b362` | `functions.csv`: 291 missing function starts added (7,201 → 7,492; `data/functions_added.csv`): call / thunk targets and prologues after padding, bodies identical in Ghidra and Capstone (`tools/find_missing_functions.py`, `LF79Flow.java`). No removals. Fresh import, all specs and `verify_findings.py` unchanged. Delay-slot screen: 132 pairs, conclusion holds. WS2 hand-off per §9 rule 5 |
@@ -174,7 +181,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `EGRVSS` | 1 | D-17 | S1 | **CONFIRMED** | High (compare) / Medium (speed mapping) | Compare is in `FUN_0010A02C` @`0x10A30A`–`0x10A336` (not `FUN_0010922C` as the plan guessed): vehicle-speed byte `FFF99835` (SSM slot 0x10) `cmp/ge` vs `0x035286` (2 km/h stock); hysteresis byte `0x035287` (value 1, undefined) lowers the threshold when `FFF8522C` is set. **Single tool (Capstone), Ghidra cross-check pending.** Does not yet meet the two-disassembler + `verify_findings.py` standard. |
 | `CAT` | 1 | D-20 | S3 | **IN PROGRESS** | — |  |
 | `SCALE255` | 2 | D-23, D-24 | S1 | **REFUTED** / **UNDECIDABLE-STATIC** | High (structure) / Low (which table) | "All three cranking multipliers are ×1.0 at raw 255" is **REFUTED**. `FUN_000D8054` / `FUN_000D7ABC` divide RPM-mult × start-type coolant-mult by **255·256** (consts `0x2E808080` @`0xD84DC`, `0x2B808080` @`0xD7F6C`). Neutral inputs give ≈0.992–0.996 (&lt;1%). Open/closed blend tops out at 254. Which table is /255 vs /256 is **UNDECIDABLE-STATIC** (commutative multiply; needs a live injector-pulse measurement). **Two-tool + emulator (2026-12-02):** cross-decode of the logical extents `d7abc-d8040`, `d8054-d8590` (1,151 instructions, 0 mismatches; `functions.csv` splits `FUN_000D8054` at `0xD828C`). The decompiled product has **six** factors (primary; seven incl. a constant 256 in the secondary) under a single 255 in the scale, so the REFUTED verdict holds in both tools. The blended tables are `0x12A52` (TGV Closed, desc `0x65F1C`, weight 65536 − w) and `0x12AE2` (TGV Open, desc `0x65F30`, weight w); `emu/specs/scale255_d23_d24.spec` 14 assertions (tops out at 254 for every w; linear with a patched cell). 3 `verify_findings.py` assertions. Which byte is /255 stays UNDECIDABLE-STATIC. |
-| `FUEL_ROLE` | 1 | D-34 | S1 | **CONFIRMED** (path); warm-up Y axis open | Medium (aggregator) | `FUN_000D40B4` is an **additive** max-then-sum aggregator (not a multiplier); r7 = warm-up enrichment `FFF8B69C` (call `0xD605C`). Chain: `DFCFC` / `E2398` → `E01EC` / `E1B74` / `E1504` / `E1618` → per-cylinder `D63A4` / `D6F6C` (`FFF8C760`–`FFF8C76C`). **Final hop FOUND (2026-12-02):** `FUN_000D6F6C` → `FUN_000E24FC` → `FFF8C720` → `FUN_000E2DEC` (×1.25, split share) → `FFF8C750` → `FUN_000D63A4`/`FUN_000E3B48` → `FFF8C770` (u32, store in the slot of `bra` `0xE3C3A`) = clamp(`C750` − 1, `0x232`, `0xFFFF`); logger `FFF8C772` is its low half. Aggregator total is u16 `FFF8B5D0` (store `0xD43B2`) and moves by exactly the warm-up delta. **Link FOUND (2026-12-02, `5014121`):** `B5D0` → `FUN_000E2398` (× float `C71C` / 256 × 1.25) → `B6DE` → `FUN_000E2408` (× `BA58` >> 8) → `B6E6` → `FUN_000E24FC` → `C720` when the engine state `FFF893FB` == 3 and mode `FFF8AE1B` == 1 (`emu/specs/fuel_role_link.spec`, 20 assertions; 1,162 instructions, 0 mismatches). Warm-up Y axis (2026-12-02): runtime byte `FFF8ABB6` (defs axis `0x12B72` "Engine Load", 0-140), X = `FFF88DD4` (defs "Coolant Temp"), TGV weight `FFF8BA80` blends the TGV Closed/Open tables (`emu/specs/warmup_axes.spec`). `BA58` is always `0x100` in stock (×1.0; `FUN_00118B2C`); `C71C` is a float from `FUN_000E245C` over `FFF8B3EC`, `FFF8B956`, `FFF8ACCD`, `FFF8AC3C`, `FFF814A6`, `FFF8AC0A`. Physical units of `FFF8ABB6` and `C71C` still open. Two-tool cross-decode of the traced functions (0 mismatches, 9 KNOWN-SZ); `emu/specs/fuel_role_d34.spec` 17 assertions. |
+| `FUEL_ROLE` | 1 | D-34 | S1 | **CONFIRMED** (path); warm-up Y axis identified (engine load) | Medium (aggregator) | `FUN_000D40B4` is an **additive** max-then-sum aggregator (not a multiplier); r7 = warm-up enrichment `FFF8B69C` (call `0xD605C`). Chain: `DFCFC` / `E2398` → `E01EC` / `E1B74` / `E1504` / `E1618` → per-cylinder `D63A4` / `D6F6C` (`FFF8C760`–`FFF8C76C`). **Final hop FOUND (2026-12-02):** `FUN_000D6F6C` → `FUN_000E24FC` → `FFF8C720` → `FUN_000E2DEC` (×1.25, split share) → `FFF8C750` → `FUN_000D63A4`/`FUN_000E3B48` → `FFF8C770` (u32, store in the slot of `bra` `0xE3C3A`) = clamp(`C750` − 1, `0x232`, `0xFFFF`); logger `FFF8C772` is its low half. Aggregator total is u16 `FFF8B5D0` (store `0xD43B2`) and moves by exactly the warm-up delta. **Link FOUND (2026-12-02, `5014121`):** `B5D0` → `FUN_000E2398` (× float `C71C` / 256 × 1.25) → `B6DE` → `FUN_000E2408` (× `BA58` >> 8) → `B6E6` → `FUN_000E24FC` → `C720` when the engine state `FFF893FB` == 3 and mode `FFF8AE1B` == 1 (`emu/specs/fuel_role_link.spec`, 20 assertions; 1,162 instructions, 0 mismatches). Warm-up Y axis (2026-12-02): runtime byte `FFF8ABB6` (defs axis `0x12B72` "Engine Load", 0-140), X = `FFF88DD4` (defs "Coolant Temp"), TGV weight `FFF8BA80` blends the TGV Closed/Open tables (`emu/specs/warmup_axes.spec`). `BA58` is always `0x100` in stock (×1.0; `FUN_00118B2C`); `C71C` is a float from `FUN_000E245C` over `FFF8B3EC`, `FFF8B956`, `FFF8ACCD`, `FFF8AC3C`, `FFF814A6`, `FFF8AC0A`. **Y axis identified (2026-12-02, `6e1f2f8`):** `FFF8ABB6` = engine load `FFF8B3E6` >> 8, the Base Timing load input; load % = 100 × air per rev / (2.0 L / 2 × 1.293 g/L) from the air-mass model output `FFF8C910` and rpm (`FUN_000C76B8` / `FUN_000C7760`; `warmup_axes.spec` 17 assertions, 4 `verify_findings.py` assertions); matches the definitions' "Engine Load" (x %, or x × 0.012929 g/rev). The unit of `FFF8C910` (air per minute ×1280) is inferred from the constants, not measured. Physical unit of `C71C` still open. Two-tool cross-decode of the traced functions (0 mismatches, 9 KNOWN-SZ); `emu/specs/fuel_role_d34.spec` 17 assertions. |
 | `TIPIN` | 1 | D-35 | S3 | **IN PROGRESS** | — |  |
 | `AXISSRC` | 1 | D-56 | S1 | **NOT STARTED** | — |  |
 | `DASHPOT` | 2 | D-57, D-58 | S3 | **IN PROGRESS** | — |  |
@@ -187,7 +194,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **NOT STARTED** | — |  |
 | `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
 | `REVCUT` | 1 | G-01 | S1 | **NOT STARTED** | — |  |
-| `FILM` | 1 | G-02 | S1 | **NOT STARTED** | — |  |
+| `FILM` | 1 | G-02 | S1 | **CONFIRMED** | High | Rise → difference added to every cylinder's fuel, then decays ×k per injection of that cylinder; k = `0xFC40` (0.985) from undefined tables `0x3CFBB`/`0x3D00B`/`0x3CFFB`; a fall is floored at 0 (lower limit `0x3D070`). Ghidra + Capstone cross-decode (0 mismatches), 11 `verify_findings.py` assertions, `emu/specs/film_g02.spec` (52). §4.1, commit `920f737` |
 | `DFC_AC` | 12 | G-03 … G-14 | S2 | **NOT STARTED** | — |  |
 | `ATCVT` | 1 | G-19 | S1 | **NOT STARTED** | — |  |
 | `PEDALLIM` | 1 | U-01 | S3 | **IN PROGRESS** | — |  |
@@ -195,6 +202,58 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### FUEL_ROLE / D-34 — warm-up enrichment Y axis `FFF8ABB6` identified: engine load — 2026-12-02, commit `6e1f2f8`
+- Writer (harness watch over the whole-chain task run): the only store is `0xC775C` in `FUN_000C7754`, `ABB6` = `B3E6` >> 8,
+  called once from `FUN_000C76B8` (`bsr` at `0xC7702`). The same function first calls `FUN_000C7760` (`0xC76C6`), which writes
+  `FFF8B3E6`, the X (load) input of Base Timing (S0, `S0_DESCRIPTOR_RESOLVER.md`).
+- `FUN_000C7760`: `B3E6` = clamp((`FFF8C910` / 1280) / (cal `0x22BE2` × 0.161625) × 200000 / (`FFF8D424` × 0.1953125),
+  0, 255.996) × 256; 0 when rpm is 0. Stock `0x22BE2` = 16000, and 16000 × 0.161625 = 2586 = 2000 × 1.293. So the value is
+  load % = 100 × air mass per revolution / (2.0 L / 2 × 1.293 g/L, air at 0 °C). The definitions label both axes "Engine
+  Load" with scalings x % and x × 0.012929 g/rev (100 % = 1.2929 g/rev): the same quantity. Base Timing's load axis
+  `0x105BE` is `B3E6` / 256 (10-240 %); the warm-up axis `0x12B72` is its integer part (0-140 %).
+- `FFF8C910` = float `FFF8C914` × 1280 (`FUN_0012C0B0`), the last step of the air-mass model task `FUN_0012B96C`
+  (inputs rpm `FFF8D424` and model states `C8F8`/`C91C`). Its unit (air per minute) is inferred from the constants above,
+  not measured; the air-mass model itself is not traced here.
+- Emulation (`emu/specs/warmup_axes.spec`, 4 new cases): `C910` = 1293 × 1280 at 2000 rpm → `B3E6` = `0x3200` (50.00 %),
+  `ABB6` = 50; the same air at 4000 rpm → 25 %; rpm 0 → 0; saturation → `0xFFFF` / `0xFF`.
+- Cross-decode, 0 mismatches: `FUN_000C76B8`, `FUN_000C7754`, `FUN_000C7760`, `FUN_0012C0B0`, `FUN_0012B96C` (19 KNOWN-SZ FMOV
+  forms). 4 `verify_findings.py` assertions (D-34 block).
+- Verdict: the D-34 Y axis is engine load in % of a theoretical full charge (the definitions' "Engine Load" is correct).
+  Open: the physical unit of `FFF8C910` and of `C71C`.
+
+#### FILM / G-02 — Transient Fuel Film Target `0x3D0A6`: CONFIRMED (High) — 2026-12-02, commit `920f737`
+- Claim (Jengacat, inferred): "when it rises, the difference is added to the following injections and then decays".
+- Chain (task body `FUN_001060E0`):
+  - `FUN_001068F0` (`bsr` at `0x10627E`): target = 3D lookup `0x3D0A6` (descriptor `0x68D14`, rows by load `FFF8B3F0` >> 8,
+    flat across RPM `FFF8D42C`) → `FFF8B8E2`. Increment = (target − previous target `FFF8513E`) × 2918 (`0x22BDE`) / 1279 ×
+    1024 (`0x3D090`) / 6554 × coolant gain (`0x3D146`/`0x3D126`/`0x3D136`, x/64), biased `0x8000` → `FFF8513C`; the previous
+    target is then replaced, so the increment is a one-call pulse. Only engine state 3 adds it. Some RAM-byte conditions
+    at `0x106AB2`–`0x106B06` force the increment to 0; they are not enumerated here.
+  - `FUN_00105A0C`: each cylinder's film P[i] (`FFF85114`–`511A`) gains the increment; for cylinders in the injected mask
+    `FFF8ADC2` (Transient Fuel Injected-Cylinder Mask tables `0x3CEEA`–`0x3CEF6`, `FUN_00105984`) P[i] ← P[i] × k / 65536.
+    k = `FFF8B8DA` = coolant table (`0x3D00B`; `0x3CFFB` while the film is negative) × (768 + 3D table `0x3CFBB`)
+    (`FUN_001052B4`). Stock: 64 × (768 + 241) = `0xFC40`, 0.9853 per injection. **These three decay tables are not in
+    the definitions** (absent from `LF79103P_table_map.csv`).
+  - `FUN_00105ED0`: × RPM gain (`0x3D02B`, or `0x3D01B` while negative, x/128; `FFF889FA` = `0x80`, set only by
+    `FUN_000C6F84`), floored at the Film Term Lower Limit `0x3D070` (stock `0x8000` everywhere) → `FFF8C8AC`.
+  - `FUN_00105D28`: + the other transient term `FFF8C8B4` → `FFF8C8A4` (per cylinder) → pointer argument of
+    `FUN_000E24FC` (`0xD7406`): in the running state `C720` = base + 4 × (`C8A4` − `0x8000`), floor 0 (`0xE266A`) → `C750`
+    → pulse `C770`.
+- Emulation (`emu/specs/film_g02.spec`, 9 cases, 52 assertions):
+  - Load 30 → 80 (target 101 → 869 raw) adds +273 once, to all four cylinders. On the next call the increment is 0.
+  - A cylinder that injects keeps 0.9853 of its film each time: 273 → 269 → 265 → … → 189 after 22 injections.
+    Cylinders that do not inject keep 273. `FFF8C8A4` follows exactly.
+  - A fall subtracts the difference; the stored film goes below zero and decays back, but the applied term stays at
+    0 (floor), so stock never removes fuel.
+  - `C720` moves by exactly 4 × (`C8A4` − `0x8000`) (+`0x111` → +`0x444`, −`0x100` → −`0x400`) and the pulse follows.
+  - Harness inputs: the engine starts in crank for two calls (the task resets every film state to `0x8000` outside
+    run); the injected mask is set at its read (`poke 0x10634E`) because the task recomputes it from `FFF8ADBA`/`ADBB`.
+- Cross-decode (Ghidra SLEIGH vs Capstone), 0 mismatches: `FUN_001060E0` (literal pool `0x106364`–`0x106393` excluded; one
+  pool word differs as data vs `bra`), `FUN_001068F0`, `FUN_00105ED0`, `FUN_00105A0C`, `FUN_00105D28`, `FUN_00105984`,
+  `FUN_001052B4`, `FUN_000E24FC`, `FUN_000D6F6C`, `FUN_000C6F84`. 11 `verify_findings.py` assertions (FILM block).
+- Verdict: **CONFIRMED.** Refinements to the claim: the difference is added per cylinder and decays per injection of that
+  cylinder, not per time; falls are clamped to no fuel removal by the stock lower limit.
 
 #### WS3 cut candidate — `FFF8ABFD` bit3 is an immobilizer-like authentication cut — 2026-12-02, commit `71b6285`
 - `FUN_0009D418` increments attempt counters `FFF80BEC`/`FFF80BED` while state `FFF80BEA` == 0 and `FFF8D42C` > 7; after 5

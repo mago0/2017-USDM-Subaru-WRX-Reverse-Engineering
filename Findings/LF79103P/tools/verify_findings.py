@@ -187,6 +187,36 @@ check(words(0xE23D4, "000b2521"), "FUEL_ROLE: 0xE23D4 rts; slot mov.w r2,@r5 (FU
 check(words(0xE241C, "2621000b"), "FUEL_ROLE: 0xE241C mov.w r2,@r6 (FUN_000E2408: B6E6 = B6DE * BA58 >> 8)")
 check(words(0xE270A, "2562"), "FUEL_ROLE: 0xE270A mov.l r6,@r5 (FUN_000E24FC writes C720)")
 
+# FILM / G-02 Transient Fuel Film Target 0x3D0A6 (emu/specs/film_g02.spec)
+check(b[0x68D14] == 8 and u32(0x68D18) == 0x3D096 and b[0x68D1C] == 8 and u32(0x68D20) == 0x3D09E and u32(0x68D24) == 0x3D0A6
+      and words(0x106942, "04608d14"), "FILM: descriptor 0x68D14 = 8x8, Y 0x3D096, X 0x3D09E, data 0x3D0A6; movi20 #0x68D14,r4 at 0x106942")
+check(words(0x10627E, "b337") and 0x10627E + 4 + 2 * 0x337 == 0x1068F0, "FILM: 0x10627E bsr FUN_001068F0 (target reader, from task body FUN_001060E0)")
+check(words(0x106962, "0280513e") and words(0x10696C, "3608") and u32(0x106B3C) == 0xFFF8513C and words(0x106B2E, "8141"),
+      "FILM: 0x106962 movi20 #0xFFF8513E (previous target); 0x10696C sub r0,r6 (target - previous); 0x106B2E previous <- target")
+check(words(0x1069D4, "01202bde") and u16(0x22BDE) == 2918 and words(0x106A00, "000004ff") and words(0x106A24, "0000199a")
+      and u16(0x3D090) == 1024, "FILM: increment scale 0x22BDE = 2918, /0x4FF, x 0x3D090 = 1024, /0x199A")
+check(u32(0x105C70) == 0xFFF85104 and words(0x105A90, "32519008321c") and words(0x105B66, "2b6e") and words(0x105B6E, "4229"),
+      "FILM: FUN_00105A0C P[i] (FFF85114) + increment (0x105A94 add r1,r2); injected cylinders x k >> 16 (0x105B66 mulu.w, shlr16)")
+check(words(0x1052FE, "000003004e80622d") and words(0x105306, "3e2c")
+      and u32(0x68BBC) == 0x3CFAB and u32(0x68BC4) == 0x3CFB3 and u32(0x68BC8) == 0x3CFBB and u32(0x68BD4) == 0x3D00B and u32(0x68BE0) == 0x3CFFB,
+      "FILM: decay k = coolant (0x3D00B / 0x3CFFB) * (0x300 + 3D 0x3CFBB) at 0x1052FE-0x105306 (FUN_001052B4 -> FFF8B8DA)")
+check(all(x == 241 for x in b[0x3CFBB:0x3CFFB]) and all(x == 64 for x in b[0x3CFFB:0x3D01B]),
+      "FILM: stock decay tables 0x3CFBB = 241 and 0x3CFFB / 0x3D00B = 64 -> k = 0xFC40 (0.9853 per injection)")
+check(all(u16(0x3D070 + 2 * i) == 0x8000 for i in range(16)), "FILM: Film Term Lower Limit 0x3D070 = 0x8000 everywhere (fuel never removed)")
+check(words(0x105D38, "326c"), "FILM: 0x105D38 add r6,r2 (FUN_00105D28: film + other transient term -> FFF8C8A4)")
+check(words(0xD7402, "0b80c8a42fb6") and words(0xD7440, "02010e2572fc"),
+      "FILM: 0xD7402 movi20 #0xFFF8C8A4,r11; mov.l r11,@-r15 -> argument of FUN_000E24FC (movi20s 0xE2500 + -4 at 0xD7440)")
+check(words(0xE266A, "325190004208326c05200000"), "FILM: 0xE266A C720 = (C8A4 << 2) + base - 0x20000 (running state; bias 4 * 0x8000)")
+
+# FUEL_ROLE / D-34 warm-up Y axis FFF8ABB6 = engine load (emu/specs/warmup_axes.spec)
+check(words(0xC76C6, "b04b") and words(0xC7702, "b0276421") and u32(0xC772C) == 0xFFF8B3E6 and u32(0xC7734) == 0xFFF8ABB6,
+      "D-34: FUN_000C76B8 bsr FUN_000C7760 (writes FFF8B3E6) and bsr FUN_000C7754 with r4 = B3E6, r5 = FFF8ABB6")
+check(words(0xC7754, "624de6f8426c000b2520"), "D-34: FUN_000C7754 ABB6 = B3E6 >> 8 (extu.w; shad #-8; rts; mov.b r2,@r5)")
+check(words(0xC7776, "02202be2") and u16(0x22BE2) == 16000 and u32(0xC77E4) == 0x3A4CCCCC and u32(0xC77E8) == 0x3E258106
+      and u32(0xC77EC) == 0x48435000 and u32(0xC77F0) == 0x3E480000 and u32(0xC77F8) == 0x43800000,
+      "D-34: load = C910 / 1280 / (0x22BE2 = 16000 * 0.161625) * 200000 / (rpm * 0.1953125), x 256 (100 % = 1.293 g/rev)")
+check(u32(0x12C104) == 0x44A00000 and words(0x12C0F2, "000b2422"), "D-34: FUN_0012C0B0 stores FFF8C910 = float x 1280")
+
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),
