@@ -35,9 +35,11 @@ class Insn:
     'xfer'   (target or None, slot)       BRA/BT/BF/BT.S/BF.S/RTS/RTS/N/RTV/N/JMP/BRAF/RTE
     'clobber_all'                         MOVML.L/MOVMU.L @R15+, RESBANK
     'opaque' (clob=set of regs)
+    Memory reads through a base register also carry mem=(base, disp, width, op, bit) with op one of
+    'ld' (sign-extending), 'ldu' (zero-extending), 'fld' (FPU single), 'bit' (bit op on a byte; bit = 0-7).
     """
     __slots__ = ('addr', 'size', 'kind', 'dst', 'src', 'value', 'imm', 'reg', 'target', 'slot',
-                 'clob', 'lit', 'text')
+                 'clob', 'lit', 'text', 'mem')
 
     def __init__(self, addr, size, kind, **kw):
         self.addr, self.size, self.kind = addr, size, kind
@@ -72,7 +74,19 @@ def decode(b, a):
     if (w & 0xF00F) in (0x3001, 0x3009):
         # 32-bit disp12 forms: MOV.x @(disp12,Rm),Rn writes Rn; stores and bit ops write no GPR.
         # Rn is clobbered for every sub-op (stores over-invalidate; that is only conservative).
-        return Insn(a, 4, 'opaque', clob={n} if (w & 0xF) == 0x1 else set(), text='disp12')
+        w2 = U16.unpack_from(b, a + 2)[0]
+        sub, d12 = w2 >> 12, w2 & 0xFFF
+        mem = None
+        if (w & 0xF) == 0x1:
+            # MOV.B/W/L, MOVU.B/W, FMOV.S @(disp12,Rm),Rn  (SH-2A manual, 32-bit forms)
+            form = {0x4: (1, 'ld'), 0x5: (2, 'ld'), 0x6: (4, 'ld'), 0x8: (1, 'ldu'), 0x9: (2, 'ldu'),
+                    0x7: (4, 'fld')}.get(sub)
+            if form:
+                mem = (m, d12 * form[0], form[0], form[1], None)
+        elif not (w & 0x0080):
+            # bit ops on @(disp12,Rn): 0011nnnn0iii1001 + oooo dddd dddd dddd
+            mem = (n, d12, 1, 'bit', (w >> 4) & 7)
+        return Insn(a, 4, 'opaque', clob={n} if (w & 0xF) == 0x1 else set(), text='disp12', mem=mem)
     if hi == 0xE:
         return Insn(a, 2, 'const', dst=n, value=s8(w & 0xFF) & 0xFFFFFFFF, text='mov #%d,r%d' % (s8(w & 0xFF), n))
     if hi == 0xD:
@@ -110,7 +124,23 @@ def decode(b, a):
         return Insn(a, 2, 'xfer', slot=True, text='jmp')
     if (w & 0xF0FF) in (0x40E4, 0x40F4) or w == 0x005B:  # MOVMU.L/MOVML.L @R15+,Rn ; RESBANK
         return Insn(a, 2, 'clobber_all', text='movm/resbank')
-    return Insn(a, 2, 'opaque', clob=_clobbers(w, n, m), text='%04x' % w)
+    return Insn(a, 2, 'opaque', clob=_clobbers(w, n, m), text='%04x' % w, mem=_mem16(w, n, m))
+
+
+def _mem16(w, n, m):
+    """(base, disp, width, op, bit) for the 16-bit reads through a base register, else None."""
+    hi, lo = w >> 12, w & 0xF
+    if hi == 0x6 and lo in (0x0, 0x1, 0x2, 0x4, 0x5, 0x6):       # MOV.x @Rm,Rn / @Rm+,Rn
+        return (m, 0, 1 << (lo & 3), 'ld', None)
+    if hi == 0x5:                                                 # MOV.L @(disp,Rm),Rn
+        return (m, (w & 0xF) * 4, 4, 'ld', None)
+    if (w & 0xFF00) == 0x8400:                                    # MOV.B @(disp,Rm),R0
+        return (m, w & 0xF, 1, 'ld', None)
+    if (w & 0xFF00) == 0x8500:                                    # MOV.W @(disp,Rm),R0
+        return (m, (w & 0xF) * 2, 2, 'ld', None)
+    if hi == 0xF and lo in (0x8, 0x9):                            # FMOV.S @Rm,FRn / @Rm+,FRn
+        return (m, 0, 4, 'fld', None)
+    return None
 
 
 def _clobbers(w, n, m):
