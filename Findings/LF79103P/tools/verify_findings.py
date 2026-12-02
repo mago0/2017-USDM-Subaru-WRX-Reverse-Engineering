@@ -161,6 +161,10 @@ check(words(0x31D0, "0501200004006000b1d30009660d05005aa536508b0d"),
 check(u16(0x1FFFE0) == 0x5AA5 and u16(0x1FFFE2) == 0x5AA5 and u32(0xA4DB4) == 0x1FFFE0 and u32(0xA4DB8) == 0x1FFFE2,
       "CHECKSUM: background check FUN_000A4C0C loads expected-sum words 0x1FFFE0/0x1FFFE2 (both 0x5AA5)")
 
+# EGR-enable permit and FFF893A0 bit0 path (emu/specs/egr_permit.spec, emu/specs/failsafe_bit0_path.spec)
+check(b[0x37C0B] & 0x40 != 0, "EGR permit: 0x37C0B bit6 set in stock (permit p3: adds FFF8ABB6 <= 0xFA; not a second enable)")
+check(words(0x12133A, "38092002"), "FAILSAFE bit0: 0x12133A bst.b #0,@(2,r8) stores FUN_00128DE4 output to FFF8919E bit0")
+
 # FPSCR mode set by main (tools/cross_decode.py KNOWN-SZ class)
 check(u32(0xCFC) == 0xFFE7FFFF, "FPSCR: main masks FPSCR with 0xFFE7FFFF (clears SZ and PR) at 0xCA8-0xCB0")
 
