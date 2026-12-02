@@ -5,6 +5,8 @@
 // Spec file: one or more cases. '#' starts a comment. Numbers accept 0x hex or decimal.
 //   case <name>
 //   pc <addr>                  entry point (required)
+//   call <addr>                after a RETURNED end, call <addr> next with RAM kept (repeatable,
+//                              in order; r15/PR reset to their entry values, other registers kept)
 //   reg <name> <value>         any SLEIGH register: r0-r15, pr, sr, gbr, mach, macl, fpscr, fpul, fr0-fr15
 //   mem <addr> <size> <value>  big-endian store before the run (size 1, 2 or 4)
 //   fill <addr> <len> <byte>   fill a range before the run ('mem' lines apply after all fills)
@@ -12,6 +14,8 @@
 //   stub <addr> [<r0 value>]   when execution reaches <addr>, return at once (PC = PR), optional r0
 //   follow <addr>              with 'nocalls', still execute calls to <addr>
 //   nocalls                    stub every call target not listed by 'follow' (r0 left unchanged)
+//   poke <addr> reg <name> <v> when execution reaches <addr> (every time), set a register first
+//   poke <addr> mem <a> <sz> <v>  same for memory
 //   stopat <addr>              end the case when execution reaches <addr>
 //   maxsteps <n>               instruction limit (default 200000)
 //   watch <lo> <hi>            only report writes in [lo, hi) (repeatable; default: every write)
@@ -33,6 +37,8 @@
 // branch whose slot holds a PC-relative load (mov.w/mov.l @(disp,PC), mova), the case stops with
 // GATE. Ghidra would compute that literal from the slot address; the run must not choose a rule.
 //
+// Write attribution: a store in a branch delay slot is reported with the branch's PC, because the
+// emulator steps a delayed branch and its slot as one unit.
 // Report per case: end reason, steps, final registers, writes (pc, addr, size, value), first reads
 // of RAM never written in the run (inputs), IO reads, stubbed calls, dumps.
 // @category LF79103P
@@ -59,6 +65,8 @@ public class LF79Emu extends GhidraScript {
 
     static class Case {
         String name; Long pc; int maxSteps = 200000; boolean noCalls;
+        List<Long> calls = new ArrayList<>();
+        Map<Long, List<String[]>> pokes = new HashMap<>();
         List<String[]> regs = new ArrayList<>(), mems = new ArrayList<>(), stackArgs = new ArrayList<>(),
             fills = new ArrayList<>();
         Map<Long, Long> stubs = new LinkedHashMap<>();   // value null = leave r0
@@ -84,6 +92,9 @@ public class LF79Emu extends GhidraScript {
             if (c == null) throw new IllegalArgumentException("line " + ln + ": directive outside a case");
             switch (k) {
                 case "pc": c.pc = num(t[1]); break;
+                case "call": c.calls.add(num(t[1])); break;
+                case "poke": c.pokes.computeIfAbsent(num(t[1]), x -> new ArrayList<>())
+                    .add(Arrays.copyOfRange(t, 2, t.length)); break;
                 case "reg": c.regs.add(new String[] {t[1], t[2]}); break;
                 case "mem": c.mems.add(new String[] {t[1], t[2], t[3]}); break;
                 case "fill": c.fills.add(new String[] {t[1], t[2], t[3]}); break;
@@ -199,13 +210,23 @@ public class LF79Emu extends GhidraScript {
         int steps = 0;
         boolean lastWasCall = false;
         long lastPc = -1;
+        long entry = c.pc;
+        Iterator<Long> nextCalls = c.calls.iterator();
         while (steps < c.maxSteps) {
             if (monitor.isCancelled()) { reason = "CANCELLED"; break; }
             long pc = emu.getExecutionAddress().getOffset();
+            if (pc == SENTINEL && nextCalls.hasNext()) {
+                entry = nextCalls.next();
+                emu.writeRegister("r15", BigInteger.valueOf(sp0));
+                emu.writeRegister("pr", SENTINEL);
+                emu.writeRegister(emu.getPCRegister(), BigInteger.valueOf(entry));
+                lastWasCall = false;
+                continue;
+            }
             if (pc == SENTINEL) { reason = "RETURNED"; break; }
             if (c.stopAt.contains(pc)) { reason = String.format("STOPAT 0x%06X", pc); break; }
             boolean stub = c.stubs.containsKey(pc)
-                || (c.noCalls && lastWasCall && !c.follow.contains(pc) && pc != c.pc);
+                || (c.noCalls && lastWasCall && !c.follow.contains(pc) && pc != entry);
             if (stub) {
                 Long r0 = c.stubs.get(pc);
                 if (r0 != null) emu.writeRegister("r0", r0);
@@ -216,6 +237,10 @@ public class LF79Emu extends GhidraScript {
                 continue;
             }
             if (pc >= 0x200000) { reason = String.format("PC-OUTSIDE-ROM 0x%08X", pc); break; }
+            for (String[] pk : c.pokes.getOrDefault(pc, List.of())) {
+                if (pk[0].equals("reg")) emu.writeRegister(pk[1], BigInteger.valueOf(num(pk[2])));
+                else emu.writeMemoryValue(toAddr(num(pk[1])), (int) num(pk[2]), num(pk[3]));
+            }
             int x = w(pc);
             if (delayed(x) && pcRel(w(pc + 2))) { reason = String.format("GATE delay-slot PC-relative load at 0x%06X", pc + 2); break; }
             Instruction ins = getInstructionAt(toAddr(pc));
@@ -242,7 +267,7 @@ public class LF79Emu extends GhidraScript {
             + String.format(" at=0x%08X", emu.getExecutionAddress().getOffset()));
         StringBuilder rs = new StringBuilder("regs:");
         for (String r : new String[] {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11",
-                "r12", "r13", "r14", "r15", "pr", "sr", "gbr", "mach", "macl", "fpul", "fr0", "fr1"})
+                "r12", "r13", "r14", "r15", "pr", "sr", "gbr", "mach", "macl", "fpscr", "fpul", "fr0", "fr1"})
             rs.append(String.format(" %s=0x%X", r, emu.readRegister(r)));
         out.println(rs);
         out.println("writes (" + writes.size() + "):");

@@ -40,6 +40,8 @@ Evidence specs (each case carries its own assertions):
 |---|---|---|
 | `specs/basetiming_d60.spec` | BASETIMING / D-60 | 34 assertions pass: cal `0x37C0A` bit5 -> model arg n3 only; n3 = 0 forces permit 0 when every other gate passes; `FFF99846` bit1 bypass gives permit 1 with EGR Enable cleared (task and model level); permit -> detector enable r4; `FFF8ADD1` bit7 -> selector r6 and selected set `FFF8428A`/`FFF8428C` |
 | `specs/failsafe_u06.spec` | FAILSAFE / U-06 | 24 assertions pass: `FFF893A0` (bit0, bit1, all) changes no write of the base-timing caller (330 bytes); `FFF8926A` bit7, `FFF892DA` bit1 and bit2 each set the applied limit to 0x7A00; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only, never bit2, with all inputs 0xFF |
+| `specs/cam_1x2x_flag.spec` | CAM / D-09..D-16 (flag writer) | 27 assertions pass: `FUN_00120034` writes `FFF8AE6E` bit7 at `0x120C46` from latch `FUN_0012A5EC`; set by `FFF8BAA8` >= lookup `0x69BD4` (stock 1 everywhere) or `FFF8AE6F` bit2/bit4; held while `FFF88DEE` >= `0xD999`; cleared after 2 consecutive calls below |
+| `specs/fuel_role_d34.spec` | FUEL_ROLE / D-34 | 17 assertions pass: aggregator total `FFF8B5D0` moves by exactly the warm-up delta; `FFF8C770` = clamp(`FFF8C750` - 1, 0x232, 0xFFFF), logger `FFF8C772` is its low half |
 
 Two-disassembler check: export Ghidra's SLEIGH decode of byte ranges and compare it with Capstone
 (boundaries, mnemonics, registers, PC-relative literal addresses):

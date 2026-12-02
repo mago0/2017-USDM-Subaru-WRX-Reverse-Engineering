@@ -113,5 +113,19 @@ check(u32(0x8E914) == 0xFFF99809, "FAILSAFE: evaluator entry gate literal 0x8E91
 check(all(u16(a) == 0x7A00 for a in (0x107D0, 0x107D2, 0x107D4)), "FAILSAFE: limits 0x107D0/0x107D2/0x107D4 = 0x7A00 (31232 = 6100 rpm)")
 check(u16(0x107CC) == 0x200 and u16(0x107CE) == 0x400, "FAILSAFE: hysteresis 0x107CC = 512 (100 rpm), idle margin 0x107CE = 1024 (200 rpm)")
 
+# CAM 1x/2x flag writer (emu/specs/cam_1x2x_flag.spec)
+check(words(0x120C46, "3a792007"), "CAM: 0x120C46 bst.b #7,@(7,r10) writes FFF8AE6E bit7 (r10 = 0xFFF8AE67)")
+check(words(0x120C02, "3a692007"), "CAM: 0x120C02 bst.b #6,@(7,r10) writes FFF8AE6E bit6")
+check(b[0x69BD4] == 4 and u32(0x69BD8) == 0x3EFEA and u32(0x69BDC) == 0x3F00A,
+      "CAM: latch lookup descriptor 0x69BD4: 4 points, axis 0x3EFEA, data 0x3F00A (undefined table)")
+
+# FUEL_ROLE aggregator output and final hop (emu/specs/fuel_role_d34.spec)
+check(words(0xD605C, "420b6711"), "FUEL_ROLE: 0xD605C jsr @r2; delay slot mov.w @r1,r7 (warm-up FFF8B69C into the aggregator)")
+check(words(0xD43B2, "2251"), "FUEL_ROLE: 0xD43B2 mov.w r5,@r2 (aggregator total -> FFF8B5D0)")
+check(words(0xE3C3A, "a0032562"), "FUEL_ROLE: 0xE3C3A bra; delay slot mov.l r6,@r5 (pulse -> FFF8C770, low half = logger FFF8C772)")
+
+# FPSCR mode set by main (tools/cross_decode.py KNOWN-SZ class)
+check(u32(0xCFC) == 0xFFE7FFFF, "FPSCR: main masks FPSCR with 0xFFE7FFFF (clears SZ and PR) at 0xCA8-0xCB0")
+
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)

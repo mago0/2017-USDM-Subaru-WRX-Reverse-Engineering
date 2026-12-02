@@ -6,6 +6,11 @@ Both tools decode the same byte ranges linearly. Per instruction it compares: st
 length (instruction boundaries), mnemonic, the set of general/FP registers named, and for
 PC-relative loads the literal address. Prints each mismatch and a summary; exit 1 on any mismatch.
 Read-only against the ROM.
+
+Known difference, reported as KNOWN-SZ and not counted as a mismatch: the SH-2A 32-bit
+FMOV @(disp12,Rn) forms mean fmov.s (disp x4) when FPSCR.SZ = 0 and fmov.d (disp x8) when SZ = 1.
+Capstone ignores SZ and always decodes fmov.d; Ghidra decodes fmov.s. The firmware runs with SZ = 0:
+main clears SZ and PR at 0xCA8-0xCB0 (mask 0xFFE7FFFF at 0xCFC), checked in the emulator.
 """
 import os, re, sys, struct
 import capstone
@@ -41,7 +46,7 @@ def main():
     for line in open(sys.argv[1]):
         a, n, mn, txt = line.rstrip('\n').split('\t')
         g[int(a, 16)] = (int(n), norm_mn(mn), txt)
-    total = bad = 0
+    total = bad = known = 0
     for r in sys.argv[2:]:
         s, e = (int(x, 16) for x in r.split('-'))
         c = capstone_rows(s, e)
@@ -60,10 +65,14 @@ def main():
                 lit = literal(a, w) if gi[0] == 2 else None
                 if lit is not None and gi[1] != '.word':
                     if f'0x{lit:x}' not in gi[2] or f'0x{lit:x}' not in ci[2]: why.append(f'literal 0x{lit:x}')
+            if why and gi and ci and gi[0] == ci[0] == 4 and gi[1] == 'fmov' and ci[1] == 'fmov.d':
+                known += 1
+                print(f'{a:06x}  KNOWN-SZ ghidra={gi[2]!r} capstone={ci[1]} {ci[2]}')
+                continue
             if why:
                 bad += 1
                 print(f'{a:06x}  ghidra={gi}  capstone={ci}  [{"; ".join(why)}]')
-    print(f'compared={total} mismatches={bad}')
+    print(f'compared={total} mismatches={bad} known_sz={known}')
     sys.exit(1 if bad else 0)
 
 if __name__ == '__main__':
