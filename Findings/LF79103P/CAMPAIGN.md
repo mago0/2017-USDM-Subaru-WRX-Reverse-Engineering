@@ -68,7 +68,7 @@
 - **Landed — FUEL_ROLE link and fuel-cut sources (`5014121`, `aa3de38`):** aggregator total `FFF8B5D0` reaches the injector
   pulse `FFF8C772` through `B6DE` → `B6E6` → `C720` (running state) → `C750` → `C770`; the final stage zeroes the pulse on
   `FFF8ABFD` bit3 or `FFF8AC04` bit7 (§4.1).
-- **Landed — FILM / G-02 (this commit):** Transient Fuel Film Target `0x3D0A6` **CONFIRMED**: a rise adds the difference
+- **Landed — FILM / G-02 (`920f737`):** Transient Fuel Film Target `0x3D0A6` **CONFIRMED**: a rise adds the difference
   to each cylinder's fuel term `FFF8C8A4` → `C720`, which then decays ×0.985 per injection of that cylinder; falls never
   remove fuel in stock. The decay tables `0x3CFBB`, `0x3D00B`, `0x3CFFB` are not in the definitions (§4.1).
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
@@ -110,7 +110,7 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-02 | (this commit) | §4 / §4.1: FILM / G-02 **CONFIRMED** (High): target rise → difference added per cylinder, decays ×0.985 per injection; decay tables `0x3CFBB`/`0x3D00B`/`0x3CFFB` undefined in the definitions; `emu/specs/film_g02.spec` (52), 11 `verify_findings.py` assertions; `FLASH_DANGER_RANKING.md` FILM row |
+| 2026-12-02 | `920f737` | §4 / §4.1: FILM / G-02 **CONFIRMED** (High): target rise → difference added per cylinder, decays ×0.985 per injection; decay tables `0x3CFBB`/`0x3D00B`/`0x3CFFB` undefined in the definitions; `emu/specs/film_g02.spec` (52), 11 `verify_findings.py` assertions; `FLASH_DANGER_RANKING.md` FILM row |
 | 2026-12-02 | `3b96d3d` | `functions.csv` 7,511 → 7,774: +339 (54 uncatalogued OS task-table entries at `0x1F5B80` incl. `0x1E0D16`, `0x1E0DC4`, `0x1E0F3C`; 285 callees incl. `0x78C0C`), −76 (`0x1E0FAA` delay slot, `0x9EAF4`, and all 74 literal-pool flags, settled in both decoders; 0 left ambiguous). Fresh import, all specs and `verify_findings.py` unchanged. Delay-slot screen unchanged (132 pairs). WS2 hand-off per §9 rule 5 |
 | 2026-12-02 | `a231aef` | `functions.csv` 7,492 → 7,511: 21 added (pointer-table starts `0xCEFB0`, `0x10C7FC`, `0x115BCC` holding the Pedal Limits Disable reads, `0x1E15F4`; callees incl. `0x1E7748`), 2 removed (`0x000DB7` odd address, `0x09EAF8` literal word); `0x1E0F3C` not added (runs through false entry `0x1E0FAA`). Fresh import, all specs and `verify_findings.py` unchanged. Delay-slot screen unchanged (132 pairs). WS2 hand-off per §9 rule 5 |
 | 2026-12-02 | `391b362` | `functions.csv`: 291 missing function starts added (7,201 → 7,492; `data/functions_added.csv`): call / thunk targets and prologues after padding, bodies identical in Ghidra and Capstone (`tools/find_missing_functions.py`, `LF79Flow.java`). No removals. Fresh import, all specs and `verify_findings.py` unchanged. Delay-slot screen: 132 pairs, conclusion holds. WS2 hand-off per §9 rule 5 |
@@ -191,7 +191,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **NOT STARTED** | — |  |
 | `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
 | `REVCUT` | 1 | G-01 | S1 | **NOT STARTED** | — |  |
-| `FILM` | 1 | G-02 | S1 | **CONFIRMED** | High | Rise → difference added to every cylinder's fuel, then decays ×k per injection of that cylinder; k = `0xFC40` (0.985) from undefined tables `0x3CFBB`/`0x3D00B`/`0x3CFFB`; a fall is floored at 0 (lower limit `0x3D070`). Ghidra + Capstone cross-decode (0 mismatches), 11 `verify_findings.py` assertions, `emu/specs/film_g02.spec` (52). §4.1, commit (this commit) |
+| `FILM` | 1 | G-02 | S1 | **CONFIRMED** | High | Rise → difference added to every cylinder's fuel, then decays ×k per injection of that cylinder; k = `0xFC40` (0.985) from undefined tables `0x3CFBB`/`0x3D00B`/`0x3CFFB`; a fall is floored at 0 (lower limit `0x3D070`). Ghidra + Capstone cross-decode (0 mismatches), 11 `verify_findings.py` assertions, `emu/specs/film_g02.spec` (52). §4.1, commit `920f737` |
 | `DFC_AC` | 12 | G-03 … G-14 | S2 | **NOT STARTED** | — |  |
 | `ATCVT` | 1 | G-19 | S1 | **NOT STARTED** | — |  |
 | `PEDALLIM` | 1 | U-01 | S3 | **IN PROGRESS** | — |  |
@@ -200,7 +200,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
 
-#### FILM / G-02 — Transient Fuel Film Target `0x3D0A6`: CONFIRMED (High) — 2026-12-02, commit (this commit)
+#### FILM / G-02 — Transient Fuel Film Target `0x3D0A6`: CONFIRMED (High) — 2026-12-02, commit `920f737`
 - Claim (Jengacat, inferred): "when it rises, the difference is added to the following injections and then decays".
 - Chain (task body `FUN_001060E0`):
   - `FUN_001068F0` (`bsr` at `0x10627E`): target = 3D lookup `0x3D0A6` (descriptor `0x68D14`, rows by load `FFF8B3F0` >> 8,
