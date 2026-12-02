@@ -1,7 +1,7 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 2:00 AM ET.** Reflects branch `ecu-findings-lf79103p` through commit `b0b0699`
-> (firmware integrity checks located and the WS1 pipeline outputs proven to pass them in emulation; before that writer hunts
+> **Status as of 2026-12-02 3:10 AM ET.** Reflects branch `ecu-findings-lf79103p` through commit `2b502d9`
+> (WS3 dependencies: full EGR-enable permit and the `FFF893A0` bit0 path; before that firmware integrity checks, writer hunts
 > and SCALE255/CAM two-tool + emulator; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
 > **Static-cluster validation: IN PROGRESS.** **BASETIMING, FAILSAFE, SCALE255 and CAM now meet the plan's standard, and so does the EGRREQ setter**
@@ -62,6 +62,9 @@
   sums (`emu/specs/checksum_proof.spec`, 38 assertions; images built in memory, no `.bin` written). The rule the pipeline
   implements matches the firmware's own checks. Not covered: the CVN (`FUN_00078C04` looks like it, seed `0xE6F8456C`) and
   any check run only by the bootloader during reflash.
+- **Landed — WS3 dependencies (`2b502d9`):** the EGR-enable permit `FUN_0010A02C` is fully mapped (§4.1); the only
+  reader of `FFF893A0` bit0 leads to the cam flags (`FFF8919E` bit0 forces `FFF8AE69` bit3 off). The "second fault-latched
+  cut source" and a distinct plausibility state machine were not found in this pass.
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; FUEL_ROLE `FFF8B5D0` → `FFF8C720` link (needs an
   engine-running RAM state); `FFF99846` bit1 via a request-driven or interrupt-path writer — owned by the harness worker;
   remaining static clusters (CAT, TIPIN, DASHPOT, DAM, MONITOR, PEDALLIM, and the unstarted S1/S2 set).
@@ -100,6 +103,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | `2b502d9` + this commit | WS3 dependencies: full EGR-enable permit (`egr_permit.spec`, 48 assertions; `0x37C0B` bit6 corrected from "second enable" to gate selector); `FFF893A0` bit0 consumer path to the cam flags (`failsafe_bit0_path.spec`, 8); §7.2 harness row branch is `ecu-findings-lf79103p` |
 | 2026-12-02 | (this commit) | WS2 S0 resolver M2 + M4: layout B and implicit-axis lookups, 1D/switch widths, 22 hand-reviewed + 89 auto-proposed (unambiguous) routine signatures, harness CSV ingest; 1,129 tables VERIFIED, 0 MISMATCH; 1,008 resolved descriptors point at undefined data (`data/s0_descriptors.csv`, `defined`=0); requests to the harness in `data/s0_harness_requests.csv` |
 | 2026-12-02 | `f6359b2` + this commit | `LF79LookupObserver.java`: dynamic lookup observation over all functions; 281 observed (site, descriptor) pairs equal S0's direct references; `data/indirect_descriptor_refs.csv` (S0 §7 contract): 22 new indexed/computed references, 13 of them to tables S0 marks UNRESOLVED (intake/exhaust cam targets and coolant offsets, exhaust temperature model retard multiplier) |
 | 2026-12-02 | `b0b0699` + this commit | Firmware integrity checks located (boot marker check `0xC54`, background FA20Sum16 `FUN_000A4C0C`, RoutineControl `0x319E`); `emu/specs/checksum_proof.spec` 38 assertions: WS1 pipeline outputs pass all three in emulation; 7 `verify_findings.py` assertions |
@@ -150,7 +154,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `TIPIN` | 1 | D-35 | S3 | **IN PROGRESS** | — |  |
 | `AXISSRC` | 1 | D-56 | S1 | **NOT STARTED** | — |  |
 | `DASHPOT` | 2 | D-57, D-58 | S3 | **IN PROGRESS** | — |  |
-| `BASETIMING` | 1 | D-60 | S2 | **CONFIRMED** (forcing) | Medium-High | Clearing EGR Enable (`0x37C0A` bit5) **does** force the EGR-off base-timing set. Chain: cal bit is arg4 into `FUN_0010A02C`; zero at `0x10A3BE` forces "EGR permitted" = 0 → `FFF8ADCF` bit0 → enable of detector `FUN_0010A4D4` (call `0x10913A`) → `bst` into `FFF8ADD1` bit7 @`0x109150` → base-timing caller `0xD29F0` reads it @`0xD2A36` and passes it to selector `0xD1924`. Active = permit AND target rate (`FFF8ADD9`) ≥ `0x350C1`/2, hysteresis `0x350C0`, state `FFF85230`. Selector itself is a discrete 6-way lookup, not an EGR-rate blend (round 1). **Three caveats:** (1) `0x37C0B` bit6 is a second, undefined EGR enable (stock `0x45`, so set); (2) `FFF99846` bit1, if set, jumps the model to permitted=1 at `0x10A33E` and **bypasses the EGR Enable switch** (writer unknown, likely a diag/test flag); (3) task `FUN_00108B98` is gated by `FFF8938A` bit7 + `FFF892DB` bit6 (writers not found). **Two-tool + emulator (2026-12-02):** Ghidra/Capstone cross-decode of `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40` (4,363 instructions, 0 mismatches); `emu/specs/basetiming_d60.spec` 34 assertions pass (incl. the `FFF99846` bit1 bypass); 11 `verify_findings.py` assertions. Meets the standard. Caveat (3) gate writers found (`FFF8938A` bit7 at `0x1E25A8`; `FFF892DB` bit6 in `FUN_0008B9C4` and siblings); caveat (2) `FFF99846` bit1 setter not found after decompiler, address-argument and dynamic write hunts (§4.1); caveat (1) unchanged. |
+| `BASETIMING` | 1 | D-60 | S2 | **CONFIRMED** (forcing) | Medium-High | Clearing EGR Enable (`0x37C0A` bit5) **does** force the EGR-off base-timing set. Chain: cal bit is arg4 into `FUN_0010A02C`; zero at `0x10A3BE` forces "EGR permitted" = 0 → `FFF8ADCF` bit0 → enable of detector `FUN_0010A4D4` (call `0x10913A`) → `bst` into `FFF8ADD1` bit7 @`0x109150` → base-timing caller `0xD29F0` reads it @`0xD2A36` and passes it to selector `0xD1924`. Active = permit AND target rate (`FFF8ADD9`) ≥ `0x350C1`/2, hysteresis `0x350C0`, state `FFF85230`. Selector itself is a discrete 6-way lookup, not an EGR-rate blend (round 1). **Three caveats:** (1) `0x37C0B` bit6 (stock `0x45`, so set) — corrected 2026-12-02: **not** a second enable; it only adds the gate `FFF8ABB6` ≤ `0xFA`, so clearing it makes permit easier (`emu/specs/egr_permit.spec`); (2) `FFF99846` bit1, if set, jumps the model to permitted=1 at `0x10A33E` and **bypasses the EGR Enable switch** (writer unknown, likely a diag/test flag); (3) task `FUN_00108B98` is gated by `FFF8938A` bit7 + `FFF892DB` bit6 (writers not found). **Two-tool + emulator (2026-12-02):** Ghidra/Capstone cross-decode of `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40` (4,363 instructions, 0 mismatches); `emu/specs/basetiming_d60.spec` 34 assertions pass (incl. the `FFF99846` bit1 bypass); 11 `verify_findings.py` assertions. Meets the standard. Caveat (3) gate writers found (`FFF8938A` bit7 at `0x1E25A8`; `FFF892DB` bit6 in `FUN_0008B9C4` and siblings); caveat (2) `FFF99846` bit1 setter not found after decompiler, address-argument and dynamic write hunts (§4.1); caveat (1) corrected: `0x37C0B` bit6 is a gate selector, not an enable. |
 | `DAM` | 1 | D-61 | S3 | **IN PROGRESS** | — |  |
 | `PEDAL` | 1 | D-62 | S1 | **NOT STARTED** | — |  |
 | `MONITOR` | 6 | D-63, D-64, G-15, G-16, G-17, G-18 | S3 | **IN PROGRESS** | — |  |
@@ -167,6 +171,26 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### WS3 dependencies — EGR-enable permit mapped; `FFF893A0` bit0 path traced — 2026-12-02, commit `2b502d9`
+- EGR-enable permit (`FUN_0010A02C`, called from task `FUN_00108B98`): permitted = `FFF99846` bit1 (bypass), or all of:
+  `FFF8D435` ≤ `0xFA` (`0xFF` once true); if `0x37C0B` bit6 is set, `FFF8ABB6` ≤ `0xFA` (`0xFF` once true); `FFF9DD61` >
+  `0x7F` (cal `0x34931`); `FFF889F2` ≥ `0x34` (`0x32` once true); `FFF99844` == 3; EGR Enable `0x37C0A` bit5; a latch fed by
+  `FFF8D44C` − `FFF8D447` clear; `FFF88A3B` bit5 clear; fault flags `FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9`
+  bit5, `FFF891BA` bit1 and two locals all clear; `FFF8AE1F` > 3; a window test on `FFF889F6` against `FFF8ADDC`; vehicle
+  speed `FFF99835` ≥ 2 km/h (1 once true; cal `0x35286`/`0x35287`); `FFF8ADD1` bit6 clear; lookup(desc `0x68F5C`, `FFF895B8`)
+  ≤ `FFF818FC`. Source: Ghidra decompile (ROM bits folded to constants) and `emu/specs/egr_permit.spec` (24 cases,
+  48 assertions; one knockout per gate except the `FFF889F6` window and the lookup gate). **Correction:** `0x37C0B` bit6 is not
+  a second EGR enable; it only adds the `FFF8ABB6` gate.
+- `FFF893A0`: writers are the evaluator `FUN_0008E7EA` (bits 0, 1) and `FUN_0008FF5C` (bit1; decompiles poorly, likely a
+  mis-split part of the evaluator). Bit1 readers: `FUN_000D4510` (`D8B70`, `D9018`, `D94C0` and three more) and
+  `FUN_000D49D0` (three calls). Bit0 has one reader: `FUN_00120E44` → `FUN_00128DE4` (arg 3), output to `FFF8919E` bit0
+  (`bst.b` at `0x12133A`), which is 1 whenever bit0 is set and otherwise 0 only if `FFF88E0E` > `0x6666` and three other
+  conditions hold. `FFF8919E` bit0 forces cam flag `FFF8AE69` bit3 to 0 (`FUN_00129AE0`), feeds `FFF8AE6C` bits 7/6
+  (`FUN_001285EC`, `FUN_0012A4D4`), sets `FFF8AEF3` (`FUN_0012CAC0`; no decompiled reader) and `FFF8D36D` bit3. Physical
+  meaning (likely a cam / AVCS fault mode) is inferred, not proven. `emu/specs/failsafe_bit0_path.spec` (8 assertions);
+  cross-decode 2,290 instructions, 0 mismatches.
+- Not found in this pass: the guide's "second fault-latched cut source"; a plausibility state machine as a distinct unit.
 
 #### EGRREQ / U-03 — setter FOUND — 2026-12-02, commit `2d80d82`
 - Hypothesis: something sets the EGR request flag `FFF8B05E` bit5 (only the clear at `0x14688C` was known).
@@ -450,7 +474,7 @@ FOSS tools only, no upstream PRs, no personal or machine-specific identifiers in
 
 | Workstream | Branch | Owns |
 |---|---|---|
-| Harness + decompiler-blocked writers | `ws/harness` | Extend `emu/`; find the setters of CAM `FFF8AE6E` bit7, EGRREQ `FFF8B05E` bit5, `FFF99846` bit1, and the FUEL_ROLE `FUN_000D40B4` → injector pulse `FFF8C772` link; cross-decode SCALE255 (`FUN_000D8054` / `D7ABC`) and CAM (`0x1623AC`, `FUN_00164518` / `FUN_00168370`); re-derive the checksum from the boot check at `0x000C54`; in-emulation proof for WS1 output; resolve indirect descriptors needed by S0 |
+| Harness + decompiler-blocked writers | `ecu-findings-lf79103p` | Extend `emu/`; find the setters of CAM `FFF8AE6E` bit7, EGRREQ `FFF8B05E` bit5, `FFF99846` bit1, and the FUEL_ROLE `FUN_000D40B4` → injector pulse `FFF8C772` link; cross-decode SCALE255 (`FUN_000D8054` / `D7ABC`) and CAM (`0x1623AC`, `FUN_00164518` / `FUN_00168370`); re-derive the checksum from the boot check at `0x000C54`; in-emulation proof for WS1 output; resolve indirect descriptors needed by S0 |
 | WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1.1 built + tested (28/28; bit switches + DTC pairs); waiting on harness for the `0x000C54` proof, on S0 for v2** |
 | WS2 descriptor resolver (S0) | `ws/descriptor-resolver` | §7.1 WS2; design, milestones and status in `S0_DESCRIPTOR_RESOLVER.md`. **M1, M2, M4 done:** 1,129 of 1,539 tables VERIFIED, 0 MISMATCH (`data/s0_verdicts.csv`); plan items 98 VERIFIED / 7 UNRESOLVED; 22 harness rows ingested, 0 disagreements. **Open requests to `ws/harness`:** `data/s0_harness_requests.csv` (plan items D-31/32/33, U-02, D-37 first). **Next:** M3 (axis/output RAM endpoints), M5 (Ghidra cross-decode of sites and routines; WS1 `resolve()` gate) |
 | WS3 failsafe state machine docs | `ws/failsafe-docs` | §7.1 WS3; state machine with addresses, conditions, DTC links and a diagram; dependencies on the harness: `FFF893A0` bit0 consumers (both bits' producer is the evaluator, `can_diag.md` §3), plausibility and EGR-enable machines, second fault-latched cut source. **Skeleton landed 2026-12-02** (`FAILSAFE_STATE_MACHINE.md`); scope reduced to protection documentation, no new decoding of cut/limiter internals |
