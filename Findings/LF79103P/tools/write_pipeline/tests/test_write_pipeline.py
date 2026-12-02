@@ -546,6 +546,72 @@ def test_tier_policy_raises_policy():
     assert r.report["edits"][0]["policy_applied"] == "warn"
 
 
+# --- keep-stock cells (FLASH_DANGER_RANKING.md 2.1): refused unless overridden per byte -------------
+
+def test_keep_stock_in_sync_and_covering():
+    assert danger_tiers.KEEP_OUT.read_text() == danger_tiers.render(danger_tiers.derive_keep_stock(),
+                                                                    danger_tiers.KEEP_HEADER)
+    text = danger_tiers.RANKING.read_text()
+    # a masked 2.1 row (bit-level spans come from failsafe_protected_cells.csv) naming an address that
+    # file does not cover must fail
+    bad = text.replace("EGR Enable `0x37C0A` bit5,", "EGR Enable `0x37C0A` bit5, `0x0500AA`,")
+    assert bad != text
+    try:
+        danger_tiers.derive_keep_stock(bad)
+    except ValueError as e:
+        assert "0x500AA" in str(e)
+    else:
+        raise AssertionError("an uncovered 2.1 address must fail")
+    ks = danger_tiers.load_keep_stock()
+    assert any(s_ <= 0x37C0A <= e_ and m & 0x20 for s_, e_, m, _ in ks)
+    assert any(s_ <= 0x63344 <= e_ for s_, e_, m, _ in ks)  # every Fail-Safe cell
+    assert not any(s_ <= 0x4CAC4 <= e_ for s_, e_, m, _ in ks)  # P000A Enabled cell is not keep-stock
+
+
+def _ks_run(*items, allow=(), resolver=None):
+    return run(stock(), edits(*items), tmap(), resolver=resolver or _s0(), policy=POLICY_REQUIRE_VERIFIED,
+               keep_stock=danger_tiers.load_keep_stock(), allow_keep_stock=allow)
+
+
+def test_keep_stock_refused_and_overridden():
+    egr = {"table": EGR_ENABLE, "units": "raw", "value": 0}
+    expect_abort(lambda: _ks_run(egr), "0x037C0A is a keep-stock cell", "--allow-keep-stock 0x037C0A")
+    r = _ks_run(egr, allow=[0x37C0A])
+    assert r.output[0x37C0A] == 0x00
+    used = r.report["keep_stock"]["overrides_used"]
+    assert [u["address"] for u in used] == ["0x037C0A"] and used[0]["table"] == EGR_ENABLE
+    assert r.report["edits"][0]["policy_applied"] == POLICY_REQUIRE_GHIDRA
+    assert r.report["edits"][0]["keep_stock_overrides"] == used
+    # writing the stock value back needs no override
+    _ks_run({"table": EGR_ENABLE, "units": "raw", "value": 1})
+    # an override must be used, and needs the Ghidra policy
+    expect_abort(lambda: _ks_run(egr, allow=[0x37C0A, 0x4CA82]), "matched no changed keep-stock cell", "0x04CA82")
+    expect_abort(lambda: _ks_run(egr, allow=[0x37C0A], resolver=_Fixed(VERIFIED)), "keep-stock override needs")
+    expect_abort(lambda: _ks_run(egr, allow=["0x37C0A"]), "one byte address")
+    # library default: not enforced
+    run(stock(), edits(egr), tmap())
+
+
+def test_keep_stock_dtc_cells_bit_level():
+    # Enabled cell outside 2.1 (P000A) may change; its Fail-Safe cell is keep-stock
+    e = tmap().by_name[DTC_P000A]
+    en, fs = e.read_raw(stock())
+    _ks_run({"table": DTC_P000A, "units": "raw", "cells": {"0": 1 - en}})
+    expect_abort(lambda: _ks_run({"table": DTC_P000A, "units": "raw", "cells": {"1": 1 - fs}}),
+                 f"0x{e.cell_addr(1):06X} is a keep-stock cell")
+    # P0400 Enabled (0x4CA82 mask 0x10) is keep-stock; another DTC bit in the same byte is not
+    p0400 = next(t for t in tmap().entries if t.layout == "dtcpair" and t.address == 0x4CA82
+                 and t.field_mask == 0x10)
+    other = next(t for t in tmap().entries if t.layout == "dtcpair" and t.address == 0x4CA82
+                 and t.field_mask != 0x10)
+    expect_abort(lambda: _ks_run({"table": p0400.name, "units": "raw",
+                                  "cells": {"0": 1 - p0400.read_raw(stock())[0]}}), "0x04CA82 is a keep-stock")
+    _ks_run({"table": other.name, "units": "raw", "cells": {"0": 1 - other.read_raw(stock())[0]}})
+    r = _ks_run({"table": p0400.name, "units": "raw", "cells": {"0": 1 - p0400.read_raw(stock())[0]}},
+                allow=[0x4CA82])
+    assert r.report["keep_stock"]["overrides_used"][0]["address"] == "0x04CA82"
+
+
 def _protected(e) -> bool:
     try:
         static_guard(e)
@@ -613,6 +679,20 @@ def test_cli_end_to_end():
     fake_tiers.write_text("storageaddress,name,tier,refs\n0x%06X,%s,2,test\n" % (bt.address, '"' + bt.name + '"'))
     assert cli_main(["apply", str(btj), "-o", str(outdir / "bt2.bin"), "--policy", "warn",
                      "--resolver", "none", "--danger-tiers", str(fake_tiers)]) == 2
+    # keep-stock cells: refused by default (even with warn), allowed per byte, override recorded
+    egr = outdir / "egr.json"
+    egr.write_text(json.dumps(edits({"table": EGR_ENABLE, "units": "raw", "value": 0})))
+    assert cli_main(["apply", str(egr), "-o", str(outdir / "egr.bin"), "--policy", "warn"]) == 2
+    assert cli_main(["apply", str(egr), "-o", str(outdir / "egr.bin"), "--allow-keep-stock", "0x37C0A"]) == 0
+    erep = json.loads((outdir / f"egr.{LABEL_TOKEN}.bin.report.json").read_text())
+    assert erep["keep_stock"]["enforced"] and erep["keep_stock"]["overrides_used"][0]["address"] == "0x037C0A"
+    for blanket in ("all", "0x37C0A-0x37C0B", "0x37C0A,0x4CA82", "*"):
+        try:
+            cli_main(["apply", str(egr), "-o", str(outdir / "egr2.bin"), "--allow-keep-stock", blanket])
+        except SystemExit as e:
+            assert e.code == 2
+        else:
+            raise AssertionError(f"blanket override {blanket!r} must be refused")
     assert cli_main(["apply", str(ed), "-o", str(out)]) == 2  # exists, no --force
     assert cli_main(["apply", str(ed), "-o", str(out), "--force"]) == 0
     noedit = outdir / "noedit.json"

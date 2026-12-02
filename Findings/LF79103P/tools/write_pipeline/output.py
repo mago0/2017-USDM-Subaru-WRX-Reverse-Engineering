@@ -71,6 +71,10 @@ def render_markdown(rep: dict) -> str:
          f"CRC-16 {rep['cvn']['stock']['crc16']} -> {rep['cvn']['output']['crc16']}" if "cvn" in rep else
          "- CVN: not computed"),
         "- Validation: " + "; ".join(f"{k}: {v}" for k, v in rep["validation"].items()),
+        ("- Keep-stock cells (FLASH_DANGER_RANKING.md 2.1): "
+         + ("not enforced" if not rep.get("keep_stock", {}).get("enforced") else
+            "enforced; overrides used: " + (", ".join(f"{o['address']} ({o['table']}: {o['old']} -> {o['new']})"
+                                                     for o in rep["keep_stock"]["overrides_used"]) or "none"))),
         "", "## Changed ranges", "",
         "| start | end | old | new | owners |", "|---|---|---|---|---|",
     ]

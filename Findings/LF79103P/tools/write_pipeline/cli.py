@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -36,8 +37,9 @@ def cmd_apply(a) -> int:
             return None, ""
         return POLICY_REQUIRE_GHIDRA, f"Tier {t} (FLASH_DANGER_RANKING.md): {POLICY_REQUIRE_GHIDRA} applied"
 
+    keep = danger_tiers.load_keep_stock(Path(a.keep_stock_cells))
     res = run(stock, edits, TableMap(a.table_map), resolver=resolver, policy=a.policy, cvn_report=True,
-              table_policy=tier_policy)
+              table_policy=tier_policy, keep_stock=keep, allow_keep_stock=a.allow_keep_stock)
     paths = write_outputs(res, out, Path(a.stock))
     r = res.report
     print(f"{LABEL}")
@@ -90,6 +92,13 @@ def cmd_show(a) -> int:
     return 0
 
 
+def _one_address(v: str) -> int:
+    """One hex byte address; ranges, lists and wildcards are refused (no blanket override)."""
+    if not re.fullmatch(r"0[xX][0-9A-Fa-f]{1,6}", v.strip()):
+        raise argparse.ArgumentTypeError(f"{v!r}: give one hex byte address like 0x04CA82")
+    return int(v, 16)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="write_pipeline", description=f"LF79103P edit pipeline ({LABEL})")
     p.add_argument("--stock", default=str(DEFAULT_STOCK))
@@ -106,6 +115,11 @@ def main(argv=None) -> int:
     ap.add_argument("--resolver", choices=("s0", "none"), default="s0",
                     help="s0: WS2 verdicts from --s0-verdicts (default); none: NOT_CHECKED for every table")
     ap.add_argument("--s0-verdicts", default=str(DEFAULT_S0_VERDICTS))
+    ap.add_argument("--keep-stock-cells", default=str(danger_tiers.KEEP_OUT),
+                    help="FLASH_DANGER_RANKING.md 2.1 cells; edits that change them are refused")
+    ap.add_argument("--allow-keep-stock", type=_one_address, action="append", default=[], metavar="0xADDR",
+                    help="allow a change to ONE keep-stock byte address (repeat per byte); the table must "
+                         "still pass require-verified-ghidra; every override is recorded in the report")
     ap.add_argument("--danger-tiers", default=str(danger_tiers.OUT),
                     help="Tier 1/2 tables (derived from FLASH_DANGER_RANKING.md); these always get "
                          "require-verified-ghidra, whatever --policy says")

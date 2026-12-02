@@ -9,11 +9,11 @@ from dataclasses import dataclass, field
 
 from . import cvn as cvnmod
 from . import image as im
-from .resolver import NullResolver, POLICIES, POLICY_WARN, gate, strictest
+from .resolver import NullResolver, POLICIES, POLICY_REQUIRE_GHIDRA, POLICY_WARN, gate, strictest
 from .tablemap import TableMap, TableEntry
 
 LABEL = "NOT VALIDATED FOR FLASHING"
-TOOL_VERSION = "write_pipeline v1.4"
+TOOL_VERSION = "write_pipeline v1.5"
 EDIT_SCHEMA = "lf79-write-pipeline-edits/1"
 REPORT_SCHEMA = "lf79-write-pipeline-report/1"
 
@@ -155,11 +155,17 @@ def _targets(entry: TableEntry, spec: dict) -> dict[int, float]:
 
 
 def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = POLICY_WARN,
-        _mutate=None, cvn_report: bool = False, table_policy=None) -> Result:
+        _mutate=None, cvn_report: bool = False, table_policy=None, keep_stock=None,
+        allow_keep_stock=()) -> Result:
     """Apply an edit list to a copy of stock. `_mutate` is a test-only fault-injection hook.
 
     `table_policy(entry) -> (policy or None, note)` can raise the policy for single tables (the CLI uses it
-    for Tier 1/2 tables of FLASH_DANGER_RANKING.md); the strictest of it and `policy` applies."""
+    for Tier 1/2 tables of FLASH_DANGER_RANKING.md); the strictest of it and `policy` applies.
+
+    `keep_stock` [(start, end inclusive, mask, label)] lists FLASH_DANGER_RANKING.md §2.1 cells: an edit that
+    changes any of their bits aborts unless that byte address is in `allow_keep_stock`, and an override
+    also requires require-verified-ghidra for that table. Every override must be used. None = not enforced
+    (library default)."""
     resolver = resolver or NullResolver()
     if policy not in POLICIES:
         raise im.PipelineAbort(f"unknown resolver policy {policy!r}")
@@ -177,6 +183,14 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
     declared: dict[int, int] = {}  # byte address -> bits the edit list may change
     edit_reports = []
     axis_ranges: dict[tuple[int, int], list[str]] = {}
+    allow = set()
+    for a in allow_keep_stock:
+        if isinstance(a, bool) or not isinstance(a, int) or not 0 <= a < im.IMAGE_SIZE:
+            raise im.PipelineAbort(f"keep-stock override {a!r} must be one byte address")
+        allow.add(a)
+    if allow and keep_stock is None:
+        raise im.PipelineAbort("keep-stock overrides given but keep-stock cells are not enforced")
+    overrides_used = []
     for n, spec in enumerate(edits.get("edits", [])):
         entry = tmap.lookup(spec.get("table"), _parse_addr(spec.get("address")))
         axis = spec.get("axis")
@@ -227,6 +241,29 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
             })
         if axis is not None:
             _require_monotonic_axis(entry, old, entry.read_raw(buf))
+        edit_overrides = []
+        if keep_stock is not None:
+            for s0, e0, _m in regions:
+                for a in range(s0, e0):
+                    d = stock[a] ^ buf[a]
+                    hit = [lab for ks, ke, km, lab in keep_stock if ks <= a <= ke and d & km]
+                    if not hit:
+                        continue
+                    if a not in allow:
+                        raise im.PipelineAbort(
+                            f"{entry.name}: 0x{a:06X} is a keep-stock cell (FLASH_DANGER_RANKING.md 2.1: "
+                            f"{'; '.join(sorted(set(hit)))}); refused unless overridden with "
+                            f"--allow-keep-stock 0x{a:06X}")
+                    edit_overrides.append({"address": f"0x{a:06X}", "table": entry.name,
+                                           "old": f"0x{stock[a]:02X}", "new": f"0x{buf[a]:02X}",
+                                           "cells": sorted(set(hit))})
+            if edit_overrides:
+                applied = strictest(applied, POLICY_REQUIRE_GHIDRA)
+                reason = gate(verdict, applied)
+                if reason:
+                    raise im.PipelineAbort(f"{entry.name}: keep-stock override needs {POLICY_REQUIRE_GHIDRA}: "
+                                           f"{reason}")
+                overrides_used.extend(edit_overrides)
         for s0, e0, m in regions:
             for a in range(s0, e0):
                 declared[a] = declared.get(a, 0) | m
@@ -240,9 +277,14 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
             "scaling_expression": entry.expression or "x", "units": entry.units,
             "resolver": {"status": verdict.status, "detail": verdict.detail, "source": verdict.source,
                          "decoders": verdict.decoders},
-            "policy_applied": applied, "danger_tier": tier_note,
+            "policy_applied": applied, "danger_tier": tier_note, "keep_stock_overrides": edit_overrides,
             "cells": cells,
         })
+
+    unused = sorted(allow - {int(o["address"], 16) for o in overrides_used})
+    if unused:
+        raise im.PipelineAbort("keep-stock override(s) matched no changed keep-stock cell: " +
+                               ", ".join(f"0x{a:06X}" for a in unused))
 
     if _mutate is not None:
         _mutate(buf)
@@ -292,6 +334,9 @@ def run(stock: bytes, edits: dict, tmap: TableMap, resolver=None, policy: str = 
                      "verdicts": {e["table"]: e["resolver"]["status"] for e in edit_reports}},
         "whitelist": [[f"0x{s:06X}", f"0x{e:06X}", f"0x{m:02X}"] for s, e, m in _runs(declared)]
                      + [[f"0x{im.CORRECTION_ADDR:06X}", f"0x{im.CORRECTION_ADDR + 2:06X}", "0xFF"]],
+        "keep_stock": {"enforced": keep_stock is not None,
+                       "overrides_given": [f"0x{a:06X}" for a in sorted(allow)],
+                       "overrides_used": overrides_used},
         "changed_bytes": len(changed),
         "changed_ranges": changed_ranges,
         "edits": edit_reports,

@@ -65,7 +65,8 @@ python3 -m write_pipeline verify ../../../build/wp/test.NOT_VALIDATED_FOR_FLASHI
 Options: `--stock PATH` and `--table-map PATH` (before the subcommand); for `apply`: `--force` to overwrite
 an output, `--resolver s0|none` (default `s0`), `--s0-verdicts PATH` (default `data/s0_verdicts.csv`),
 `--policy require-verified|require-verified-ghidra|warn` (default `require-verified`), `--danger-tiers PATH`
-(default `data/danger_tiers.csv`; Tier 1/2 tables always get `require-verified-ghidra`).
+(default `data/danger_tiers.csv`; Tier 1/2 tables always get `require-verified-ghidra`),
+`--allow-keep-stock 0xADDR` (repeatable, one byte address each; see "Keep-stock cells").
 
 Output path rules:
 - under `build/` (gitignored) or **outside the repo**; any other path inside the repo is refused;
@@ -216,8 +217,30 @@ Current result: 256 tables (8 Tier 1, 248 Tier 2). After editing the ranking doc
 `python3 -m write_pipeline.danger_tiers --write` (from `tools/`); `python3 -m write_pipeline.danger_tiers`
 alone checks it. The test suite fails while the committed file differs from a fresh derivation.
 
-This is a policy input only. It does not replace the cluster-CONFIRMED rule of §5, and the §2.1 "keep
-stock" cells still need their own CONFIRMED cluster and an owner decision before any change.
+This is a policy input only. It does not replace the cluster-CONFIRMED rule of §5.
+
+## Keep-stock cells (`data/keep_stock_cells.csv`)
+
+The cells of `FLASH_DANGER_RANKING.md` §2.1 ("a tune from this project leaves them at stock") are
+**refused by the CLI whatever the policy**. The span list (`start, end, mask, ref, label`) is derived by
+`danger_tiers.py` with the same drift test: bit precision from `data/failsafe_protected_cells.csv` (the full
+list §2.1 points to; a single address that starts a table covers the whole table), plus §2.1 rows without a
+mask or bit as whole bytes; every flash address §2.1 names must be covered, else the derivation fails.
+Enforcement is bit-level: an edit is refused only when it changes a listed bit (for example the P0400
+Enabled bit `0x4CA82` mask `0x10`, but not another DTC's bit in the same byte; every Fail-Safe cell
+`0x632F0`-`0x63356`; EGR Enable `0x37C0A` bit 5). Writing the stock value back is not a change.
+
+Override: `--allow-keep-stock 0xADDR`, one **byte address** per flag, repeated for each changed byte.
+
+- Ranges, lists and wildcards are refused (no blanket override).
+- An override that matches no changed keep-stock byte aborts the run (no stale or spare overrides).
+- A table edited under an override must pass `require-verified-ghidra`.
+- The report records every override (`keep_stock.overrides_used`: address, table, old/new byte, cells),
+  per edit and in the Markdown report.
+
+An override is a recorded owner decision, not a safety proof: the cell still needs its own CONFIRMED
+cluster per §5. The library function `pipeline.run()` does not enforce keep-stock cells unless given
+`keep_stock=` (in-process callers such as the harness proof generator are unaffected).
 
 ## Tests
 
@@ -237,9 +260,18 @@ unsafe scaling expressions refused; resolver gate; output path policy; CLI end t
 `build/wp-test/`); CVN/CRC model (pinned stock values, table CRC equals the firmware's bit loop, an edit
 changes only the expected CVN half); S0 plug-in (warn records, require-verified gates, wrong-image and
 missing files refused; CLI default is require-verified; the Ghidra policy); guarded axis edits; Tier 1/2
-list in sync with the ranking doc, drift detected, tier policy raises `warn` to `require-verified-ghidra`. The stock file hash is checked before and after the run.
+list in sync with the ranking doc, drift detected, tier policy raises `warn` to `require-verified-ghidra`;
+keep-stock list in sync and covering §2.1, refused by default (bit-level), per-byte override with the Ghidra
+policy and recorded, unused or blanket overrides refused. The stock file hash is checked before and after the run.
 
-## Limitations (v1.4)
+## Open items
+
+- **EGR permit gate selector `0x37C0B` bit 6** (listed in §2.1 and `failsafe_protected_cells.csv`) has no
+  table in the definitions, so the pipeline cannot address it; no definition is invented for it here. It is
+  in `keep_stock_cells.csv`, so a future table that covers it is refused by default.
+- Live check of the CVN model (stock mode 09 read, `CVN_NOTE.md`), parked for Matt (L0).
+
+## Limitations (v1.5)
 
 - Axis edits only in raw units and only for S0 VERIFIED tables. Masked / `skipCells` tables only in the
   dtcpair shape.
