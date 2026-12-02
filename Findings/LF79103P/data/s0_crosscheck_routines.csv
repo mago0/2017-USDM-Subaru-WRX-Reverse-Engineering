@@ -1,4 +1,6 @@
 routine,instructions,ghidra_vs_capstone_mismatches,signature
+0x684c,105,0,hand
+0x6a74,58,0,hand
 0x6b94,38,0,hand
 0x7340,39,0,hand
 0x7398,49,0,hand
@@ -12,7 +14,7 @@ routine,instructions,ghidra_vs_capstone_mismatches,signature
 0x1af6d8,47,0,auto
 0x1af7a8,56,0,auto
 0x1af89c,48,0,hand
-0x1af974,50,0,auto
+0x1af974,50,0,hand
 0x1af9e0,50,0,auto
 0x1afa4c,75,0,auto
 0x1afaf4,63,0,hand
@@ -26,7 +28,7 @@ routine,instructions,ghidra_vs_capstone_mismatches,signature
 0x1b0184,59,0,auto
 0x1b0200,60,0,auto
 0x1b027c,72,0,auto
-0x1b0320,44,0,auto
+0x1b0320,44,0,hand
 0x1b0388,43,0,auto
 0x1b0458,44,0,auto
 0x1b04bc,46,0,hand
@@ -37,7 +39,7 @@ routine,instructions,ghidra_vs_capstone_mismatches,signature
 0x1b0894,29,0,hand
 0x1b09a0,131,0,auto
 0x1b0ac4,132,0,auto
-0x1b0be4,126,0,auto
+0x1b0be4,126,0,hand
 0x1b0cf8,127,0,auto
 0x1b0f18,153,0,auto
 0x1b1190,127,0,auto

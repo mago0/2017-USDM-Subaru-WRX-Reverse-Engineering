@@ -782,3 +782,42 @@ these stages:
 
 It exits non-zero on any failure. `--update` regenerates stale outputs for review instead of failing. Run it before
 every commit that touches the S0 tools or their inputs (the table map, `functions.csv`, the harness CSV).
+
+### Round 3 (2026-12-02): harness requests round 2
+
+The harness answered 38 of 40 requests (`32231fa`, `14c0da8`; `data/harness_request_verdicts.csv`).
+`data/indirect_descriptor_refs.csv` now has 85 rows. All 85 pass the section 7 checks once the routines below have
+signatures; there are 0 disagreements.
+
+- **Signatures.** New hand reviews for `0x1AF974`, `0x1B0320` and `0x1B0BE4`; they agree with their earlier auto
+  proposals. Two new routine types are supported:
+  - `0x6A74`: an implicit-axis curve with 64 uint32 cells. The input is clamped to `0x3F00`, and the index is
+    `input >> 8`.
+  - `0x684C`: a new **layout B 3D** descriptor of 16 bytes: `+0` data, `+4` Y axis, `+8` X axis, `+12` ny, `+13` nx.
+    The cells are int16; helper `0x6488` takes them with `exts.w` and interpolates with `divs`.
+- **Delay slots.** The read walk executes a call's delay slot before the call clobbers r0-r7. Both rail-pressure
+  scalars are read there: `0x62BB8` (P0088 Rail Pressure High Limit) with `mov.w @r4,r4` in the slot of the jsr at
+  `0x82E48`, and `0x63126` with `mov.w @r5,r5` at `0x7A964`.
+- **Start-up RAM copy.** `ram_copy()` derives the copy from the ROM. It checks the `FUN_0008A4BC` loop bytes at
+  `0x8A4C8` (`mov.l @r5+,r0; mov.l r0,@r6+; mov.l @r4,r2; cmp/hs r2,r6; bf`), then follows three literal pointer
+  chains: ROM `0x1F09F8` → RAM `0xFFF84000`-`0xFFF88983` (longword copy while dst < `0xFFF88982`).
+
+  A lookup call (or harness row) whose r4 lies in that RAM range is read from the descriptor's ROM source, which is
+  its initial value. Such verdicts carry the note `RAM_COPY`. `0xFFF85A04` (call `0x12AD82`) = ROM `0x1F23FC`: n=16,
+  axis `0x40E24`, data `0x33DE6`. That data has no definition.
+
+  Caveat: a later write to such a RAM descriptor is not excluded statically.
+
+**Result** (resolver `s0-m7`):
+
+| | VERIFIED | MISMATCH | UNRESOLVED |
+|---|---|---|---|
+| All 1,539 tables | 1,537 | 0 | 2 |
+| Plan items with a ROM address (105) | 105 | 0 | 0 |
+
+- The 2 UNRESOLVED are the two definitions at `0x45E6A` (`DESC_UNREFERENCED`; the harness found no reference
+  either).
+- 1,480 of the VERIFIED rows are Ghidra cross-checked: 18,330 instructions, own decoder vs Ghidra, 0 disagreements.
+  Routine bodies, Ghidra vs Capstone: 0 mismatches.
+- The other 57 rest on emulator rows only.
+- Test T14 covers this round.
