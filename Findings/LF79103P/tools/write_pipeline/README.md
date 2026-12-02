@@ -187,7 +187,7 @@ Policies (`--policy`):
 **Evidence note.** WS2's `evidence` column (s0-m8 and later: `static+ghidra` or `emulator-only`) decides
 what counts as Ghidra-checked; only `static+ghidra` satisfies `require-verified-ghidra`, and any other or
 unknown value does not. Older verdict files without the column fall back to `ghidra` in `decoders`. A
-VERIFIED table that is not Ghidra-checked (today: 5 emulator-only U-02 Vehicle Speed Limit array members)
+VERIFIED table that is not Ghidra-checked (s0-m10: 6 emulator-only Vehicle Speed Limit tables, `0x62B06`-`0x62B42`)
 passes `require-verified` with an `evidence_note` in the report (JSON, Markdown, and a `NOTE` line from the
 CLI) and is refused by `require-verified-ghidra`.
 

@@ -250,9 +250,29 @@ def main():
     lacking = [hex(v.storageaddress) for v in vs if res.evidence_class(v) == 'static']
     check(not lacking, 'T11 every VERIFIED table with a static chain is Ghidra cross-checked %s' % lacking[:8])
     emu_only = sorted({v.storageaddress for v in vs if res.evidence_class(v) == 'emulator-only'})
-    check(emu_only == [0x62B06, 0x62B12, 0x62B1E, 0x62B2A, 0x62B42],
-          'T11 emulator-only VERIFIED tables are exactly the five Vehicle Speed Limit array members %s'
+    check(emu_only == [0x62B06, 0x62B12, 0x62B1E, 0x62B2A, 0x62B36, 0x62B42],
+          'T11 emulator-only VERIFIED tables are exactly the six Vehicle Speed Limit array members %s'
           % [hex(x) for x in emu_only])
+    # static claims must never contradict the emulator: at a site where the harness saw several descriptors, no
+    # direct (static) reference may claim one constant; where it saw one, a static claim must be that one
+    seen = {}
+    with open(s0.HARNESS_CSV, newline='') as f:
+        for h in csv.DictReader(f):
+            seen.setdefault(int(h['site'], 16), set()).add(int(h['descriptor'], 16))
+    direct = {}
+    for d_, cs in res.desc_calls.items():
+        for c_ in cs:
+            if c_.provenance == 'direct':
+                direct.setdefault(c_.call, set()).add(d_)
+    for d_, cs in res.implicit.items():
+        for c_ in cs:
+            if c_.provenance == 'direct':
+                direct.setdefault(c_.call, set()).add(d_)
+    multi = sorted(hex(s) for s, ds in seen.items() if len(ds) > 1 and s in direct)
+    differ = sorted(hex(s) for s, ds in seen.items() if len(ds) == 1 and s in direct and not direct[s] <= ds
+                    and not (res.ram_desc and direct[s] <= {k for k in res.ram_desc}))
+    check(not multi and not differ, 'T11 static references agree with the emulator: none at %d multi-descriptor sites, '
+          'none differing at single-descriptor sites (%s %s)' % (sum(len(ds) > 1 for ds in seen.values()), multi, differ))
     st11 = verdict_at(static, 0x16182)
     check(st11.verdict == 'VERIFIED', 'T11 D-31 0x16182 VERIFIED statically (spilled call target via the per-function '
           'fixpoint), not only through the harness (%s %s)' % (st11.verdict, st11.reasons))
@@ -331,7 +351,18 @@ def main():
     check(v.verdict == 'VERIFIED' and 0x6A74 in v.routines, 'T14 MAF Sensor Scaling 0x30F64 VERIFIED: implicit-axis '
           'curve 0x6A74, 64 uint32 cells')
     left = sorted({hex(x.storageaddress) for x in vs if x.verdict != 'VERIFIED'})
-    check(left == ['0x45e6a'], 'T14 only 0x45E6A (2 definitions) stays UNRESOLVED %s' % left)
+    check(left == [], 'T14 no table UNRESOLVED %s' % left)
+    v = verdict_at(res, 0x45E6A)
+    check(v.verdict == 'VERIFIED' and 0x6AEE8 in v.descriptors and 0x16A8BC in v.calls,
+          'T14 0x45E6A VERIFIED: bt 0x16A8B8 at 0x16A88C enters movi20 #0x6AEE8,r4; jsr/n @r1 at 0x16A8BC '
+          '(a linear decode through the pool at 0x16A898 is misaligned there) (%s %s)' % (v.verdict, v.reasons))
+    check(0xD8294 not in res.code.insns,
+          'T14 the data island at 0xD8294 (inside 0xD8054) is not decoded as code')
+    v = verdict_at(res, 0x62AA6)
+    check(v.verdict == 'VERIFIED' and v.descriptors == [0x72EBC, 0x72EC8] and
+          'ALSO_READ_WITH_AXIS:0x62ae6 (identical values)' in v.notes,
+          'T14 Accelerator Pedal Scaling 0x62AA6: shared by two descriptors (axes 0x62AC6 / 0x62AE6, identical '
+          'values); VERIFIED with the second axis noted (%s %s)' % (v.verdict, v.notes))
 
     check(sha(ROM_PATH) == sha_before and os.stat(ROM_PATH).st_mtime_ns == mtime_before,
           'T0 image unchanged after the run (SHA-256 and mtime)')

@@ -862,3 +862,104 @@ The five `emulator-only` tables are the Vehicle Speed Limit array members (`0x62
 `0x62B2A` and `0x62B42` = U-02). They are reached through a descriptor array with a computed index: the index comes
 from `FFF8AE6B` bit 7 and `FFF8AE8B`, which is runtime state. A static resolver cannot pick the array element without
 guessing, so they stay `emulator-only` by design.
+
+### Round 5 (2026-12-02): false `functions.csv` entries, region soundness fix, 0x45E6A
+
+**`data/s0_false_entries.csv`** (written by `tools/s0_false_entries.py`; `s0_ci.sh` checks that it is current) is for
+the harness thread, which owns `functions.csv`. It lists 447 listed entries that the S0 analysis treats as inside a
+larger function. The columns are entry, containing_function, ref_count, kind, branches_in_from (up to 8) and
+first_instruction.
+
+The containing function is always a called function, i.e. a resolved call target, so a branch decoded from data never
+merges anything. There are three kinds:
+
+- `branch-into-body` (180): code of the containing function branches strictly inside the listed range, so the entry
+  is a label inside the function.
+- `inside-body` (266): an uncalled listed entry between the containing function and such a label. Compiled functions
+  are contiguous, so these are inside the body: usually data islands or labels. Example: `0xD828C`, `0xD8290` and
+  `0xD8294` are three entries in one 16-byte data island inside `0xD8054`, which the code jumps over (`bra` at
+  `0xD8288`, `bf` at `0xD8282`).
+- `branch-to-entry-only` (1): a branch lands only on the entry itself. This could also be a tail call into a real
+  function, so review it before deleting.
+
+**Decode without false seeds.** After the region analysis, the resolver decodes the ROM a second time without seeding
+from these entries. Real labels are still reached through control flow, and data islands are no longer decoded as
+code. Before, a junk stream decoded from a false seed could claim bytes first and misalign real code (first decode
+wins).
+
+**`0x45E6A` is now VERIFIED** (both definitions; Ghidra cross-checked):
+
+- `bt 0x16A8B8` at `0x16A88C` lies on real control flow from the called function `0x16A6B4`.
+- At `0x16A8B8` it enters `movi20 #0x6AEE8,r4; jsr/n @r1` (call `0x16A8BC`), the same pattern as `0x16A88E`/`0x16A892`.
+  The same holds at `0x16AE9C`.
+- Descriptor `0x6AEE8` = 2D, n=16, axis `0x45D04`, data `0x45E6A`.
+
+A linear decode from before the literal pool at `0x16A898` is misaligned at `0x16A8B6`/`0x16A8B8`. That misalignment
+explains the harness finding "not reached from the nearby prologues / part of a different instruction stream"
+(round 2, `harness_request_verdicts.csv`). The control-flow decode from the branch reaches the instruction, and Ghidra
+decodes it identically.
+
+**Region soundness fix** (code from round 4). Two problems:
+
+1. Region extension could jump back over listed entries that had not joined the region.
+2. `fix_state_before` then simulated straight-line from the last block of a region, across a function boundary, for
+   instructions outside the computed region.
+
+Regions are now assigned once, in address order, by the rule above. `fix_state_before` answers only inside the
+region, and only when the instruction's own block has a fixpoint state.
+
+Effect:
+
+- **Retracted: one wrong static reference.** The round 4 output claimed r4 = `0x72F04` at `0xAFF64`, a site where the
+  emulator observes four different descriptors. No verdict was wrong, because those tables are VERIFIED through their
+  own harness rows. But `0x62B36` (Vehicle Speed Limit, Drive Mode 3) was labelled `static+ghidra`; it is
+  `emulator-only`.
+- **One correct claim lost, for coverage:** `0xC8B84`. A junk `bra 0xC8B7E` at `0xC7BBE` (data after an `rts/n`)
+  gives that block a second predecessor. It is not ignored, because ignoring a branch is unsound if it is real.
+- **New regression check (T11).** At every call site where the harness observed two or more descriptors, no static
+  reference may claim a constant. At single-descriptor sites a static claim must match the harness. The round 4
+  output fails this check.
+
+**Result** (resolver `s0-m9`):
+
+| Evidence | Tables |
+|---|---|
+| VERIFIED | 1,539 of 1,539 |
+| `static+ghidra` | 1,533 |
+| `emulator-only` | 6 (the Vehicle Speed Limit array members `0x62B06`, `0x62B12`, `0x62B1E`, `0x62B2A`, `0x62B36`, `0x62B42`; runtime-indexed) |
+| MISMATCH | 0 |
+| UNRESOLVED | 0 |
+
+Own decoder vs Ghidra: 18,712 instructions, 0 disagreements.
+
+**`tools/delay_slot_screen.py`** (harness thread, `730e59d`; not changed here) is affected. It sweeps each listed
+function from its start to the next listed start, so a false entry truncates the extent the per-function gate
+screens. Against the 447-entry list:
+
+- all 148 containing functions are truncated, e.g. `screen(0xD8054)` stops at `0xD828C`;
+- for 19 of them, the corrected extent turns a PASS into BLOCKED-pattern hits. Examples: `0x7E0F0` (`bra` at
+  `0x7E20E`), `0x8367C` (4 hits), `0xB9FAC` (5), `0xFC890` (`bsrf` at `0xFCAC0`), `0x102458`.
+
+All of those addresses are already in `data/delay_slot_resolution.csv`, filed under the false entry's name, and
+classified there as literal pools or pointer tables. So the whole-ROM conclusion stands, but per-function gating and
+attribution are off. A fixed `functions.csv` corrects both.
+
+**After the harness `functions.csv` fix** (`0438473`: 2,427 literal-pool words removed, 10,529 → 8,102 entries):
+
+- The S0 outputs are regenerated, and `s0_ci.sh --ghidra` passes, both with `--update` and clean.
+- **1,539 of 1,539 VERIFIED**: 1,533 `static+ghidra`, 6 `emulator-only`. Own decoder vs Ghidra: 18,711 instructions,
+  0 disagreements.
+- `data/s0_false_entries.csv` now lists the **191** entries that remain: `inside-body` 145, `branch-into-body` 44,
+  `branch-to-entry-only` 2.
+- **New:** with the remaining junk seeds gone, a second lookup of Accelerator Pedal Scaling `0x62AA6` is decoded
+  (`0xAFD36` loads descriptor `0x72EC8`; call `0xAFD3C`). That descriptor reads the same data through another axis
+  copy, `0x62AE6`, whose values equal those of the definition's axis `0x62AC6`, probably the second pedal sensor.
+  - The verdict rule now allows several descriptors with the same kind, dims and cell type to differ in their axes,
+    when the definition's axis is among them. The others are noted as `ALSO_READ_WITH_AXIS:<addr>`, with
+    `(identical values)` when they match.
+  - **For tuning:** an edit of the definition's axis does not reach the second copy.
+  - `DESC_CONFLICT` remains for kind, dims or cell-type differences, or when no descriptor uses the definition's axis.
+  - Test T14 covers it.
+- `delay_slot_screen.py` with the new file: 34 containing functions still have a truncated per-function extent. For 2
+  of them (`0x9FBEE`: `bra` at `0x9FC86`; `0xA9E44`: `bra` at `0xA9FD2`) the corrected extent turns a PASS into one
+  hit. Both addresses are already classified `POOL` in `data/delay_slot_resolution.csv`.
