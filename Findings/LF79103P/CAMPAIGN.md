@@ -1,8 +1,8 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 3:10 AM ET.** Reflects branch `ecu-findings-lf79103p` through commit `2b502d9`
-> (WS3 dependencies: full EGR-enable permit and the `FFF893A0` bit0 path; before that firmware integrity checks, writer hunts
-> and SCALE255/CAM two-tool + emulator; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
+> **Status as of 2026-12-02 4:30 AM ET.** Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
+> (FUEL_ROLE aggregator → injector-pulse link found; fuel-cut sources and the engine-state machine; S0 request rows; before
+> that WS3 dependencies, integrity checks, writer hunts, SCALE255/CAM; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
 > **Static-cluster validation: IN PROGRESS.** **BASETIMING, FAILSAFE, SCALE255 and CAM now meet the plan's standard, and so does the EGRREQ setter**
 > (Ghidra SLEIGH + Capstone cross-decode with 0 mismatches, `verify_findings.py` assertions with 0 failures, plus emulator
@@ -65,8 +65,11 @@
 - **Landed — WS3 dependencies (`2b502d9`):** the EGR-enable permit `FUN_0010A02C` is fully mapped (§4.1); the only
   reader of `FFF893A0` bit0 leads to the cam flags (`FFF8919E` bit0 forces `FFF8AE69` bit3 off). The "second fault-latched
   cut source" and a distinct plausibility state machine were not found in this pass.
-- **In flight:** Ghidra two-tool cross-check of the remaining clusters; FUEL_ROLE `FFF8B5D0` → `FFF8C720` link (needs an
-  engine-running RAM state); `FFF99846` bit1 via a request-driven or interrupt-path writer — owned by the harness worker;
+- **Landed — FUEL_ROLE link and fuel-cut sources (`5014121`, `aa3de38`):** aggregator total `FFF8B5D0` reaches the injector
+  pulse `FFF8C772` through `B6DE` → `B6E6` → `C720` (running state) → `C750` → `C770`; the final stage zeroes the pulse on
+  `FFF8ABFD` bit3 or `FFF8AC04` bit7 (§4.1).
+- **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
+  via a request-driven or interrupt-path writer — owned by the harness worker;
   remaining static clusters (CAT, TIPIN, DASHPOT, DAM, MONITOR, PEDALLIM, and the unstarted S1/S2 set).
 - **Gating for a first flash:** BASETIMING, FAILSAFE, SCALE255 and CAM meet the plan's two-disassembler +
   `verify_findings.py` standard; the other clusters do not yet. Per `FLASH_DANGER_RANKING.md` §5, Tier 1 and Tier 2
@@ -104,7 +107,8 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-02 | (this commit) | WS2 S0 resolver M3 + M5: recursive-descent decode; D-17, D-37, G-01 VERIFIED (1D reads past branches, GBR-relative); axis/output RAM endpoints (`data/s0_endpoints.csv`); Ghidra cross-check (`data/s0_crosscheck*.csv`, 0 disagreements); 7 S0 assertions in `verify_findings.py`; with the harness rows all 105 plan items VERIFIED, 1,201 tables VERIFIED, 0 MISMATCH |
+| 2026-12-02 | `5014121`, `aa3de38` + this commit | FUEL_ROLE aggregator → pulse link found (`fuel_role_link.spec`, 20); fuel-cut sources in `FUN_000E3B48` and the engine-state machine `FFF893FB` (`fuel_cut_sources.spec`, 10); §4 FUEL_ROLE row; also fills the WS2 placeholder with `5a3508c` |
+| 2026-12-02 | `5a3508c` | WS2 S0 resolver M3 + M5: recursive-descent decode; D-17, D-37, G-01 VERIFIED (1D reads past branches, GBR-relative); axis/output RAM endpoints (`data/s0_endpoints.csv`); Ghidra cross-check (`data/s0_crosscheck*.csv`, 0 disagreements); 7 S0 assertions in `verify_findings.py`; with the harness rows all 105 plan items VERIFIED, 1,201 tables VERIFIED, 0 MISMATCH |
 | 2026-12-02 | `360a99f` + this commit | S0 plan-item requests: 5 rows appended to `data/indirect_descriptor_refs.csv` — D-31/D-32/D-33 (`0x1AF974`, descriptors `0x669D4`/`0x669E0`/`0x669EC`; `0x1AF974` still needs an S0 signature), U-02 (`0x72F10` → layout-B `0x7408` at `0xAFF64`; index `FFF8AE6B` bit7 × `FFF8AE8B` == 3 over `0x72EEC`/`0x72EF8`/`0x72F04`/`0x72F10`), D-37 (implicit-axis `0x75CC` with data `0x3DDEE` at `0xFCC54`); `LF79SiteObserver.java` |
 | 2026-12-02 | `2b502d9` + this commit | WS3 dependencies: full EGR-enable permit (`egr_permit.spec`, 48 assertions; `0x37C0B` bit6 corrected from "second enable" to gate selector); `FFF893A0` bit0 consumer path to the cam flags (`failsafe_bit0_path.spec`, 8); §7.2 harness row branch is `ecu-findings-lf79103p` |
 | 2026-12-02 | `adfa76d` | WS2 S0 resolver M2 + M4: layout B and implicit-axis lookups, 1D/switch widths, 22 hand-reviewed + 89 auto-proposed (unambiguous) routine signatures, harness CSV ingest; 1,129 tables VERIFIED, 0 MISMATCH; 1,008 resolved descriptors point at undefined data (`data/s0_descriptors.csv`, `defined`=0); requests to the harness in `data/s0_harness_requests.csv` |
@@ -153,7 +157,7 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `EGRVSS` | 1 | D-17 | S1 | **CONFIRMED** | High (compare) / Medium (speed mapping) | Compare is in `FUN_0010A02C` @`0x10A30A`–`0x10A336` (not `FUN_0010922C` as the plan guessed): vehicle-speed byte `FFF99835` (SSM slot 0x10) `cmp/ge` vs `0x035286` (2 km/h stock); hysteresis byte `0x035287` (value 1, undefined) lowers the threshold when `FFF8522C` is set. **Single tool (Capstone), Ghidra cross-check pending.** Does not yet meet the two-disassembler + `verify_findings.py` standard. |
 | `CAT` | 1 | D-20 | S3 | **IN PROGRESS** | — |  |
 | `SCALE255` | 2 | D-23, D-24 | S1 | **REFUTED** / **UNDECIDABLE-STATIC** | High (structure) / Low (which table) | "All three cranking multipliers are ×1.0 at raw 255" is **REFUTED**. `FUN_000D8054` / `FUN_000D7ABC` divide RPM-mult × start-type coolant-mult by **255·256** (consts `0x2E808080` @`0xD84DC`, `0x2B808080` @`0xD7F6C`). Neutral inputs give ≈0.992–0.996 (&lt;1%). Open/closed blend tops out at 254. Which table is /255 vs /256 is **UNDECIDABLE-STATIC** (commutative multiply; needs a live injector-pulse measurement). **Two-tool + emulator (2026-12-02):** cross-decode of the logical extents `d7abc-d8040`, `d8054-d8590` (1,151 instructions, 0 mismatches; `functions.csv` splits `FUN_000D8054` at `0xD828C`). The decompiled product has **six** factors (primary; seven incl. a constant 256 in the secondary) under a single 255 in the scale, so the REFUTED verdict holds in both tools. The blended tables are `0x12A52` (TGV Closed, desc `0x65F1C`, weight 65536 − w) and `0x12AE2` (TGV Open, desc `0x65F30`, weight w); `emu/specs/scale255_d23_d24.spec` 14 assertions (tops out at 254 for every w; linear with a patched cell). 3 `verify_findings.py` assertions. Which byte is /255 stays UNDECIDABLE-STATIC. |
-| `FUEL_ROLE` | 1 | D-34 | S1 | **UNDECIDABLE-STATIC** | Medium (aggregator) | `FUN_000D40B4` is an **additive** max-then-sum aggregator (not a multiplier); r7 = warm-up enrichment `FFF8B69C` (call `0xD605C`). Chain: `DFCFC` / `E2398` → `E01EC` / `E1B74` / `E1504` / `E1618` → per-cylinder `D63A4` / `D6F6C` (`FFF8C760`–`FFF8C76C`). **Final hop FOUND (2026-12-02):** `FUN_000D6F6C` → `FUN_000E24FC` → `FFF8C720` → `FUN_000E2DEC` (×1.25, split share) → `FFF8C750` → `FUN_000D63A4`/`FUN_000E3B48` → `FFF8C770` (u32, store in the slot of `bra` `0xE3C3A`) = clamp(`C750` − 1, `0x232`, `0xFFFF`); logger `FFF8C772` is its low half. Aggregator total is u16 `FFF8B5D0` (store `0xD43B2`) and moves by exactly the warm-up delta. Still open: `FFF8B5D0` → `FFF8C720` (needs an engine-running RAM state) and the warm-up Y axis. Two-tool cross-decode of the traced functions (0 mismatches, 9 KNOWN-SZ); `emu/specs/fuel_role_d34.spec` 17 assertions. |
+| `FUEL_ROLE` | 1 | D-34 | S1 | **CONFIRMED** (path); warm-up Y axis open | Medium (aggregator) | `FUN_000D40B4` is an **additive** max-then-sum aggregator (not a multiplier); r7 = warm-up enrichment `FFF8B69C` (call `0xD605C`). Chain: `DFCFC` / `E2398` → `E01EC` / `E1B74` / `E1504` / `E1618` → per-cylinder `D63A4` / `D6F6C` (`FFF8C760`–`FFF8C76C`). **Final hop FOUND (2026-12-02):** `FUN_000D6F6C` → `FUN_000E24FC` → `FFF8C720` → `FUN_000E2DEC` (×1.25, split share) → `FFF8C750` → `FUN_000D63A4`/`FUN_000E3B48` → `FFF8C770` (u32, store in the slot of `bra` `0xE3C3A`) = clamp(`C750` − 1, `0x232`, `0xFFFF`); logger `FFF8C772` is its low half. Aggregator total is u16 `FFF8B5D0` (store `0xD43B2`) and moves by exactly the warm-up delta. **Link FOUND (2026-12-02, `5014121`):** `B5D0` → `FUN_000E2398` (× float `C71C` / 256 × 1.25) → `B6DE` → `FUN_000E2408` (× `BA58` >> 8) → `B6E6` → `FUN_000E24FC` → `C720` when the engine state `FFF893FB` == 3 and mode `FFF8AE1B` == 1 (`emu/specs/fuel_role_link.spec`, 20 assertions; 1,162 instructions, 0 mismatches). Still open: the warm-up Y axis and the physical meaning of `C71C` / `BA58`. Two-tool cross-decode of the traced functions (0 mismatches, 9 KNOWN-SZ); `emu/specs/fuel_role_d34.spec` 17 assertions. |
 | `TIPIN` | 1 | D-35 | S3 | **IN PROGRESS** | — |  |
 | `AXISSRC` | 1 | D-56 | S1 | **NOT STARTED** | — |  |
 | `DASHPOT` | 2 | D-57, D-58 | S3 | **IN PROGRESS** | — |  |
@@ -174,6 +178,21 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### FUEL_ROLE / D-34 — aggregator → injector pulse link FOUND; fuel-cut sources — 2026-12-02, commits `5014121`, `aa3de38`
+- Link: `FFF8B5D0` (aggregator total) → `FUN_000E2398` writes `B6DE` = clamp(`B5D0` × float `C71C` / 256 × 1.25) → `FUN_000E2408`
+  writes `B6E6` = `B6DE` × `BA58` >> 8 → `FUN_000E24FC` (in `FUN_000D6F6C`) writes `C720`: in the running state (`FFF893FB` == 3)
+  mode `FFF8AE1B` selects `B6E4` (0), `B6E6` (1), `B6E8` (2) or another input (3); in the crank state (2) `C720` = `param_7` × 10;
+  in any other state 0 → `FUN_000E2DEC` (split share) → `C750` → `FUN_000E3B48` → `C770`, logger `FFF8C772`. Each stage emulated
+  (`emu/specs/fuel_role_link.spec`, 20 assertions); the one-call run gives 0 because `C71C` is 0 in synthetic RAM.
+- Engine state `FFF893FB` (`FUN_000774AE`): 1 key-on, 2 crank, 3 run, 4 off; 1 → 2 on `FFF88B7B`/`FFF8A830` or `FFF8D553`,
+  2 → 3 on `FFF8D554` bit7, 3 → 2 on `FFF893F6` bit0 + `FFF88E6A` bit3 + `FFF8D554` bit6, → 4 when `FFF8A830` bit1 clears.
+- Fuel-cut sources in `FUN_000E3B48` (pulse forced to 0): `FFF8ABFD` bit3; `FFF8AC04` bit7; crank state with `C720` == 0.
+  `FFF8AC04` bit7 = `FFF893E3` bit1 only when `FFF81276` == `0xA5` (bit1 set in mode `FFF8AE8F` == 10): a test/diagnostic
+  cut, not a fault latch. `FFF8ABFD` bit3 comes from `FUN_000E4EA8` (CAN-alias bits `FFF88F73`/`F74`, `FFF8AC02` bits 4/5,
+  counters `FFF806C2`/`C3` ≥ 5 and state `FFF806C4` == 2, copied from `FFF80BEC`/`BED`/`BEA`): the best candidate for the
+  guide's "second fault-latched cut source"; whether those source bytes persist (data flash) is not established.
+  `emu/specs/fuel_cut_sources.spec` (10 assertions); cross-decode 397 instructions, 0 mismatches.
 
 #### WS3 dependencies — EGR-enable permit mapped; `FFF893A0` bit0 path traced — 2026-12-02, commit `2b502d9`
 - EGR-enable permit (`FUN_0010A02C`, called from task `FUN_00108B98`): permitted = `FFF99846` bit1 (bypass), or all of:
