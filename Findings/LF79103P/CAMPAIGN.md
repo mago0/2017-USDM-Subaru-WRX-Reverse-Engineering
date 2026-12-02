@@ -88,7 +88,7 @@
 |---|---|---|
 | `CAMPAIGN.md` | **This file:** the single living status doc | rewritten 2026-12-01 |
 | `FINDINGS.md` | EGR DTCs, 1,539-table map, 21 BASE-inherited tables, how base timing is chosen, what is still unknown | initial |
-| `OPEN_QUESTIONS_PLAN.md` | The 107-item plan: hypothesis / method / falsifier per cluster; phases S0–S3, D0–D2, L0–L2; §1.1 delay-slot gate | `b282214`, `730e59d`, `44cd7e4` |
+| `OPEN_QUESTIONS_PLAN.md` | The 107-item plan: hypothesis / method / falsifier per cluster; phases S0–S3, D0–D2, L0–L2; §1.1 delay-slot gate. **Generated** by `tools/gen_open_questions.py` (subaru-dit-defs clone at `2d82d0f`); item statuses come from `data/open_questions_status.csv` | `b282214`, `730e59d`, `44cd7e4`; status overlay 2026-12-02 |
 | `FLASH_DANGER_RANKING.md` | Open unknowns ranked by danger if a modified ROM is flashed now; STATIC vs DYNAMIC | new |
 | `LIVE_LOGGING_PROTOCOLS.md` | Read-only SSM protocols for START / TGV / OCV: warm-up gate, A-B-A, abort criteria, session overlap | new |
 | `PROVENANCE.md` | Upstream authors and which of their stated gaps our work covers | `5bf22d4` |
@@ -113,6 +113,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | (this commit) | `OPEN_QUESTIONS_PLAN.md` regenerated with a status overlay (`data/open_questions_status.csv`, 107 items from §4 / §5); generator carries the delay-slot result paragraph and writes LF CSVs (a plain re-run reproduces the previous files byte for byte); §9 rule 1 |
 | 2026-12-02 | `e74e5a4` | `data/undocumented_calibration.csv`: 9 calibration words the code reads that no definition names (film retention `0x3CFBB` + axes, `0x3D00B`, `0x3CFFB`, film gain `0x3D040`, upper limit `0x3D050`, scale `0x3D090`, displacement `0x22BE2`); note in `LF79103P_table_map.md`; FILM record names `0x22BDE` as Injector Scaling (defined) |
 | 2026-12-02 | `6e1f2f8` | §4 / §4.1: FUEL_ROLE / D-34 warm-up Y axis identified: `FFF8ABB6` = engine load (`FFF8B3E6` >> 8, the Base Timing load; % of 1.293 g/rev); `warmup_axes.spec` +12 assertions, 4 `verify_findings.py` assertions; `FLASH_DANGER_RANKING.md` FUEL_ROLE row |
 | 2026-12-02 | `920f737` | §4 / §4.1: FILM / G-02 **CONFIRMED** (High): target rise → difference added per cylinder, decays ×0.985 per injection; decay tables `0x3CFBB`/`0x3D00B`/`0x3CFFB` undefined in the definitions; `emu/specs/film_g02.spec` (52), 11 `verify_findings.py` assertions; `FLASH_DANGER_RANKING.md` FILM row |
@@ -646,6 +647,8 @@ The RCAN pass additionally marks each row *machine-checked* (against the manual)
    Evidence/notes), (b) add an entry to §4.1 using the template, (c) add a line to §3, (d) update the header date
    and the "Landed"/"In flight" bullets in §1, (e) commit with a message naming the cluster, e.g.
    `LF79103P: validation - SCALE255 CONFIRMED (High)`.
+   Also set the cluster's items in `data/open_questions_status.csv` and re-run
+   `tools/gen_open_questions.py <subaru-dit-defs clone at 2d82d0f> Findings/LF79103P`; never edit `OPEN_QUESTIONS_PLAN.md` by hand.
 2. Never mark CONFIRMED without the two-disassembler check and a `verify_findings.py` assertion; use
    UNDECIDABLE-STATIC and say exactly what is missing.
 3. If a result changes the danger ranking, edit `FLASH_DANGER_RANKING.md` in the same commit.
