@@ -1,0 +1,7 @@
+{
+  "schema": "lf79-write-pipeline-edits/1",
+  "description": "Harmless pipeline test edit (NOT VALIDATED FOR FLASHING): Catalyst Heating Maximum Time 10.00 s -> 10.01 s",
+  "edits": [
+    {"table": "Catalyst Heating Maximum Time", "address": "0x31DD4", "units": "eng", "value": 10.01}
+  ]
+}

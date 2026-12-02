@@ -1,0 +1,23 @@
+address,kind,name,storage,stock_raw,stock_eng,units,protection_it_carries,evidence,flash_gate
+0x107D0,1D,Fail-Safe Rev Limit (Rail Pressure Fault),uint16 x*0.1953125,31232,6100,rpm,rev limit while FFF8926A bit7 (P0087/P0088 group) is set,STATIC + EMULATOR (CAMPAIGN 4.1 FAILSAFE; emu/specs/failsafe_u06.spec),keep stock
+0x107D2,1D,Fail-Safe Rev Limit (Injector Driver Fault),uint16 x*0.1953125,31232,6100,rpm,rev limit while FFF892DA bit1 (P062D/P2146 group) is set,STATIC + EMULATOR (CAMPAIGN 4.1 FAILSAFE; emu/specs/failsafe_u06.spec),keep stock
+0x107D4,1D,Fail-Safe Rev Limit (Unused Fault Flag),uint16 x*0.1953125,31232,6100,rpm,none in stock (input flag FFF892DA bit2 never set),STATIC + EMULATOR (CAMPAIGN 4.1 FAILSAFE),keep stock (no reason to edit)
+0x107CC,1D,Fail-Safe Rev Limit Hysteresis,uint16 x*0.1953125,512,100,rpm,hysteresis of the fail-safe rev limit,STATIC (value; CAMPAIGN 4.1) / defs (meaning),keep stock
+0x107CE,1D,Fail-Safe Rev Limit Minimum Above Idle Target,uint16 x*0.1953125,1024,200,rpm,floor of the applied fail-safe rev limit above idle target,STATIC (value; CAMPAIGN 4.1) / defs (meaning),keep stock
+0x1078C,2D x16,Throttle Limit (Fuel Pressure Fault),uint16 (x-10)/460.09,43836 at 400 rpm,95.3..6.0,% throttle,limp throttle cap by rpm with a fuel-pressure fault,defs only (consumer not traced),keep stock
+0x107AC,2D x16,Throttle Limit (Injector Circuit Fault),uint16 (x-10)/460.09,43836 at 400 rpm,95.3..6.0,% throttle,limp throttle cap by rpm with an injector or injector-driver fault,defs only (consumer not traced),keep stock
+0x49DB4,1D,Rail Pressure Fail-Safe Target A,uint16 x*0.088473,574,50.8,psi,rail pressure target with an injector-driver fault (P062D/P2146),defs only,keep stock
+0x49DB2,1D,Rail Pressure Fail-Safe Target B,uint16 x*0.088473,574,50.8,psi,second fail-safe rail target (defs: activator not found),defs only,keep stock
+0x62BB8,1D,P0088 Rail Pressure High Limit,uint16 x*0.088473,24590,2175.6,psi,P0088 detection threshold (feeds the rail-pressure fail-safe),defs only,keep stock; re-check if target rail pressure is raised
+0x62BCA,1D,P0088 Rail Pressure Deviation Limit,uint16 x*0.088473,9836,870.2,psi,P0088 deviation threshold,defs only,keep stock
+0x4CAD4/0x63354 mask 0x01,DTC cell,P0087 Enabled / Fail-Safe,bit,1/1,,,feeds the rail-pressure fail-safe group,STATIC (CAMPAIGN 4.1 FAILSAFE: 0x4CAD4 b0),keep stock (both cells)
+0x4CAD4/0x63354 mask 0x02,DTC cell,P0088 Enabled / Fail-Safe,bit,1/1,,,feeds the rail-pressure fail-safe group,STATIC (CAMPAIGN 4.1 FAILSAFE: 0x4CAD4 b1),keep stock (both cells)
+0x4CAD4/0x63354 mask 0x04,DTC cell,P062D Enabled / Fail-Safe,bit,1/1,,,feeds the injector-driver fail-safe group,STATIC (CAMPAIGN 4.1 FAILSAFE: 0x4CAD4 b2),keep stock (both cells)
+0x4CAD6/0x63356 mask 0x40,DTC cell,P2146 Enabled / Fail-Safe,bit,1/1,,,feeds the injector-driver fail-safe group,STATIC (CAMPAIGN 4.1 FAILSAFE: 0x4CAD6 b6),keep stock (both cells)
+0x4CAD4/0x63354 mask 0x08..0x40,DTC cell,P1261..P1264 Enabled / Fail-Safe,bit,1/1 each,,,feed FFF892DA bit0 (readers not traced) and the injector throttle cap (defs),STATIC (bit0 setter 0x8F810; CAMPAIGN 4 notes) / defs,keep stock (both cells)
+0x4CAD4..0x4CAD5,DTC cell,P0191 / P0192 / P0193 / P1191 Enabled / Fail-Safe,bit,1/1 each,,,rail-pressure sensor faults; defs tie P0192/P0193 to the fuel-pressure throttle cap,defs only,keep stock (both cells)
+0x632F0..0x63356,bitmap,All per-DTC Fail-Safe cells,103 bytes,119 of the 228 defs-mapped DTC bits set,,,"any set cell whose DTC is current sets FFF893A0 bit0 (can_diag.md 3)",STATIC (can_diag.md 3),keep stock unless a cluster is CONFIRMED
+0x4CA82/0x63302 mask 0x10,DTC cell,P0400 EGR Flow Enabled / Fail-Safe,bit,1/1,,,emissions monitor; Fail-Safe bit feeds FFF893A0 bit0 only,STATIC (FINDINGS.md 2 and 6),keep stock (both cells)
+0x4CAC8/0x63348 mask 0x04,DTC cell,P0403 EGR Control Circuit Enabled / Fail-Safe,bit,0/1,,,emissions monitor (disabled in stock),STATIC (FINDINGS.md 2),keep stock (both cells)
+0x037C0B bit6,switch,Second EGR enable (undefined in defs),bit,1,,,EGR permit input to FUN_0010A02C,STATIC (CAMPAIGN 4.1 BASETIMING),keep stock
+0x037C0A bit5,switch,EGR Enable,bit,1,,,EGR permit (emissions control; also changes the base-timing set),STATIC + EMULATOR (CAMPAIGN 4.1 BASETIMING),keep stock
