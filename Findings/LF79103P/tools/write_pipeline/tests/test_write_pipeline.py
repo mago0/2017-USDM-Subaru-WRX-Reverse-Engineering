@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # .../tools
 
 from write_pipeline import cvn as cvnmod  # noqa: E402
 from write_pipeline import danger_tiers  # noqa: E402
+from write_pipeline import undocumented as und  # noqa: E402
 from write_pipeline import image as im  # noqa: E402
 from write_pipeline.cli import main as cli_main  # noqa: E402
 from write_pipeline.output import (BUILD_DIR, DEFAULT_S0_VERDICTS, DEFAULT_STOCK,  # noqa: E402
@@ -761,6 +762,59 @@ def test_shared_axis_copy_refused():
             tmap(), resolver=res)
     assert "axis edits refused" in r.report["edits"][0]["shared_axis_note"]
     assert r.output == stock()
+
+
+# --- undocumented calibration (data/undocumented_calibration.csv): refused, no override ---------------
+
+def test_undocumented_list_loads():
+    items = und.load()
+    starts = {it.start for it in items}
+    for a in (0x3CFBB, 0x3D00B, 0x3CFFB, 0x22BE2):
+        assert a in starts, hex(a)
+    film = next(it for it in items if it.start == 0x3CFBB)
+    assert film.end == 0x3CFFA and film.readers == (0x1052B4,)
+    axis = next(it for it in items if it.start == 0x3CFAB)
+    assert axis.readers == (0x1052B4,)  # "see 0x3CFBB" inherits the reader
+    # no defined, editable table overlaps an undocumented entry today
+    assert not [e.name for e in tmap().entries if e.editable_reason() is None and und.overlapping(items, e.regions())]
+
+
+def test_undocumented_overlap_refused():
+    e = tmap().by_name[TEST_TABLE]
+    fake = und.Item(e.address + 1, e.address + 1, "scalar", "test role", "test evidence", "abc1234", ())
+    msg = expect_abort(lambda: run(stock(), edits({"table": TEST_TABLE, "value": 10.01}), tmap(),
+                                   undocumented=[fake]),
+                       "no definition names", "0x31DD5", "test role", "test evidence", "no override")
+    assert "abc1234" in msg
+    # under every policy and resolver, and with keep-stock overrides offered
+    for pol in ("warn", POLICY_REQUIRE_VERIFIED):
+        expect_abort(lambda: run(stock(), edits({"table": TEST_TABLE, "value": 10.01}), tmap(), resolver=_s0(),
+                                 policy=pol, undocumented=[fake]), "no definition names")
+    # adjacent (non-overlapping) entry is fine
+    near = und.Item(e.address + 2, e.address + 3, "scalar", "r", "ev", "c", ())
+    run(stock(), edits({"table": TEST_TABLE, "value": 10.01}), tmap(), undocumented=[near])
+    # an axis edit that overlaps is refused too
+    _, ax, vals, _ = _axis_case()
+    parent = ax.name.rsplit(" [axis", 1)[0]
+    on_axis = und.Item(ax.address, ax.address, "axis", "r", "ev", "c", ())
+    expect_abort(lambda: run(stock(), edits({"table": parent, "axis": "x", "units": "raw", "values": vals}),
+                             tmap(), resolver=_s0(), undocumented=[on_axis]), "no definition names")
+
+
+def test_undocumented_reader_note():
+    res = _s0()
+    target = next((e for e in tmap().entries if e.editable_reason() is None and e.layout == "plain"
+                   and not _protected(e)
+                   and und.shared_reader_note(res.rows.get((e.address, e.name)), und.load(), und.FunctionIndex())),
+                  None)
+    assert target is not None, "expected at least one defined table sharing a reader with undocumented data"
+    r = run(stock(), edits({"table": target.name, "units": "raw", "cells": {"0": target.read_raw(stock())[0]}}),
+            tmap(), resolver=res)
+    note = r.report["edits"][0]["undocumented_reader_note"]
+    assert note.startswith("reader shares undocumented calibration") and "FUN_" in note
+    r = run(stock(), edits({"table": TEST_TABLE, "value": 10.01}), tmap(), resolver=res)
+    assert r.report["edits"][0]["undocumented_reader_note"] == ""
+    assert und.shared_reader_note(None, und.load(), und.FunctionIndex()) == ""
 
 
 # --- output path policy and CLI ------------------------------------------------------
