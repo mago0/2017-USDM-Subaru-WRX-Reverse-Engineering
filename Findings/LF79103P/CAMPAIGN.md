@@ -1,7 +1,7 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-01 ~22:45 ET.** Reflects branch `ecu-findings-lf79103p` through commit `f2ce562`
-> plus the commit that introduces this rewrite. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
+> **Status as of 2026-12-01 ~22:45 ET.** Reflects branch `ecu-findings-lf79103p` through commit `49c6bcf`
+> (this rewrite). Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
 > **Static-cluster validation: IN PROGRESS — no result has landed yet** (branch tip had no validation commits when this
 > was written). **This file is updated after every significant validation result** (see §9); an out-of-date
@@ -62,7 +62,8 @@
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-01 | *this commit* | CAMPAIGN.md rewritten as living status doc |
+| 2026-12-01 | `49c6bcf` | CAMPAIGN.md rewritten as living status doc; README index |
+| 2026-12-01 | `62452dd` | RCAN-TL1 disassembly listings (`disassembly/rcan_*.asm`) |
 | 2026-12-01 | `f2ce562` | RCAN-TL1 register transcription (first pass): `rcan_registers.md`, `rcan_scan.py`, `rcan_trace.py`, CSVs, vector-table addendum |
 | 2026-12-01 | `3139421` | `LIVE_LOGGING_PROTOCOLS.md` |
 | 2026-12-01 | `54c6dcd` | `FLASH_DANGER_RANKING.md` |
