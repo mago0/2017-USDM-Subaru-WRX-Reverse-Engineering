@@ -7,6 +7,7 @@
 //   pc <addr>                  entry point (required)
 //   reg <name> <value>         any SLEIGH register: r0-r15, pr, sr, gbr, mach, macl, fpscr, fpul, fr0-fr15
 //   mem <addr> <size> <value>  big-endian store before the run (size 1, 2 or 4)
+//   fill <addr> <len> <byte>   fill a range before the run ('mem' lines apply after all fills)
 //   stackarg <n> <value>       4-byte word at @(4*n, r15) at entry (stack arguments)
 //   stub <addr> [<r0 value>]   when execution reaches <addr>, return at once (PC = PR), optional r0
 //   follow <addr>              with 'nocalls', still execute calls to <addr>
@@ -19,6 +20,8 @@
 //   expect <addr> <size> <v>   assert memory after the run (big-endian)
 //   expectreg <name> <v>       assert a register after the run
 //   expectend <REASON>         assert the end reason starts with REASON (e.g. RETURNED)
+//   samewrites <case>          assert the final value of every written address outside the emulated
+//                              stack (0xFFF9E000-0xFFF9F0FF) equals that of an earlier case, address set included
 // Any failed assertion fails the script (and run_headless.sh) after the report is written.
 //   end
 //
@@ -56,14 +59,17 @@ public class LF79Emu extends GhidraScript {
 
     static class Case {
         String name; Long pc; int maxSteps = 200000; boolean noCalls;
-        List<String[]> regs = new ArrayList<>(), mems = new ArrayList<>(), stackArgs = new ArrayList<>();
+        List<String[]> regs = new ArrayList<>(), mems = new ArrayList<>(), stackArgs = new ArrayList<>(),
+            fills = new ArrayList<>();
         Map<Long, Long> stubs = new LinkedHashMap<>();   // value null = leave r0
         Set<Long> follow = new HashSet<>(), stopAt = new HashSet<>();
         List<long[]> watch = new ArrayList<>(), dumps = new ArrayList<>(), expects = new ArrayList<>(),
             trace = new ArrayList<>();
         List<String[]> expectRegs = new ArrayList<>();
-        String expectEnd;
+        String expectEnd, sameWrites;
     }
+    static final long STK_LO = 0xFFF9E000L, STK_HI = 0xFFF9F100L;
+    Map<String, Map<Long, Long>> finalWrites = new HashMap<>();
     int failures = 0;
 
     List<Case> parse(Path p) throws Exception {
@@ -80,6 +86,7 @@ public class LF79Emu extends GhidraScript {
                 case "pc": c.pc = num(t[1]); break;
                 case "reg": c.regs.add(new String[] {t[1], t[2]}); break;
                 case "mem": c.mems.add(new String[] {t[1], t[2], t[3]}); break;
+                case "fill": c.fills.add(new String[] {t[1], t[2], t[3]}); break;
                 case "stackarg": c.stackArgs.add(new String[] {t[1], t[2]}); break;
                 case "stub": c.stubs.put(num(t[1]), t.length > 2 ? num(t[2]) : null); break;
                 case "follow": c.follow.add(num(t[1])); break;
@@ -92,6 +99,7 @@ public class LF79Emu extends GhidraScript {
                 case "expect": c.expects.add(new long[] {num(t[1]), num(t[2]), num(t[3])}); break;
                 case "expectreg": c.expectRegs.add(new String[] {t[1], t[2]}); break;
                 case "expectend": c.expectEnd = t[1]; break;
+                case "samewrites": c.sameWrites = t[1]; break;
                 case "end":
                     if (c.pc == null) throw new IllegalArgumentException("case " + c.name + ": no pc");
                     out.add(c); c = null; break;
@@ -133,6 +141,7 @@ public class LF79Emu extends GhidraScript {
         Map<Long, String> inputs = new TreeMap<>();
         Map<Long, Integer> ioReads = new TreeMap<>();
         Set<Long> written = new HashSet<>();
+        Map<Long, Long> fin = new TreeMap<>();
         boolean[] armed = {false};
         final EmulatorHelper helper = emu;  // MemoryAccessFilter has its own 'emu' field
 
@@ -155,7 +164,10 @@ public class LF79Emu extends GhidraScript {
             @Override
             protected void processWrite(AddressSpace sp, long off, int size, byte[] v) {
                 if (!armed[0] || !sp.isMemorySpace()) return;
-                for (int i = 0; i < size; i++) written.add(off + i);
+                for (int i = 0; i < size; i++) {
+                    written.add(off + i);
+                    if (off + i < STK_LO || off + i >= STK_HI) fin.put(off + i, (long) (v[i] & 0xFF));
+                }
                 boolean show = c.watch.isEmpty();
                 for (long[] r : c.watch) if (off < r[1] && off + size > r[0]) show = true;
                 if (show) {
@@ -171,6 +183,11 @@ public class LF79Emu extends GhidraScript {
         emu.writeRegister("sr", 0);
         emu.writeRegister("fpscr", 0x00040001L);
         for (String[] r : c.regs) emu.writeRegister(r[0], BigInteger.valueOf(num(r[1])));
+        for (String[] f : c.fills) {
+            byte[] buf = new byte[(int) num(f[1])];
+            Arrays.fill(buf, (byte) num(f[2]));
+            emu.writeMemory(toAddr(num(f[0])), buf);
+        }
         for (String[] m : c.mems) emu.writeMemoryValue(toAddr(num(m[0])), (int) num(m[1]), num(m[2]));
         long sp0 = emu.readRegister("r15").longValue();
         for (String[] s : c.stackArgs) emu.writeMemoryValue(toAddr(sp0 + 4 * num(s[0])), 4, num(s[1]));
@@ -245,6 +262,20 @@ public class LF79Emu extends GhidraScript {
             StringBuilder sb = new StringBuilder(String.format("dump 0x%08X:", d[0]));
             for (byte y : b) sb.append(String.format(" %02X", y & 0xFF));
             out.println(sb);
+        }
+        finalWrites.put(c.name, fin);
+        if (c.sameWrites != null) {
+            Map<Long, Long> ref = finalWrites.get(c.sameWrites);
+            if (ref == null) throw new IllegalArgumentException("samewrites: no earlier case " + c.sameWrites);
+            List<String> diff = new ArrayList<>();
+            Set<Long> keys = new TreeSet<>(ref.keySet()); keys.addAll(fin.keySet());
+            for (long k : keys) if (!Objects.equals(ref.get(k), fin.get(k)))
+                diff.add(String.format("0x%08X %s/%s", k, ref.get(k) == null ? "-" : String.format("%02X", ref.get(k)),
+                    fin.get(k) == null ? "-" : String.format("%02X", fin.get(k))));
+            boolean ok = diff.isEmpty();
+            if (!ok) failures++;
+            out.println((ok ? "PASS" : "FAIL") + " samewrites " + c.sameWrites + " (" + fin.size() + " bytes"
+                + (ok ? ")" : "; differ: " + String.join(", ", diff.subList(0, Math.min(8, diff.size()))) + ")"));
         }
         if (c.expectEnd != null) {
             boolean ok = reason.startsWith(c.expectEnd);

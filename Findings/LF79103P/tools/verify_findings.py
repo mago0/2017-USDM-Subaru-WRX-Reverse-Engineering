@@ -105,5 +105,13 @@ check(words(0xD2A36, "0680add1"), "BASETIMING: 0xD2A36 movi20 #0xFFF8ADD1,r6 (ba
 check(b[0x350C0] == 6 and b[0x350C1] == 38, "BASETIMING: EGR active hysteresis 0x350C0 = 6, threshold 0x350C1 = 38")
 check(b[0x34931] == 0x80, "BASETIMING: model gate constant 0x34931 = 0x80 (compared at 0x10A3A6)")
 
+# FAILSAFE / U-06 (emu/specs/failsafe_u06.spec)
+check(words(0x8F810, "32091000"), "FAILSAFE: 0x8F810 bset.b #0,@(0,r2) (FFF892DA bit0)")
+check(words(0x8F86A, "32191000"), "FAILSAFE: 0x8F86A bset.b #1,@(0,r2) (FFF892DA bit1)")
+check(words(0x8F8FE, "32391000"), "FAILSAFE: 0x8F8FE bset.b #3,@(0,r2) (FFF892DA bit3; no bit2 setter)")
+check(u32(0x8E914) == 0xFFF99809, "FAILSAFE: evaluator entry gate literal 0x8E914 = FFF99809 (bit3 tested at 0x8E7EE)")
+check(all(u16(a) == 0x7A00 for a in (0x107D0, 0x107D2, 0x107D4)), "FAILSAFE: limits 0x107D0/0x107D2/0x107D4 = 0x7A00 (31232 = 6100 rpm)")
+check(u16(0x107CC) == 0x200 and u16(0x107CE) == 0x400, "FAILSAFE: hysteresis 0x107CC = 512 (100 rpm), idle margin 0x107CE = 1024 (200 rpm)")
+
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)

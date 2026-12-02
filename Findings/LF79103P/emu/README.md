@@ -39,6 +39,7 @@ Evidence specs (each case carries its own assertions):
 | Spec | Item | Result |
 |---|---|---|
 | `specs/basetiming_d60.spec` | BASETIMING / D-60 | 34 assertions pass: cal `0x37C0A` bit5 -> model arg n3 only; n3 = 0 forces permit 0 when every other gate passes; `FFF99846` bit1 bypass gives permit 1 with EGR Enable cleared (task and model level); permit -> detector enable r4; `FFF8ADD1` bit7 -> selector r6 and selected set `FFF8428A`/`FFF8428C` |
+| `specs/failsafe_u06.spec` | FAILSAFE / U-06 | 24 assertions pass: `FFF893A0` (bit0, bit1, all) changes no write of the base-timing caller (330 bytes); `FFF8926A` bit7, `FFF892DA` bit1 and bit2 each set the applied limit to 0x7A00; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only, never bit2, with all inputs 0xFF |
 
 Two-disassembler check: export Ghidra's SLEIGH decode of byte ranges and compare it with Capstone
 (boundaries, mnemonics, registers, PC-relative literal addresses):
@@ -48,8 +49,12 @@ devbox run -- Findings/LF79103P/emu/run_headless.sh script LF79Listing.java /tmp
 devbox run -- python3 Findings/LF79103P/tools/cross_decode.py /tmp/ghidra.tsv 10a02c-10a52a
 ```
 
-Ranges `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40` (EGR task, EGR model and detector, base-timing
-selector and caller): 4,363 instructions, 0 mismatches (Ghidra's `fmov.s` is treated as Capstone's `fmov`).
+| Ranges | Covers | Instructions | Mismatches |
+|---|---|---|---|
+| `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40` | EGR task, EGR model and detector, base-timing selector and caller (first part) | 4,363 | 0 |
+| `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` | DTC/fail-safe evaluator, rev-limit selector, base-timing caller (rest) | 3,668 | 0 |
+
+Ghidra's `fmov.s` is treated as Capstone's `fmov` (same encodings when FPSCR.SZ = 0).
 
 `import` creates the project, adds blocks `RAM` (`0xFFF80000`-`0xFFF9FFFF`) and `IO`
 (`0xFFFE0000`-`0xFFFFFFFF`, volatile), and disassembles from every start in `data/functions.csv`
