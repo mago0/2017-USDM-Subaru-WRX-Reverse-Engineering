@@ -11,11 +11,19 @@ confirmed from the Renesas SH7254R datasheet). In this image the CAN registers a
 `0xFFFFD000`–`0xFFFFDFFF` peripheral band (123 literal references spread across `0xFFFFD100`–`0xFFFFDF00`,
 consistent with a multi-channel RCAN mailbox + control layout), with some adjacent use at `0xFFFFE800`.
 
+- **Update (register transcription, first pass):** the per-channel register map is now transcribed and
+  machine-checked in `rcan_registers.md` (RCAN_A `0xFFFFD000`, RCAN_B `0xFFFFD800`, RCAN_C `0xFFFFE000`, same
+  offsets; mailbox *n* at `+0x100 + 0x20·n`), and the ROM's use of channel A is traced: init `0x3EB8`, mailbox
+  configuration `0x3CD0` with a ROM default table at `0x426C` (MB20 = RX `0x7E0`, MB21 = RX `0x7DF`, MB26 = TX
+  `0x7E8`; all others inactive), polled receive `0x614`, response transmit `0x7C6`. Channels B and C show almost no
+  use (only B's TEC/REC read helpers); bit-rate registers (BCR1/BCR0) were **not** found. The paragraph below is the
+  earlier, coarser statement and is superseded where the two differ.
 - RCAN-TL1 init follows the standard Renesas sequence (set `MCR` reset-request bit, poll `GSR` bit 3,
   clear `IRR`, program `BCR`/mailbox `LAFM`, release reset). We located the CAN register band but did
   **not** transcribe the exact per-channel MCR/GSR/BCR offsets against the SH7254R register map.
   Confidence: **Medium** (band identified), **Low** (exact register addresses / which channel is the
-  powertrain bus vs. the diagnostic bus).
+  powertrain bus vs. the diagnostic bus) — **superseded for register addresses by `rcan_registers.md` (High);
+  which channel is which bus remains open.**
 - Message data flows through the **A-DMAC alias region at `0xFFF88000`** (SH7254R default alias base):
   the RCAN mailboxes auto-copy to/from RAM there without CPU involvement, which is why `0xFFF88000`–
   `0xFFF8A000` are the hottest RAM pages in the whole image (see `memory_map.md`). Confidence: **High**.

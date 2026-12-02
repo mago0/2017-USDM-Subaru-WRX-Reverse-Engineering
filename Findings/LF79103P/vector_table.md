@@ -51,3 +51,14 @@ through the same low table plus the INTC priority registers; vectors 4–23 all 
 
 Confidence: **Confirmed** for the table layout, reset PC/SP, VBR/GBR = 0, and the jump target
 `main = 0xCA0`. The names of the three/two init routines are inferred from what they write (**High**).
+
+## Addendum — second (live) vector table at 0x1F0000 (found during RCAN transcription)
+
+The statement above that peripheral vectors are not a second ROM table is **incomplete**. After reset the
+application switches VBR: the routine at `0xD0C` does `ldc r2,vbr` at `0xD1C` with `r2` = literal `0x001F0000`
+(literal at `0xDD0`); the alternative branch (`0xD26`) loads VBR from the longword at ROM `0x68`, which is 0.
+The image at `0x1F0000` is a full vector table (same reset/SP header; `0xE8` catch-all in unused slots;
+68 of the first 512 entries are populated). The RCAN_A entries are at `0x1F0720`–`0x1F0734`
+(`0x1CE544`, `0x1CE55C`, default, `0x1CE574`, `0x1CE58C`, default); RCAN_B/RCAN_C entries are all default.
+Details and ISR targets: `rcan_registers.md` §3. Confidence: **High** (bytes read). Which runtime mode uses the
+VBR = 0 branch versus the `0x1F0000` branch is **not established** (Low).
