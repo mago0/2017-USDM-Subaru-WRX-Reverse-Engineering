@@ -77,6 +77,11 @@ for f in s0_verdicts s0_descriptors s0_references s0_harness_requests s0_endpoin
   fresh "$OUT/report/$f.csv" $D/$f.csv
 done
 
+stage "false functions.csv entries (s0_false_entries.py)"
+python3 $T/s0_false_entries.py --out "$OUT/s0_false_entries.csv" > "$OUT/false_entries.txt" 2>&1 \
+  && ok "$(cat "$OUT/false_entries.txt" | sed "s#$OUT/##")" || bad "s0_false_entries.py failed"
+fresh "$OUT/s0_false_entries.csv" $D/s0_false_entries.csv
+
 stage "test_s0_resolver.py"
 python3 $T/test_s0_resolver.py > "$OUT/tests.txt" 2>&1 && ok "$(tail -1 "$OUT/tests.txt")" \
   || { bad "test_s0_resolver.py: $(grep '^FAIL' "$OUT/tests.txt" | head -5 | tr '\n' ' ')"; }
