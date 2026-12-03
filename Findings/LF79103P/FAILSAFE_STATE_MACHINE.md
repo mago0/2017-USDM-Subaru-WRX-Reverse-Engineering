@@ -110,7 +110,7 @@ flowchart LR
         FS[DTC Fail-Safe bitmap 0x632F0]
     end
     ST[DTC status bitmap FFF81360]
-    EV[Evaluator FUN_0008E7EA\n0x8F5C0-0x8FAD0\ngate FFF99809.3 or FFF8B251 = 0xA5]
+    EV[Evaluator FUN_0008E7EA\nentry 0x8E7EA\ngate FFF99809.3 or FFF8B251 = 0xA5]
     EN --> EV
     FS --> EV
     ST --> EV
@@ -399,8 +399,7 @@ fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_p
 | Key-authentication (immobilizer-like) fuel cut: flag `FFF8ABFD` bit3 (RAM), logic in `FUN_000E4EA8` and `FUN_0009D418` | stock code | Fuel cut on failed key authentication (security logic) | STATIC (CAMPAIGN §4.1, `71b6285`) | keep stock; not analysed here; no calibration cell identified |
 | All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `FFF893A0` bit0 | STATIC (`can_diag.md` §3) | keep stock until the meaning of the bit0 cam-flag path (§4) is known |
 
-Proposed for `FLASH_DANGER_RANKING.md`: list the cells above as "protection-carrying, keep stock" (owner decision; not
-edited by this workstream).
+The same protection-carrying cells are already summarized in [FLASH_DANGER_RANKING.md §2.1](FLASH_DANGER_RANKING.md#21-protection-carrying-cells-keep-stock). Both summaries retain the keep-stock rule; a confirmed software path is not calibration-edit or flash authorization.
 
 ## 8. Open dependencies and notes
 
