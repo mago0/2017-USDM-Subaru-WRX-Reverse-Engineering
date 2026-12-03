@@ -96,6 +96,7 @@ esac
         'data/start_type_producer_static_crosscheck_ranges.txt',
         'data/start_type_producer_static_flow_agreement.csv',
         'emu/specs/start_type_producer_static.spec',
+        'tools/write_pipeline/ECU_BENCH_WIRING.md',
     ]
     for path in integration_paths:
         cases.extend([
@@ -105,7 +106,8 @@ esac
             ('integration tip moved ' + path, [path], False, 'BASE', 'OTHER'),
         ])
     cases.append(('mixed unapproved file', integration_paths + ['tools/write_pipeline/pipeline.py'], False, 'BASE', 'BASE'))
-    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd', 'feb6fb2', 'ec92d1a', '5cee064', '0c68d81', '6af26b0', 'dfd9fbb', '09d7515', 'c9edc7d']:
+    cases.append(('bench guide and index links', ['tools/write_pipeline/ECU_BENCH_WIRING.md', 'tools/write_pipeline/README.md', 'tools/write_pipeline/OBDX_PRO_QUALIFICATION.md', 'CAMPAIGN.md'], True, 'BASE', 'BASE'))
+    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd', 'feb6fb2', 'ec92d1a', '5cee064', '0c68d81', '6af26b0', 'dfd9fbb', '09d7515', 'c9edc7d', '8471f08']:
         changed = subprocess.check_output(['git', 'diff', '--name-only', commit + '^', commit], text=True).splitlines()
         assert changed and all(p.startswith(prefix) for p in changed)
         cases.append(('actual commit ' + commit, [p.removeprefix(prefix) for p in changed], True, 'BASE', 'BASE'))
