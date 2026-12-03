@@ -6,6 +6,11 @@ start,end,mask,ref,label
 0x0107D0,0x0107D1,0xFF,failsafe_protected_cells.csv; s2.1 row 1,Fail-Safe Rev Limit (Rail Pressure Fault)
 0x0107D2,0x0107D3,0xFF,failsafe_protected_cells.csv; s2.1 row 1,Fail-Safe Rev Limit (Injector Driver Fault)
 0x0107D4,0x0107D5,0xFF,failsafe_protected_cells.csv,Fail-Safe Rev Limit (Unused Fault Flag)
+0x034930,0x034930,0xFF,failsafe_protected_cells.csv; s2.1 row 8,EGR selected load upper bound / held hysteresis
+0x03511C,0x03511C,0xFF,failsafe_protected_cells.csv; s2.1 row 8,EGR selected load upper bound / held hysteresis
+0x035156,0x035255,0xFF,failsafe_protected_cells.csv; s2.1 row 8,EGR Target Rate Reduction Multiplier
+0x035286,0x035286,0xFF,failsafe_protected_cells.csv; s2.1 row 8,EGR vehicle-speed minimum / hysteresis
+0x035287,0x035287,0xFF,failsafe_protected_cells.csv; s2.1 row 8,EGR vehicle-speed minimum / hysteresis
 0x037C0A,0x037C0A,0x20,failsafe_protected_cells.csv,EGR Enable
 0x037C0B,0x037C0B,0x40,failsafe_protected_cells.csv,EGR permit gate selector (undefined in defs; not a second enable)
 0x049DB2,0x049DB3,0xFF,failsafe_protected_cells.csv; s2.1 row 3,Rail Pressure Fail-Safe Target B

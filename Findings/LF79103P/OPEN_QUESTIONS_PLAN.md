@@ -83,7 +83,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-14 Intake Cam Target 1B (TGV Open, Normal, Sea Level)** (0x044570) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
 - **D-15 Intake Cam Target 2A (TGV Open, High Pedal, Altitude)** (0x046af8) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
 - **D-16 Intake Cam Target 2B (TGV Open, High Pedal, Sea Level)** (0x0447f0) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
-- **D-17 EGR Enable Vehicle Speed Minimum** (0x035286) — CONFIRMED (CAMPAIGN.md §4 EGRVSS): see cluster `EGRVSS` below.
+- **D-17 EGR Enable Vehicle Speed Minimum** (0x035286) — CONFIRMED (CAMPAIGN.md §4.1 EGRVSS two-tool + emulator): see cluster `EGRVSS` below.
 - **D-20 Catalyst Heating Readiness Idle Stability Time** (0x031d1a) — CONFIRMED (readiness time and resolved flag consumers) (CAMPAIGN.md §4 CAT): see cluster `CAT` below.
 - **D-23 Cranking Fuel RPM Multiplier (TGV Closed)** (0x012a52) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
 - **D-24 Cranking Fuel RPM Multiplier (TGV Open)** (0x012ae2) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
@@ -112,7 +112,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **G-18 Throttle Opening from Target Torque (TGV Open, EGR, Monitor)** (0x0532aa) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-19 Idle Speed Target (In Drive, AT/CVT)** (0x02d33b) — REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car) (CAMPAIGN.md §4 ATCVT): see cluster `ATCVT` below.
 - **U-01 Pedal Limits Disable** (0x0625c3) — IN PROGRESS (CAMPAIGN.md §4 PEDALLIM): see cluster `PEDALLIM` below.
-- **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — IN PROGRESS (CAMPAIGN.md §4 EGRREQ): see cluster `EGRREQ` below.
+- **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — CONFIRMED (CAMPAIGN.md §4.1 EGRREQ request and multiplier path): see cluster `EGRREQ` below.
 - **U-06 DTC [Fail-Safe] switches (all codes)** (—) — REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead) (CAMPAIGN.md §4 FAILSAFE): see cluster `FAILSAFE` below.
 
 ## 4. Items by evidence type
@@ -187,7 +187,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-17 | EGR Enable Vehicle Speed Minimum (0x035286) | "EGR is only enabled when the car is moving at least this fast (vehicle speed signal inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7911 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66941` | CONFIRMED (CAMPAIGN.md §4 EGRVSS) |
+| D-17 | EGR Enable Vehicle Speed Minimum (0x035286) | "EGR is only enabled when the car is moving at least this fast (vehicle speed signal inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7911 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66941` | CONFIRMED (CAMPAIGN.md §4.1 EGRVSS two-tool + emulator) |
 
 #### `CRUISE_MAX` — phase S1, 6 item(s)
 
@@ -408,7 +408,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-03 | EGR Target Rate Reduction Multiplier (0x035156) | "When the request is active is not known." | `definitions/romraider/FA20DIT_RomRaider.xml:7863 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66908` | IN PROGRESS (CAMPAIGN.md §4 EGRREQ) |
+| U-03 | EGR Target Rate Reduction Multiplier (0x035156) | "When the request is active is not known." | `definitions/romraider/FA20DIT_RomRaider.xml:7863 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66908` | CONFIRMED (CAMPAIGN.md §4.1 EGRREQ request and multiplier path) |
 
 #### `PEDALLIM` — phase S3, 1 item(s)
 

@@ -137,6 +137,23 @@ check(0x16203C in {int(l.split(",")[0], 16) for l in open(__import__("os").path.
 check(words(0x1623AC, "d4c66040c8800139") and u32(0x1626C8) == 0xFFF8AE6E,
       "CAM: 0x1623AC mov.l ->FFF8AE6E; mov.b @r4,r0; tst #0x80,r0; movrt r1 (1x/2x flag as a boolean)")
 
+# EGRREQ / U-03 multiplier consumer (emu/specs/egrreq_multiplier_u03.spec)
+check(b[0x68F00] == 16 and b[0x68F08] == 16 and u32(0x68F04) == 0x35256
+      and u32(0x68F0C) == 0x35276 and u32(0x68F10) == 0x35156,
+      "EGRREQ: descriptor 0x68F00 is 16x16, Y 0x35256 / X 0x35276 / data 0x35156")
+check(b[0x35156:0x35256].count(255) == 244 and b[0x3517C] == 114 and b[0x3518A] == 203,
+      "EGRREQ: stock table has 244 cells at 255 and 12 lower cells; selected minimum 114 / maximum non-255 203")
+check(words(0x109AEA, "04608f0002011b307218420b655d"),
+      "EGRREQ: lookup 0x1B3018 of descriptor 0x68F00; Y unsigned r5 / X unsigned r4")
+check(u16(0x35154) == 500 and b[0x352B2] == 64 and u32(0x109C24) == 0x35154 and u32(0x109C2C) == 0x352B2,
+      "EGRREQ: consumer threshold 500 and downward slew step 64")
+check(words(0x109B3C, "654c35278b02") and words(0x109BFA, "8412660352f72260") and words(0x109C16, "301140028014"),
+      "EGRREQ: mode 0 selects max(table, previous - step), outputs FFF85212 and updates previous FFF85214")
+check(words(0x108FC6, "0d80b05e") and words(0x108FCC, "c840") and words(0x108FD6, "c820")
+      and words(0x109000, "0201109b72dc"),
+      "EGRREQ: caller tests FFF8B05E bits 6 and 5, then calls FUN_00109ADC")
+check(words(0x1092D4, "f982") and words(0x1092DC, "f982") and words(0x1092E2, "f982"),
+      "EGRREQ: downstream FUN_00109298 multiplies the three byte factors")
 # EGRREQ / U-03 request flag FFF8B05E bit5 (emu/specs/egrreq_u03.spec)
 check(words(0x146C04, "3c592000"), "EGRREQ: 0x146C04 bst.b #5,@(0,r12) sets FFF8B05E bit5 (FUN_001469C0, from FUN_00146F50)")
 check(words(0x146880, "0680b05c") and words(0x14688C, "36590002"),
@@ -161,6 +178,27 @@ check(words(0x31D0, "0501200004006000b1d30009660d05005aa536508b0d"),
 check(u16(0x1FFFE0) == 0x5AA5 and u16(0x1FFFE2) == 0x5AA5 and u32(0xA4DB4) == 0x1FFFE0 and u32(0xA4DB8) == 0x1FFFE2,
       "CHECKSUM: background check FUN_000A4C0C loads expected-sum words 0x1FFFE0/0x1FFFE2 (both 0x5AA5)")
 
+# EGR gate selector 0x37C0B bit6 (emu/specs/egr_gate_selector.spec)
+check(words(0x108CEA, "0e307c0a") and words(0x108D7A, "84e1c840"),
+      "EGR gate selector: caller reads 0x37C0B bit6 from 0x37C0A + 1")
+check(words(0x10A388, "84f3") and words(0x10A38C, "8d02"),
+      "EGR gate selector: clear selector bypasses the load condition at 0x10A388")
+check(b[0x3511C] == 250 and b[0x34930] == 5 and u32(0x10A328) == 0x34922 and u32(0x10A32C) == 0x3511C,
+      "EGR gate selector: stock load upper bound 250; held hysteresis 5")
+check(words(0x10A1E4, "01805226") and words(0x10A210, "32e18000") and words(0x10A216, "36270639"),
+      "EGR gate selector: FFF85226 selects held threshold; unsigned load cmp/gt then movrt is inclusive")
+check(words(0x10A4B2, "60638082"),
+      "EGR gate selector: load comparator r6 stored to FFF85226")
+# EGRVSS / D-17 (emu/specs/egrvss_d17.spec)
+check(b[0x35286:0x35288] == bytes([2, 1]), "EGRVSS: stock minimum 0x35286 = 2, hysteresis 0x35287 = 1")
+check(words(0x108E30, "02909835") and words(0x108E34, "3e218000") and words(0x108E38, "2fe6"),
+      "EGRVSS: caller loads unsigned FFF99835 and pushes vehicle speed at 0x108E38")
+check(words(0x10A302, "0c80522c") and words(0x10A30A, "08305286"),
+      "EGRVSS: speed latch FFF8522C and calibration 0x35286 read in permit model")
+check(words(0x10A314, "3e02") and words(0x10A31E, "3e08") and words(0x10A330, "32818000") and words(0x10A336, "3e23"),
+      "EGRVSS: held threshold subtracts hysteresis with zero floor; fresh threshold is unsigned; speed cmp/ge")
+check(words(0x10A4A2, "08805224") and words(0x10A4C8, "60238088"),
+      "EGRVSS: comparator r2 stored to FFF8522C (FFF85224 + 8)")
 # EGR-enable permit and FFF893A0 bit0 path (emu/specs/egr_permit.spec, emu/specs/failsafe_bit0_path.spec)
 check(b[0x37C0B] & 0x40 != 0, "EGR permit: 0x37C0B bit6 set in stock (permit p3: adds FFF8ABB6 <= 0xFA; not a second enable)")
 check(words(0x12133A, "38092002"), "FAILSAFE bit0: 0x12133A bst.b #0,@(2,r8) stores FUN_00128DE4 output to FFF8919E bit0")

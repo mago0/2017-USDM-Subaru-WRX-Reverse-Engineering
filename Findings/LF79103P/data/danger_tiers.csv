@@ -14,6 +14,9 @@ storageaddress,name,tier,refs
 0x012AE2,Cranking Fuel RPM Multiplier (TGV Open),1,s1 #1 SCALE255
 0x0131A2,Warm-Up Enrichment (TGV Open),1,s1 #3 FUEL_ROLE
 0x022B36,DAM Step Gain (FLKC Cell),1,s1 #4 DAM
+0x03511C,EGR Enable Load Maximum,2,s2.1 failsafe_protected_cells.csv; s2.1 row 8
+0x035156,EGR Target Rate Reduction Multiplier,2,s2.1 failsafe_protected_cells.csv; s2.1 row 8
+0x035286,EGR Enable Vehicle Speed Minimum,2,s2.1 failsafe_protected_cells.csv; s2.1 row 8
 0x037C0A,EGR Enable,2,s2.1 failsafe_protected_cells.csv; s2.1 row 7
 0x037C0A,Transmission Coding: From Input Port,2,s2.1 failsafe_protected_cells.csv; s2.1 row 7
 0x049DB2,Rail Pressure Fail-Safe Target B,2,s2.1 failsafe_protected_cells.csv; s2.1 row 3

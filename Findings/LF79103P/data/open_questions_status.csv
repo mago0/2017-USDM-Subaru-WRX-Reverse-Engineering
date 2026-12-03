@@ -15,7 +15,7 @@ D-13,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAI
 D-14,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
 D-15,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
 D-16,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
-D-17,CONFIRMED,CAMPAIGN.md §4 EGRVSS
+D-17,CONFIRMED,CAMPAIGN.md §4.1 EGRVSS two-tool + emulator
 D-18,NOT STARTED,CAMPAIGN.md §5 TGV
 D-19,NOT STARTED,CAMPAIGN.md §5 TGV
 D-20,CONFIRMED (readiness time and resolved flag consumers),CAMPAIGN.md §4 CAT
@@ -101,7 +101,7 @@ G-18,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4
 G-19,REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car),CAMPAIGN.md §4 ATCVT
 U-01,IN PROGRESS,CAMPAIGN.md §4 PEDALLIM
 U-02,NOT STARTED,CAMPAIGN.md §5 VDCFLAG
-U-03,IN PROGRESS,CAMPAIGN.md §4 EGRREQ
+U-03,CONFIRMED,CAMPAIGN.md §4.1 EGRREQ request and multiplier path
 U-04,NOT STARTED,CAMPAIGN.md §5 CAN370
 U-05,NOT STARTED,CAMPAIGN.md §5 CAN280
 U-06,REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead),CAMPAIGN.md §4 FAILSAFE
