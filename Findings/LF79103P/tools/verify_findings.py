@@ -566,6 +566,23 @@ check(words(0x89C, "4485047b"),
       "FAILSAFE P0088: clipu.w r4 plus rtv/n r4 saturates counters rather than wrapping; MAX controls checked")
 check(u32(0x82FEC) == 0xFFF8A18A and words(0x82F16, "8b6b") and words(0x82FF0, "d78f"),
       "FAILSAFE P0088: linear screen hit82FEE is a pointer halfword; real non-delayed bf82F16 targets code82FF0")
+# REVCUT stock reset predicate and native caller (emu/specs/revcut_reset.spec).
+check(tuple(u16(a) for a in range(0x24316, 0x2431E, 2)) == (34304, 34304, 34304, 34304) and words(0xC9ED0, "00204316401e"),
+      "REVCUT: four equal stock RPM words and actual GBR24316 setup; physical RPM units not independently anchored")
+check(b[0x243DA] == 255 and b[0x243DB] == 0 and words(0xC9F14, "0a8040c466a02668890cc4c56203c4c4320cc4c5660c642c34638901040000ffa0033147c4c4660c3167063926688901"),
+      "REVCUT: stock speed-byte threshold255/hysteresis0 selects the full pair for representable unsigned-byte arguments")
+check(words(0xC9F44, "a001c503c501") and words(0xC9F56, "a001c502c500"),
+      "REVCUT: full entry/read2431C and reset/read2431A have distinct native sites; equal-word identity controls do not patch calibration")
+check(words(0xC9F4A, "67ed620d3723022926688901a001c502c500610322288f02e40184a1640322288b08621d37278905c566670d62bd32738900e400"),
+      "REVCUT: activation has priority; otherwise reset requires RPM<=reset and MAP<ceiling, else preserve prior latch")
+check(u16(0x243E2) == 39603 and words(0xC9F72, "c566670d62bd32738900e400"),
+      "REVCUT: stock MAP reset ceiling and strict native comparison; no pressure/time unit inference")
+check(words(0xC9EE2, "626d622b615c05f0830032538f04e500652307007d00357c07f0830032738f04e60007007d00327c6623"),
+      "REVCUT: H=max(0,32000-u16 offset) is computed without unsigned underflow")
+check(words(0xC9F7E, "604380a1644c24488d0164c36453654d62dd35238d0252f8a001224122d12a604f17"),
+      "REVCUT: each request replaces its own candidate before unsigned minimum; both active can replace a stricter prior")
+check(words(0xCDE72, "02010c9f72c4c5a665030b80d42464b1c5ba6603d3c1420b6731") and u32(0xCE18C) == 0xFFF89384,
+      "REVCUT: real caller supplies D424/B54E/B576/89384 and safely reads MAP indirectly in jsr delay slot; output B492 checked")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

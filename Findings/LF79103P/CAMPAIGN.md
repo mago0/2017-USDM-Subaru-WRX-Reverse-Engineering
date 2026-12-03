@@ -175,6 +175,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-03 | This REVCUT commit | Prove stock absolute reset/activation/MAP predicate, equal-word source identity, numeric candidate replacement and native caller sequences: 69 cases / 274 assertions, 2,610 two-tool records, eight byte checks. Raw hold-band direction is bounded; injector return, cadence and physical cut-per-bounce remain unproven. No tuning authorization. |
 | 2026-12-03 | This P0088 commit | Close raw high/deviation threshold, qualification, hysteresis/count and named diagnostic binding: 45 cases / 211 assertions, 3,562 two-tool records, nine byte checks. Same P0088 code has distinct absolute/deviation protection routes; units/cadence/physical response unproven. Keep stock. |
 | 2026-12-03 | (this commit) | Docs-only rail-target cross-references against integrated `f1b86fe` / original `ec92d1a`: A/B predicates, raw replacement/output and physical/B-liveness limits linked in the EGR handling matrix, DTC map and timing notes; old bit2 lifetime wording bounded to the known evaluator |
 | 2026-12-03 | `278efa3` | Docs-only P0088 audit: qualify rev-limit table, handling/DTC map, diagrams and danger overview by the proven bit7 predicate; mark absolute-high/deviation-high routing pending integrated threshold proof; no protection changes |
@@ -291,7 +292,7 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (accepted quantity/gear-advice role) / **UNDECIDABLE-STATIC** (absolute unit) | Prior quantity confidence retained; absolute unit unanchored | §4.1 final GKWH attempt; 2 stock cases / 21 assertions, 993 reachable records with 5 explicit KNOWN-SZ differences (0 unclassified mismatches), 5 scoped byte checks. No independent absolute C-unit anchor in the inspected descriptor/helper/consumer boundary; exported downstream consumers not exhausted. |
 | `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **CONFIRMED** (selection, units, upper bound on cruise speed) / **UNDECIDABLE-STATIC** (effect when exceeded) | High / Low | `FUN_00173170` picks one of the six by units bit `FFF8AE71` bit0 (km/h when 0), option `FFF81274` bit4 and alternate `FFF8B119` bit2, indexed by meter code `FFF8AE56` → `FFF8C0B2`; three cruise monitors test cruise vehicle speed `FFF8C0B6` > `C0B2`. All tables are km/h; the mph-meter table holds whole-mph limits. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/cruise_max_d67_d72.spec` (23). §4.1, commit `c8d66d6` |
 | `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
-| `REVCUT` | 1 | G-01 | S1 | **NOT STARTED** | — |  |
+| `REVCUT` | 1 | G-01 | S3 | **UNDECIDABLE-STATIC** (fuel-return/cut-per-bounce wording); raw reset/MAP predicate and held-RPM-band direction proven | High (raw software) | `FUN_000C9EC4` and real caller `FUN_000CD818`: 69 cases / 274 assertions, 2,610 two-tool records and eight byte checks. Activation priority and MAP gate qualify the absolute reset threshold. Native output is the numeric intermediate `FFF8B492`, not a proven injector-return event; see newest §4.1 REVCUT. All controls remain stock. |
 | `FILM` | 1 | G-02 | S1 | **CONFIRMED** | High | Rise → difference added to every cylinder's fuel, then decays ×k per injection of that cylinder; k = `0xFC40` (0.985) from undefined tables `0x3CFBB`/`0x3D00B`/`0x3CFFB`; a fall is floored at 0 (lower limit `0x3D070`). Ghidra + Capstone cross-decode (0 mismatches), 11 `verify_findings.py` assertions, `emu/specs/film_g02.spec` (52). §4.1, commit `920f737` |
 | `DFC_AC` | 12 | G-03 … G-14 | S2 | **NOT STARTED** | — |  |
 | `ATCVT` | 1 | G-19 | S1 | **REFUTED** (no transmission-coding gate) / **UNDECIDABLE-STATIC** (how often it applies on the car) | Medium | The only reader `FUN_00102430` uses `0x2D33B` when `FFF8ADA4` bit4 (previous cycle) is set; bit4 = idle-state bit0 OR (NOT latch bit2 AND undefined cal `0x2ADE5` bit1), and that cal bit is set on this 6MT ROM, so the path is reachable on the manual calibration. Two-tool cross-decode (0 mismatches), 3 `verify_findings.py` assertions, `emu/specs/atcvt_g19.spec` (18). §4.1, commit `d3594d8` |
@@ -300,6 +301,58 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; no known evaluator setter for `FFF892DA.2`; global activation unproven) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (stock-enabled P0087/P0088 deviation terms; P0088 high/deviation split confirmed in §5.3) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; the known evaluator does not set `FFF892DA` bit2, although the rev-limit and B rail-target consumers read it; global stock activation is unproven (see `FAILSAFE_STATE_MACHINE.md` §5.2). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. Limp-cap component follow-through: `0x1078C` / `0x107AC` selectors and numeric effects at `FFF8B5CE` / `FFF8C230` are confirmed by 188 cases / 526 assertions, 4,462 two-tool records and 8 checks; see newest §4.1. Both curves and coupled conversion words stay stock. Rail-target follow-through: `0x49DB4` / `0x49DB2` raw flag selectors, minimum and `FFF8C062` output are confirmed by 70 cases / 152 assertions, 3,007 two-tool records and 6 checks. The pair and post-selector controls remain stock; broader physical behavior stays bounded. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### REVCUT / G-01 - raw reset predicate proven; full cut-per-bounce wording bounded - 2026-12-03
+The guide's `A09.md:131` example says 7000, or 6850 for a longer cut per bounce (inferred).
+The scoped native result is an absolute reset predicate, not a measured duration or a global fuel-return guarantee.
+
+**Reader and stock identity.** `FUN_000C9EC4` installs GBR `0x24316`. The four mapped words at `0x24316`,
+`0x24318`, `0x2431A` and `0x2431C` all equal 34304 (nominal 6700 RPM from the definitions).
+Stock speed-mode bytes `0x243DA=255`, `0x243DB=0` select the full pair for every representable unsigned-byte
+argument, with either tested prior mode. Stage-pair branches still exist; they are not activated by edited calibration.
+Entry uses `0x2431C` via native read `0xC9F46`; reset uses `0x2431A` via `0xC9F58`.
+Two positive native-read stops observe GBR and sign-extended R0=`FFFF8600`; matched alternative-read-site
+controls RETURN without visiting `0xC9F48` / `0xC9F5A`. Equal numeric values alone do not identify the source.
+
+**Local latch.** For the stock full-pair selection, with unsigned-word inputs `r` and `m`:
+- If `r >= entry`, set latch `FFF840C5=1`. Activation has priority over reset.
+- Otherwise, if `r <= reset` **and** `m < MAP_reset`, clear the latch; otherwise preserve its prior Boolean state.
+- The mapped MAP reset word `0x243E2` is 39603. Equality holds an existing latch; high MAP alone does not
+  activate an inactive one. At stock entry=reset=34304, the effective clear edge is therefore `r<=34303`,
+  not equality at 34304, and only with MAP input below 39603.
+- With activation fixed, the clear-RPM bound is `min(entry-1, reset)` for this positive activation value.
+  Lowering reset cannot clear this latch earlier along an otherwise identical MAP-compliant falling-RPM trace;
+  raising it cannot widen the held-RPM band. Raising reset at/above activation is clipped by activation priority.
+  This direction is decoded from the inequalities, **not** established by emulating non-stock scalar values.
+  Coupled guide edits to activation/reset are not independently validated by this result.
+
+**Numeric output, not a universal cap.** Let `P=u16 prior` and `H=max(0,32000-u16 offset)`.
+The two candidates are `A=H if latch else P` and `B=H if the other request else P`; output is their unsigned minimum.
+Both requests active replace both candidates: prior1000/offset10000 returns22000, not1000. Releasing this latch
+also does not remove the other request. No output percentage, torque unit, injector mask or physical fuel flow is inferred.
+
+**Native caller.** `FUN_000CD818` supplies R4 from `FFF8D424`, prior from `FFF8B54E`, offset from `FFF8B576`,
+MAP argument from `FFF89384`, the byte argument from `FFF99835`, and the other request from `FFF8ABDB.6`.
+The actual output slot is `FFF8B492`. Whole-caller cases verify that slot without pre-seeding the result or
+forcing the competing-request producer. Falling-RPM prefix sequences 34305 ->34304 ->34303 retain/retain/clear
+with MAP39602, but retain through the final sample with MAP39603. These are invocation sequences, not time samples.
+`FFF99835` is not supplied in caller fixtures; neither `FFF99846` nor `FFF8ABFD` is supplied or forced anywhere.
+The slot's later consumption does not by itself prove actual injector return or complete car reachability.
+
+**Evidence and verdict.** `emu/specs/revcut_reset.spec`: **69 cases / 274 assertions**, 67 RETURNED and two
+intentional native-read STOPAT cases, no hard gates. Two independent reachable graphs (component109, caller2501)
+and full instruction comparison: **2,610 records, zero address/length disagreements, instruction mismatches or
+known-mode exceptions**. Both catalog screens and all 13 reached fragments pass the unchanged detector.
+Artifacts: `data/revcut_reset_{crosscheck.tsv,crosscheck_ranges.txt,flow_agreement.csv}`. These selected graphs
+are not a complete fresh comparison of every callee executed by the whole caller. Eight byte-verifier checks.
+
+Raw predicate, source identity, replacement semantics, caller slot and conditional held-RPM-band direction
+are confirmed. G-01's full fuel-return/cut-per-bounce claim is **UNDECIDABLE-STATIC within this inspected
+numeric-limiter boundary**: independent physical unit/sensor anchors, scheduler cadence, downstream injector
+actuation, real RPM/MAP trajectory and elapsed cut/feel are not established. Keep all four RPM words,
+speed threshold/hysteresis, MAP ceiling and other protection controls stock. No ROM/catalog/harness-policy
+changes, call stubs, auth/key stimuli, hardware, live fault provocation, calibration patch or flash authorization.
+
 
 #### FAILSAFE P0088 high/deviation detector - raw contract confirmed - 2026-12-03
 The next Tier 2 defs-only pair after the rail targets is traced through `FUN_00082B9E`, the shared

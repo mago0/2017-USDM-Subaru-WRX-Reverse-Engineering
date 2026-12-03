@@ -105,6 +105,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-70 Cruise Maximum Speed (mph Meter)** (0x04bdfc) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-71 Cruise Maximum Speed (mph Meter, Meter Cruise Option)** (0x04be7c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-72 Cruise Maximum Speed (mph Meter, Meter Cruise Option, Alternate)** (0x04be3c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
+- **G-01 Rev Limit Full Cut Reset RPM** (0x02431a) — UNDECIDABLE-STATIC (fuel return/cut duration; raw reset-MAP predicate and RPM hold-band direction proven) (CAMPAIGN.md §4.1 REVCUT): see cluster `REVCUT` below.
 - **G-02 Transient Fuel Film Target** (0x03d0a6) — CONFIRMED (CAMPAIGN.md §4 FILM): see cluster `FILM` below.
 - **G-15 Throttle Opening from Target Torque (TGV Closed, Monitor)** (0x04f878) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-16 Throttle Opening from Target Torque (TGV Open, Monitor)** (0x04f414) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
@@ -238,7 +239,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| G-01 | Rev Limit Full Cut Reset RPM (0x02431a) | "\| **Rev Limit Full Cut Reset RPM** \| 6,700 \| 7,000 (or 6,850 for a longer cut per bounce, inferred) \|" | `docs/guide/A09.md:131` | NOT STARTED (CAMPAIGN.md §4 REVCUT) |
+| G-01 | Rev Limit Full Cut Reset RPM (0x02431a) | "\| **Rev Limit Full Cut Reset RPM** \| 6,700 \| 7,000 (or 6,850 for a longer cut per bounce, inferred) \|" | `docs/guide/A09.md:131` | UNDECIDABLE-STATIC (fuel return/cut duration; raw reset-MAP predicate and RPM hold-band direction proven) (CAMPAIGN.md §4.1 REVCUT) |
 
 #### `BASETIMING` — phase S2, 1 item(s)
 
