@@ -63,6 +63,8 @@ The harness hash-checks the stock ROM before and after each run. Calibration cha
 
 ## 5. Protection boundary for the physically deleted EGR case
 
+The existing [EGR-delete protection note](FAILSAFE_STATE_MACHINE.md#621-detection-boundary-and-stock-cell-ledger) separates P0400/P0403 monitor detection from the proven handling of synthetic current statuses and links the stock cell ledger. The EGR-active detector described here is not proof of either fault monitor's sensor thresholds, debounce or readiness. Those detection contracts and actual delete-case state remain UNDECIDABLE-STATIC within the cited evidence.
+
 The physical absence of EGR does not prove the firmware's EGR-active flag is clear. Evaluate the documented switch, bypass, task and selector conditions rather than treating hardware state as a substitute for firmware state.
 
 P0400/P0403 Enabled and Fail-Safe cells are separate from EGR Enable and from base-timing selection. P0400 current status also directly sets `FFF891B8` bit7, an EGR-permit inhibit independent of its Fail-Safe membership. P0403 contributes to that group through Enabled AND status; stock Enabled is clear. Both statuses can separately feed the shared bit0 through their stock Fail-Safe masks. `FAILSAFE_STATE_MACHINE.md` §6.2 records the two-tool and 60-assertion offline proof; the emulator overlays are not delete-tune settings. `FAILSAFE_STATE_MACHINE.md` §6.1 records their stock values and the shared `FFF893A0` bit0 cam-flag path. These findings do not establish that suppressing a DTC has no other effect.

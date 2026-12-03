@@ -310,7 +310,7 @@ Related EGR controls (not DTCs), from `CAMPAIGN.md` §4.1 BASETIMING:
 
 | Item | Address | Stock | What is known | Evidence |
 |---|---|---|---|---|
-| EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 | With `FFF99846` bit1 clear, clearing the enable makes permit zero; after the producer updates EGR-active, the normal selector branch uses EGR-off timing. Diagnostic bypass, stale task outputs and the separate pedal-released branch prevent an unconditional map guarantee; see `egr_timing_path.md` | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) |
+| EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 (byte `0x20`) | With `FFF99846` bit1 clear, clearing the enable makes permit zero; after the producer updates EGR-active, the normal selector branch uses EGR-off timing. Diagnostic bypass, stale task outputs and the separate pedal-released branch prevent an unconditional map guarantee; see `egr_timing_path.md` | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) |
 | Gate selector (undefined in defs; earlier called a "second EGR enable", corrected) | `0x37C0B` bit6 | 1 (byte `0x45`) | Not an enable. When set it requires `FFF8ABB6` <= 250 fresh / 255 held (`FFF85226`); clearing it ignores only that condition, not EGR Enable or fault inhibits | STATIC + EMULATOR (`egr_gate_selector.spec`, 57 assertions; CAMPAIGN §4.1 EGRGATE) |
 | EGR Target Rate Reduction Multiplier | `0x35156-0x35255` | 114-255 (244 cells at 255) | In caller mode 0, both `FFF8B05E` bits 5/6 and `FFF8B924` >= 500 gate the table; otherwise hold/reset. Output `FFF8ADDB` feeds downstream EGR factors; keep stock | STATIC + EMULATOR (`egrreq_multiplier_u03.spec`, 109 assertions; CAMPAIGN EGRREQ) |
 | EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Inclusive speed gate inside `FUN_0010A02C`: 2 km/h fresh, 1 km/h while `FFF8522C` is set; keep both bytes stock | STATIC + EMULATOR (`egrvss_d17.spec`, 18 assertions; CAMPAIGN EGRVSS) |
@@ -363,6 +363,21 @@ Two-tool evidence is Ghidra SLEIGH + Capstone over `8e7ea-8f62c` (1,662 instruct
 
 **UNDECIDABLE-STATIC for this physical delete case:** active calibration, monitor execution/readiness/status retention, runtime bypass/task state and physical cam/ignition effects require the observations in `CAMPAIGN.md` §4.1 EGR-delete protection handling. Stock emulation cannot validate an existing third-party tune. No diagnostic clears, actuator tests, forced faults or flash operations are performed or proposed.
 
+
+### 6.2.1 Detection boundary and stock cell ledger
+
+**Detection is not the same as handling an existing status.** The integrated [EGR consumer proof](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/6b360a26ae147155c08a644ac6c92fc6d542dd61) and the 18-case / 60-assertion fixture above start from synthetic current-status bits. They prove the evaluator/permit/cam paths, not the EGR monitors' sensor-to-fault decisions.
+
+| Monitor label from the definitions | Proven status-consumer input | Detection contract not established by the cited proof |
+|---|---|---|
+| P0400 EGR Flow | `FFF81372` bit4; its direct EGR inhibit and separate masked shared-flag path are described above | Which measured/modelled flow quantity, comparison, threshold, qualification and debounce generate the status; whether physical EGR absence generates it in a particular calibration/operating state |
+| P0403 EGR Control Circuit | `FFF813B8` bit2; stock Enabled filters the inhibit contribution, not its separate Fail-Safe-mask contribution | Which electrical observation, threshold, qualification and debounce generate the status; actual monitor execution, retention and readiness with stock Enabled = 0 or an unidentified third-party calibration |
+
+These detection and live-state questions remain **UNDECIDABLE-STATIC within the cited evidence**. The EGR-active detector `FUN_0010A4D4` and output `FFF8ADD1` bit7 in `egr_timing_path.md` describe permit/rate-dependent software state; that result is not a P0400/P0403 fault-detection contract or a measurement of actual EGR flow. Neither a missing valve nor an absent reported code identifies the monitor or timing-map state.
+
+[§6.1](#61-egr-related-dtcs) is the stock cell ledger: EGR Enable `0x37C0A` bit5 and gate selector `0x37C0B` bit6 are distinct from P0400 Enabled / Fail-Safe (`0x4CA82` / `0x63302`, mask `0x10`) and P0403 Enabled / Fail-Safe (`0x4CAC8` / `0x63348`, mask `0x04`). Stock bytes are `0x20`, `0x45`, `0xD9`, `0xD0`, `0xF8` and `0x84`, respectively. The gate selector is not a second EGR enable. Keep stock includes retaining P0403 Enabled = 0; it does not mean changing every diagnostic bit to one.
+
+The [handling matrix](#62-physically-deleted-egr---protection-handling-analysis), [keep-stock table](#7-keep-these-protections-intact) and `data/failsafe_protected_cells.csv` remain unchanged in policy. EGR inhibit/shared-cam flags do not by themselves establish the separate limp-cap, rail-target or P0088 rev-limit predicates. Conversely, distinct selectors do not prove that all upstream sources or physical outcomes are independent. Do not infer that altering an EGR/DTC cell would preserve unrelated protection, clear retained status, complete readiness or validate a third-party tune. No ROM edits, suppression settings or flash operations are proposed.
 
 ## 7. Keep these protections intact
 
