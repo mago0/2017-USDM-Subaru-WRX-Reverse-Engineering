@@ -85,8 +85,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-16 Intake Cam Target 2B (TGV Open, High Pedal, Sea Level)** (0x0447f0) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
 - **D-17 EGR Enable Vehicle Speed Minimum** (0x035286) — CONFIRMED (CAMPAIGN.md §4.1 EGRVSS two-tool + emulator): see cluster `EGRVSS` below.
 - **D-20 Catalyst Heating Readiness Idle Stability Time** (0x031d1a) — CONFIRMED (readiness time and resolved flag consumers) (CAMPAIGN.md §4 CAT): see cluster `CAT` below.
-- **D-23 Cranking Fuel RPM Multiplier (TGV Closed)** (0x012a52) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
-- **D-24 Cranking Fuel RPM Multiplier (TGV Open)** (0x012ae2) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
+- **D-23 Cranking Fuel RPM Multiplier (TGV Closed)** (0x012a52) — REFUTED (three independent /255 stages) / UNDECIDABLE-STATIC (per-table allocation; independent factor anchor absent in inspected consumers) (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
+- **D-24 Cranking Fuel RPM Multiplier (TGV Open)** (0x012ae2) — REFUTED (three independent /255 stages) / UNDECIDABLE-STATIC (per-table allocation; independent factor anchor absent in inspected consumers) (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
 - **D-34 Warm-Up Enrichment (TGV Open)** (0x0131a2) — CONFIRMED (path); warm-up Y axis identified (engine load) (CAMPAIGN.md §4 FUEL_ROLE): see cluster `FUEL_ROLE` below.
 - **D-35 Tip-In Extra Pulse RPM Multiplier** (0x03ceb6) — CONFIRMED (latent positive-change trigger and RPM scaling; identified stock new-arm path disabled) (CAMPAIGN.md §4 TIPIN): see cluster `TIPIN` below.
 - **D-56 Post-Start Idle Air Decay Delay (TGV Closed)** (0x02e4c4) — CONFIRMED (CAMPAIGN.md §4 AXISSRC): see cluster `AXISSRC` below.
@@ -128,8 +128,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-23 | Cranking Fuel RPM Multiplier (TGV Closed) (0x012a52) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs closed side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1143 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61744` | REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255) |
-| D-24 | Cranking Fuel RPM Multiplier (TGV Open) (0x012ae2) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs open side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1154 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61749` | REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255) |
+| D-23 | Cranking Fuel RPM Multiplier (TGV Closed) (0x012a52) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs closed side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1143 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61744` | REFUTED (three independent /255 stages) / UNDECIDABLE-STATIC (per-table allocation; independent factor anchor absent in inspected consumers) (CAMPAIGN.md §4 SCALE255) |
+| D-24 | Cranking Fuel RPM Multiplier (TGV Open) (0x012ae2) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs open side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1154 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61749` | REFUTED (three independent /255 stages) / UNDECIDABLE-STATIC (per-table allocation; independent factor anchor absent in inspected consumers) (CAMPAIGN.md §4 SCALE255) |
 
 #### `FUEL_ROLE` — phase S1, 1 item(s)
 

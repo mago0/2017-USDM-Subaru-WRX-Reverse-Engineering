@@ -124,12 +124,14 @@ check(words(0xD605C, "420b6711"), "FUEL_ROLE: 0xD605C jsr @r2; delay slot mov.w 
 check(words(0xD43B2, "2251"), "FUEL_ROLE: 0xD43B2 mov.w r5,@r2 (aggregator total -> FFF8B5D0)")
 check(words(0xE3C3A, "a0032562"), "FUEL_ROLE: 0xE3C3A bra; delay slot mov.l r6,@r5 (pulse -> FFF8C770, low half = logger FFF8C772)")
 
-# SCALE255 (emu/specs/scale255_d23_d24.spec)
-check(words(0xD84DC, "2e808080"), "SCALE255: 0xD84DC = 0x2E808080 = 1/(255 * 2^26) (primary cranking product scale)")
-check(words(0xD7F6C, "2b808080"), "SCALE255: 0xD7F6C = 0x2B808080 = 1/(255 * 2^32) (secondary cranking product scale)")
+# SCALE255 (emu/specs/scale255_d23_d24.spec and scale255_split.spec)
+check(words(0xD84DC, "2e808080"), "SCALE255: 0xD84DC = 0x2E808080, near 1/(255 * 2^26), is a composite scale, not a per-table attribution")
+check(words(0xD7F6C, "2b808080"), "SCALE255: 0xD7F6C = 0x2B808080, near 1/(255 * 2^32), is a composite scale, not a per-table attribution")
 check(u32(0x65F1C + 16) == 0x12A52 and u32(0x65F30 + 16) == 0x12AE2 and b[0x12A52] == 255 and b[0x12AE2] == 255,
       "SCALE255: RPM-mult blend tables 0x65F1C (data 0x12A52) / 0x65F30 (data 0x12AE2), first cell 255")
 
+check(words(0xD8210, "6eabe6ff3e678f0421d00e00ffffa0030009051000003e5c"),
+      "SCALE255: closed blend weight min(65536-w,65535) saturates at w=0; separate >>16 terms give 254 for equal 255 cells")
 # CAM blends and 1x/2x flag test (emu/specs/cam_blends_d09_d16.spec)
 check(words(0x16203C, "48f0"), "CAM: cam-target parent starts at 0x16203C (movmu.l r8,@-r15)")
 check(0x16203C in {int(l.split(",")[0], 16) for l in open(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "data", "functions.csv")) if l[:2] == "0x"},
