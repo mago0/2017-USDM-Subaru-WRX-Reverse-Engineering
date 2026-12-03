@@ -114,7 +114,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **G-19 Idle Speed Target (In Drive, AT/CVT)** (0x02d33b) — REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car) (CAMPAIGN.md §4 ATCVT): see cluster `ATCVT` below.
 - **U-01 Pedal Limits Disable** (0x0625c3) — UNDECIDABLE-STATIC (identified bit-7 request/cap and factory-neutral boost selector proven; full three-limit wording underidentified) (CAMPAIGN.md §4 PEDALLIM): see cluster `PEDALLIM` below.
 - **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — CONFIRMED (CAMPAIGN.md §4.1 EGRREQ path and effective /255 (physical anchors UNDECIDABLE-STATIC)): see cluster `EGRREQ` below.
-- **U-06 DTC [Fail-Safe] switches (all codes)** (—) — REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead) (CAMPAIGN.md §4 FAILSAFE): see cluster `FAILSAFE` below.
+- **U-06 DTC [Fail-Safe] switches (all codes)** (—) — REFUTED (0xD09BC not driven by FFF893A0; no setter for FFF892DA.2 in the known evaluator; global stock activation unproven) (CAMPAIGN.md §4 FAILSAFE; §4.1 stock rail-target selection; FAILSAFE_STATE_MACHINE.md §5.2): see cluster `FAILSAFE` below.
 
 ## 4. Items by evidence type
 
@@ -398,7 +398,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-06 | DTC [Fail-Safe] switches (all codes) (—) | "**Fail-Safe** (1 = a failed test of this code raises the ECU's fail-safe request; what that request limits isn't decoded yet)" | `README.md:53` | REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead) (CAMPAIGN.md §4 FAILSAFE) |
+| U-06 | DTC [Fail-Safe] switches (all codes) (—) | "**Fail-Safe** (1 = a failed test of this code raises the ECU's fail-safe request; what that request limits isn't decoded yet)" | `README.md:53` | REFUTED (0xD09BC not driven by FFF893A0; no setter for FFF892DA.2 in the known evaluator; global stock activation unproven) (CAMPAIGN.md §4 FAILSAFE; §4.1 stock rail-target selection; FAILSAFE_STATE_MACHINE.md §5.2) |
 
 #### `EGRREQ` — phase S3, 1 item(s)
 

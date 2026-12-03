@@ -104,5 +104,5 @@ U-02,NOT STARTED,CAMPAIGN.md §5 VDCFLAG
 U-03,CONFIRMED,CAMPAIGN.md §4.1 EGRREQ path and effective /255 (physical anchors UNDECIDABLE-STATIC)
 U-04,NOT STARTED,CAMPAIGN.md §5 CAN370
 U-05,NOT STARTED,CAMPAIGN.md §5 CAN280
-U-06,REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead),CAMPAIGN.md §4 FAILSAFE
+U-06,REFUTED (0xD09BC not driven by FFF893A0; no setter for FFF892DA.2 in the known evaluator; global stock activation unproven),CAMPAIGN.md §4 FAILSAFE; §4.1 stock rail-target selection; FAILSAFE_STATE_MACHINE.md §5.2
 U-07,NOT STARTED,CAMPAIGN.md §5 HW
