@@ -110,7 +110,7 @@ flowchart LR
         FS[DTC Fail-Safe bitmap 0x632F0]
     end
     ST[DTC status bitmap FFF81360]
-    EV[Evaluator FUN_0008E7EA\n0x8F5C0-0x8FAD0\ngate FFF99809.3 or FFF8B251 = 0xA5]
+    EV[Evaluator FUN_0008E7EA\nentry 0x8E7EA\ngate FFF99809.3 or FFF8B251 = 0xA5]
     EN --> EV
     FS --> EV
     ST --> EV
@@ -399,8 +399,7 @@ fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_p
 | Key-authentication (immobilizer-like) fuel cut: flag `FFF8ABFD` bit3 (RAM), logic in `FUN_000E4EA8` and `FUN_0009D418` | stock code | Fuel cut on failed key authentication (security logic) | STATIC (CAMPAIGN §4.1, `71b6285`) | keep stock; not analysed here; no calibration cell identified |
 | All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `FFF893A0` bit0 | STATIC (`can_diag.md` §3) | keep stock until the meaning of the bit0 cam-flag path (§4) is known |
 
-Proposed for `FLASH_DANGER_RANKING.md`: list the cells above as "protection-carrying, keep stock" (owner decision; not
-edited by this workstream).
+An existing keep-stock protection summary is in [FLASH_DANGER_RANKING.md §2.1](FLASH_DANGER_RANKING.md#21-protection-carrying-cells-keep-stock). Both summaries retain the keep-stock rule; a confirmed software path is not calibration-edit or flash authorization.
 
 ## 8. Open dependencies and notes
 
@@ -423,6 +422,14 @@ Open notes (not reviewed, not part of this document's claims):
   pending review and is not used anywhere above.
 - `tools/track.py` crashes Capstone 5.0.6 (segfault) on eight words of the image when it scans the full range. Scans for
   this document were run in 64 KiB chunks with those words masked in memory (scratch wrapper, not committed).
+
+### 8.1 START startup selectors - separate PARTIAL boundary
+
+The integrated [START producer trace c9edc7d](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/c9edc7d39f5273ce7a7cc10145c930c529a9b7b8) is **PARTIAL**, not a completed startup-protection or physical-scenario proof. `CAMPAIGN.md` §4.1 START producer static trace records pointer-relative bindings from caller `FUN_000D49D0`: primary fuel/initial-idle selector `FFF8AC9A` to writer `FUN_000E20FC`, and separate auxiliary/delay selector `FFF8AC9B` to `FUN_000E2020`. Do not collapse these into one selector or assign a common three-state physical meaning.
+
+Creation predicates are **STATIC ONLY**. The restricted producer fixture (`start_type_producer_static.spec`, 12 cases / 72 assertions) supplies zero boolean creation inputs and saved selector bytes; copy/retention of a nonzero saved byte is not nonzero creation evidence. The whole caller and positive creation combinations were not emulated. The separate primary-consumer proof (`start_type_consumers.spec`, 31 cases / 114 assertions) does not close that gap. Physical cold/restart/stall names, lifecycle reachability and task ordering remain unproven; all 12 START D2 item statuses remain **NOT STARTED**.
+
+This trace does not establish that assigning a START selector releases an EGR inhibit, shared cam flag, limp-cap request, P0088 rev-limit predicate or REVCUT latch. It also does not prove global independence or physical priority between those paths. The [handling matrix](#62-physically-deleted-egr---protection-handling-analysis), [limiter boundary](#33-revcut-reset-and-fail-safe-boundary) and keep-stock policy remain applicable. The registered START comparison byte `0x16496` stays stock 0; no timing unit, nonstock setting, ROM edit or physical protection behavior follows from its raw comparison. See the START row in [FLASH_DANGER_RANKING.md](FLASH_DANGER_RANKING.md) §3.
 
 ## 9. LIVE proposals (read-only logging only)
 
