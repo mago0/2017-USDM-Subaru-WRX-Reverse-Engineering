@@ -335,7 +335,8 @@ contains an actual write path, not just a read path:
 
 The owner-selected write route to qualify is pipeline output plus its diff reports -> FastECU SH72543R write
 implementation -> the FOSS native DVI/ISO-TP backend -> OBDX Pro VX -> ECU. The codec and model-independent
-ISO-TP layer exist, but the live backend and flash-module hookup remain incomplete. The source-reviewed vendor
+ISO-TP layer and guarded Qt selection/serial plumbing exist, but production native open is refused and the
+live backend and flash-module hookup remain incomplete. The source-reviewed vendor
 J2534 route above is an alternative, not the selected dependency. Neither route is cleared for flashing.
 No automatic flash invocation is provided, and FastECU's disabled test-write mode is not a safe dry-run option.
 
@@ -349,11 +350,16 @@ Preparation of an image does not authorize a write; the stock ROM stays read-onl
 
 ### Detailed source review and bench qualification
 
+[ECU_BENCH_WIRING.md](ECU_BENCH_WIRING.md) gives the 2017 FA20DIT donor connector orientation,
+power/ground/CAN pinout, proposed no-actuator harness, termination and source-backed limits.
+It is a wiring design, not an electrically tested harness or hardware authorization.
+
 [OBDX_PRO_QUALIFICATION.md](OBDX_PRO_QUALIFICATION.md) compares the exact transport, driver licensing,
 flash blocks, onboard kernel and checksum implementation with LF79103P, and defines owner-operated bench
 read qualification followed by an unmodified stock write/readback. No hardware steps have been performed.
-Native OBDX DVI support is absent from the reviewed FastECU transport; the existing candidate is its Windows
-J2534 DLL path. A separately licensed FOSS DVI library is not an integrated FastECU flashing transport.
+Native OBDX DVI support is absent from the pinned upstream revision reviewed above; its candidate is the
+Windows J2534 DLL path. The owned fork adds guarded Linux Qt plumbing with memory-only tests, not a live
+native flashing transport. A separately licensed FOSS DVI library does not qualify hardware transmission.
 
 The shared read connection sends a RequestDownload probe, and the reader refuses onboard-kernel recovery state.
 Do not assume the Read button is passive or use its error message as recovery instructions. Before any erase,
@@ -363,8 +369,9 @@ require an independently qualified recovery route on a matching spare; the daily
 
 - The owner selected **OBDX Pro VX** and the licensed native DVI library route documented in
   [OBDX_PRO_QUALIFICATION.md](OBDX_PRO_QUALIFICATION.md#transport-implementation-location).
-  The codec and model-independent ISO-TP core are implemented offline; the live VX backend, device firmware
-  behavior and host build remain unqualified. The vendor J2534 DLL is not required by that chosen route.
+  The codec, model-independent ISO-TP core and guarded Qt routing are tested offline. The full Linux Qt
+  application builds/links but was not run or installed. The live VX backend, device firmware behavior,
+  Windows builds and packaging remain unqualified. The vendor J2534 DLL is not required by the chosen route.
   [OBDX Pro Manager](https://obdxpro.com/introducing-the-obdx-pro-manager/) distributes a separate vendor
   J2534 alternative whose public page does not establish a FOSS license; do not silently substitute it.
 - The [vendor J2534 directory](https://obdxpro.com/j2534-software/) lists FastECU but does not establish
