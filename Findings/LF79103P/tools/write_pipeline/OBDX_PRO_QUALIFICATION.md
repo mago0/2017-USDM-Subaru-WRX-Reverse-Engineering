@@ -14,14 +14,23 @@ Stock ROM files remain read-only. Nothing here changes the keep-stock or no-EGR-
 
 ## Transport implementation location
 
-Native OBDX Pro VX implementation work belongs to a **local-only FastECU checkout**, branch
-`transport/obdx-dvi`, under `serial_port/obdx_dvi/`. It does not belong in this image-preparation package.
-No remote publication or upstream PR is authorized for that transport work. Preserve FastECU's GPL-3.0
-license and the dependency's MIT/Apache-2.0 notices. Use the pinned codec without starting its diagnostic
-session/polling engine. Offline mocks do not qualify real VX transmit behavior or authorize a connection.
-Image verification, stock SHA-256, FA20Sum16/markers, code-region checks and the canonical/no-brick/round-trip
-gates remain here in the WRX repository, unchanged. See the local transport's README for implementation
-status and tests; no hardware write is cleared by its existence.
+Native OBDX Pro VX implementation work belongs to the [owned FastECU fork](https://github.com/mago0/FastECU),
+branch `transport/obdx-dvi`, under `serial_port/obdx_dvi/`, not this image-preparation package. The owner
+permits fast-forward-only pushes to that fork; no force-push, upstream PR or contacting upstream is authorized.
+Preserve FastECU's GPL-3.0 license and the dependency's MIT/Apache-2.0 notices.
+
+[Implementation revision `4b96c68`](https://github.com/mago0/FastECU/tree/4b96c6827053680c2e0c7600bb29314f9fbeb8be/serial_port/obdx_dvi)
+contains the pinned Rust codec/C ABI, a mocked native byte-stream core and a model-independent classical-CAN
+ISO-TP segmentation/reassembly layer. Tests pass: 6 Rust cases, 18 native-adapter scenarios, 32 ISO-TP scenarios
+and all 11 existing offline regression scripts. The raw-CAN interface is not bound to a live VX backend;
+Qt serial/GUI wiring is absent, native DVI payloads above seven bytes are still refused, and flash capability
+remains false. Adapter queue admission must not be mistaken for completed CAN transmission when binding it.
+
+No diagnostic session/polling engine is started. Offline mocks do not qualify real VX transmit behavior or
+authorize a connection. Image verification, stock SHA-256, FA20Sum16/markers, code-region checks and the
+canonical/no-brick/round-trip gates remain here, unchanged. The
+[transport README](https://github.com/mago0/FastECU/blob/4b96c6827053680c2e0c7600bb29314f9fbeb8be/serial_port/obdx_dvi/README.md)
+records implementation scope and remaining blockers; no hardware write is cleared by its existence.
 
 ## Public-source findings
 
@@ -56,10 +65,10 @@ Review baseline: [FastECU 4f360935b19f68cdb905c311e6d5535785f42cdf](https://gith
 - The independent DVI library declares [MIT OR Apache-2.0](https://github.com/greyhorsesoftware/obd_session_rs/blob/ea5ef56c9e8ea623478d54d670688cb3249251c9/Cargo.toml),
   with both license files present. That licenses its implementation, not vendor drivers or device firmware.
   Availability of a FOSS native codec does not close the missing FastECU native transport.
-- Under the FOSS-only rule, the existing J2534 route stays blocked until the exact required driver layer's
-  source/license is verified. A licensing exception is an owner decision, not an assumed workaround.
-  The exact cable model, firmware, host, driver version and driver/application architecture must be established.
-  No Linux OBDX J2534 support is established by the reviewed FastECU Windows DLL path.
+- Under the FOSS-only rule, that vendor J2534 alternative stays blocked until its source/license is verified.
+  The owner instead selected the licensed native DVI library path above; it does not require that vendor DLL.
+  The selected cable is VX, but device firmware, native serial/backend behavior and host build still require
+  qualification. No Linux OBDX J2534 support is established by the reviewed FastECU Windows DLL path.
 
 ### Write configuration versus the known image
 
@@ -172,7 +181,8 @@ preserving power. Do not experiment with intentional interruptions on the daily-
 
 ## Current blockers and completion boundary
 
-Offline review establishes a plausible, implemented J2534 write route with matching logical image/checksum geometry.
-It does not establish a FOSS OBDX driver chain, native DVI support in FastECU, LF79103P erase/kernel compatibility,
-or real hardware recovery. The owner must supply/approve the actual hardware setup and authorize any hardware work.
-Until the licensing and recovery prerequisites are independently closed, the bench write phase is blocked.
+Offline review establishes matching logical image/checksum geometry and the licensed native codec/ISO-TP core
+above. It does not establish a live DVI backend satisfying the raw-CAN contract, LF79103P erase/kernel
+compatibility or real hardware recovery. The owner must supply/approve the actual hardware setup and authorize
+any hardware work. Until the live backend and all bench/recovery prerequisites are independently qualified,
+the bench write phase is blocked.

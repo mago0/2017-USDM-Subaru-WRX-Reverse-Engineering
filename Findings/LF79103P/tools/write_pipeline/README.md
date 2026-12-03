@@ -333,8 +333,10 @@ contains an actual write path, not just a read path:
 
 ### Handoff and safety boundary
 
-The write route to qualify is pipeline output plus its diff reports -> FastECU SH72543R write implementation
--> compatible OBDX Pro J2534 driver -> OBDX Pro -> ECU. This is a candidate route, not a cleared flash path.
+The owner-selected write route to qualify is pipeline output plus its diff reports -> FastECU SH72543R write
+implementation -> the FOSS native DVI/ISO-TP backend -> OBDX Pro VX -> ECU. The codec and model-independent
+ISO-TP layer exist, but the live backend and flash-module hookup remain incomplete. The source-reviewed vendor
+J2534 route above is an alternative, not the selected dependency. Neither route is cleared for flashing.
 No automatic flash invocation is provided, and FastECU's disabled test-write mode is not a safe dry-run option.
 
 Before any modified write, follow the
@@ -363,10 +365,12 @@ require an independently qualified recovery route on a matching spare; the daily
 
 ### Unclosed write-path blockers
 
-- The exact OBDX Pro model, driver version/architecture and installed firmware have not been established here.
-  [OBDX Pro Manager](https://obdxpro.com/introducing-the-obdx-pro-manager/) distributes J2534 drivers for
-  Windows 10/11; that page does not establish an open-source driver license. Under the FOSS-only rule,
-  do not install or use a driver until its license/source are verified. Any exception requires an owner decision.
+- The owner selected **OBDX Pro VX** and the licensed native DVI library route documented in
+  [OBDX_PRO_QUALIFICATION.md](OBDX_PRO_QUALIFICATION.md#transport-implementation-location).
+  The codec and model-independent ISO-TP core are implemented offline; the live VX backend, device firmware
+  behavior and host build remain unqualified. The vendor J2534 DLL is not required by that chosen route.
+  [OBDX Pro Manager](https://obdxpro.com/introducing-the-obdx-pro-manager/) distributes a separate vendor
+  J2534 alternative whose public page does not establish a FOSS license; do not silently substitute it.
 - The [vendor J2534 directory](https://obdxpro.com/j2534-software/) lists FastECU but does not establish
   tested OBDX Pro compatibility. Driver enumeration is not proof of read, erase, transfer or recovery behavior.
 - No LF79103P + OBDX Pro stock read, write/readback or interrupted-write recovery evidence was obtained.
