@@ -175,6 +175,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-03 | (this commit) | Docs-only REVCUT cross-reference: limiter overview/handling matrix link `dfd9fbb`, qualify reset as non-activation RPM<=reset AND MAP<ceiling with activation priority, and distinguish P0088 bit6/bit7 fail-safe routes; physical fuel return/cut duration remain UNDECIDABLE-STATIC |
 | 2026-12-03 | This START consumer commit | Bound the static prerequisite to primary raw-consumer selection: distinct AC9A/AC9B inputs, cranking defaults, ASE capture/retention and initial-idle Y binding. 31 cases / 114 assertions, 1,661 two-tool records, eight byte checks. Producer and physical scenario names remain unproven; D2 and all 12 item statuses unchanged. |
 | 2026-12-03 | This REVCUT commit | Prove stock absolute reset/activation/MAP predicate, equal-word source identity, numeric candidate replacement and native caller sequences: 69 cases / 274 assertions, 2,610 two-tool records, eight byte checks. Raw hold-band direction is bounded; injector return, cadence and physical cut-per-bounce remain unproven. No tuning authorization. |
 | 2026-12-03 | This P0088 commit | Close raw high/deviation threshold, qualification, hysteresis/count and named diagnostic binding: 45 cases / 211 assertions, 3,562 two-tool records, nine byte checks. Same P0088 code has distinct absolute/deviation protection routes; units/cadence/physical response unproven. Keep stock. |
@@ -303,6 +304,12 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
 
+#### REVCUT / fail-safe reset cross-reference review - docs only - 2026-12-03
+- Reviewed integrated [dfd9fbb](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/dfd9fbb5bd553a2ef83487b2d0bf77953a856045). `FAILSAFE_STATE_MACHINE.md` §3.3 and its §6.2 handling matrix now link the proven local reset contract and distinguish it from the fail-safe rev-limit selector. The danger overview links the same boundary; no new decoding, source change or calibration hypothesis is added.
+- Reset is raw RPM <=reset AND MAP <reset ceiling only when activation does not take priority. Stock entry=reset=34304 means equality activates; effective clearing requires RPM <=34303 and MAP <39603. MAP equality holds the latch. Native caller/output and competing-request bounds are retained.
+- Existing P0088 proof distinguishes absolute-high -> `FFF8926A` bit6 from deviation-high -> bit7; among those two routes, bit7 supplies the known `0x107D0` selector predicate. The cross-reference does not infer a uniform code-level action, global combined priority, or the absence of later/indirect protections for bit6.
+- Validation reran REVCUT reset (69 cases / 274 assertions), P0088 (45 / 211) and the existing fail-safe flag-to-selector controls (10 / 24), all passing. Pipeline 48/48, 273 byte checks, S0 freshness and generated-file/link checks passed; only three Markdown files change.
+- Local numeric reset does not establish actual fuel return or elapsed cut duration. Those claims remain UNDECIDABLE-STATIC within the inspected boundary, including cadence, real trajectories and downstream injector actuation. Keep-stock cells, code, ROM and all protection policies remain unchanged; no live fault, hardware or flash action is authorized.
 #### START consumers - static prerequisite PARTIAL; lifecycle names not proven - 2026-12-03
 This is the static prerequisite of the next ranked open START cluster, **not** execution of its D2 protocol.
 The 12 dynamic item statuses remain NOT STARTED. No first-start, key-off restart, stall or cold-soak capture occurred.
