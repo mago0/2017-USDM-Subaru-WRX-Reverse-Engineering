@@ -508,6 +508,27 @@ check(words(0x116AD0, "666d60dc4680") and words(0x116AE4, "e2f9462d2c61"),
       "PEDALLIM: auxiliary factor multiplies the saturated boost factor then divides by 128; factory 128 is neutral")
 check(u32(0x69388) == 0x31AC8 and u32(0x6939C) == 0x31868,
       "PEDALLIM: auxiliary factor is bound to mapped Target Boost Baro Compensation and Target Boost data, not proof of a direct pedal actuator clamp")
+# Stock limp-cap identities, branch predicates and software-output stores.
+check(all(b[d] == 16 and u32(d + 4) == 0x2B894 and u32(d + 8) == data
+          for d, data in ((0x65D3C, 0x1078C), (0x65D48, 0x107AC),
+                          (0x6BA68, 0x107AC), (0x6BA74, 0x1078C))),
+      "FAILSAFE LIMP_CAPS: both main/model descriptor pairs use the two protected curves and common 16-point axis")
+check(tuple(u16(a) for a in (0x2B88E, 0x2B890, 0x2B892)) == (10, 46009, 58891),
+      "FAILSAFE LIMP_CAPS: shared raw-output offset 10, full span 46009 and fixed-point coefficient 58891; retain stock")
+check(words(0xD3B74, "32f140532228890904605d48d20a420b65f2650d62dd35238b0065d3"),
+      "FAILSAFE LIMP_CAPS: main injector predicate selects 65D48 and clips the unsigned lookup against the converted baseline")
+check(words(0xD3B90, "32f1404b22288b0b32f1404f22288b07a0106653") and
+      words(0xD3BB0, "04605d3cd230420b65f2660d62dd36238b0066d3"),
+      "FAILSAFE LIMP_CAPS: main pressure predicates are ORed before 65D3C lookup and baseline clipping")
+check(words(0x18C1C6, "32f1404f22288d0b62630460ba68d217420b55f1660d62cd36238d0162c36263"),
+      "FAILSAFE LIMP_CAPS: model injector predicate selects 6BA68 with non-stubbed stock lookup and clipping")
+check(words(0x18C1E6, "36f1404726688b0336f1404b266889090460ba74d20e420b55f1620d66cd32638b0062c3"),
+      "FAILSAFE LIMP_CAPS: model pressure predicates select 6BA74 and clip against its converted baseline")
+check(u32(0xD3BAC) == 0x1B04BC and u32(0xD3C78) == 0x1B04BC and u32(0x18C234) == 0x1B0520 and
+      words(0xD3C56, "32f1601f226132f1602022b1") and words(0x18C2AE, "32f1601f2261"),
+      "FAILSAFE LIMP_CAPS: real lookup targets and final component output stores are bound; no actuator-response claim")
+check(b[0x1078C:0x107AC] == b[0x107AC:0x107CC] and u16(0x1078C) == 43836 and u16(0x107AA) == 2772,
+      "FAILSAFE LIMP_CAPS: stock pressure/injector curves are identical; selector proof requires descriptor-call evidence")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

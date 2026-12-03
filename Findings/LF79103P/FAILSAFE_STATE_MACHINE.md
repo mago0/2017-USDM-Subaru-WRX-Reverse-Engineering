@@ -126,7 +126,7 @@ flowchart LR
     F893A01 --> C3[0xD4D76 -> FUN_000DF2EC -> FFF8B67E-FFF8B684]
     F893A00 --> C4[FUN_00120E44 -> FUN_00128DE4 -> FFF8919E bit0\n-> cam flags FFF8AE69 bit3, FFF8AE6C bits 7/6]
     F892DA0 --> Q1[readers not traced]
-    F892DA3 --> Q2[readers not traced]
+    F892DA3 --> Q2[main/model injector limp-cap selectors]
 ```
 
 Edges from the evaluator to `FFF8926A` / `FFF892DA` and from those flags to the selector are STATIC + EMULATOR. The
@@ -156,11 +156,32 @@ assumes the status bitmap uses the same layout as the Enabled bitmap: *inferred*
 | Flag | Set at | Condition (CAMPAIGN) | Readers | Tag |
 |---|---|---|---|---|
 | `FFF892DA` bit0 | `0x8F810` | P1261-P1264 group | not fully traced | STATIC (setter); readers open |
-| `FFF892DA` bit3 | `0x8F8FE` | set by the evaluator | not traced | STATIC (setter); readers open |
+| `FFF892DA` bit3 | `0x8F8FE` | union of the existing injector-group source inputs; retains while evaluator stays active | main/model limp-cap selection in `FUN_000D3920` / `FUN_0018BF70`, through real callers | STATIC + EMULATOR (§5.1); no global lifetime or actuator guarantee |
 | `FFF892DA` bit2 | never | - | selector (limit `0x107D4`) | STATIC + EMULATOR |
 
 The limp throttle caps (`0x1078C`, `0x107AC`) and the rail-pressure fail-safe targets (`0x49DB4`, `0x49DB2`) are
 **DEFS** only: their consumers have not been traced to a flag. Mapping them needs the descriptor resolver (S0).
+
+### 5.1 Stock main/model limp-cap curves
+
+Curves `0x1078C` / `0x107AC` are no longer defs-only. The current software proof is in `CAMPAIGN.md` §4.1
+"FAILSAFE protective cells": seven reachable graphs / 4,462 compared records / zero mismatches, eight byte checks,
+and `emu/specs/failsafe_limp_caps.spec` with 188 stock-only cases / 526 assertions.
+
+- Main caller `FUN_000D29F0` and model caller `FUN_0018BB80` select the injector curve from `FFF892DA` bit3,
+  and the pressure curve from `FFF891BC` bit2 OR bit4. Components `FUN_000D3920` / `FUN_0018BF70` write
+  `FFF8B5CE` / `FFF8C230`, the existing third MONITOR comparison pair.
+- A selected fault branch produces the smaller of its converted raw baseline and its RPM lookup. It replaces the
+  prior selected intermediate, not necessarily the smaller of every prior limiter. Identical stock curves are
+  distinguished by logged descriptor calls, never patched cells. Shared main/model calibration does not independently
+  validate a change to the protected cells.
+- During an active evaluator call, the pressure bits are recomputed from `FFF8B248` bits0/1 and `FFF8B247` bits0..6.
+  Injector aggregate bit3 is set from `FFF8A271` bits1..4, `FFF8A292` bits6/7 and `FFF8A107` bits0..3, and retains
+  after those inputs clear while the evaluator stays active. Its inactive gate clears it. This is a local evaluator
+  contract, not proof that key-off is its only clear path.
+- Keep both curves and shared conversion words `0x2B88E..0x2B893` stock. Complete upstream status/DTC provenance,
+  physical actuator behavior and timing are not established by these component tests. No live fault injection,
+  protection removal or flash authorization follows from this result.
 
 ## 6. Which DTCs drive which fail-safe limit
 
@@ -273,7 +294,7 @@ edited by this workstream).
 | Writer of `FFF99846` bit1 (EGR permit bypass) | harness thread / LIVE | No static setter (CAMPAIGN `b7da21f`). Not written in emulation across boot, key-on, crank and run (`efd7581`, `emu/specs/stimulus_run.spec`). Likely a diagnostic or test flag (*inferred*); a read-only log would settle it (§9) |
 | The guide's "second fault-latched cut source" | harness thread | No DTC fault latch found. The fuel-cut sources in `FUN_000E3B48` are `FFF8ABFD` bit3, `FFF8AC04` bit7 and the crank state with zero pulse (CAMPAIGN §4.1 FUEL_ROLE). `FFF8AC04` bit7 is a test/diagnostic cut. `FFF8ABFD` bit3 is the best candidate, and it is an immobilizer-like key-authentication cut (`71b6285`), not a DTC fail-safe. See §7; it is security logic and is not analysed in this document |
 | Plausibility state machine | harness thread | Not found as a distinct unit (`2b502d9`) |
-| Readers of `FFF892DA` bit0 (P1261-P1264) and bit3 | harness thread / later WS3 pass | §5 |
+| Readers of `FFF892DA` bit0 (P1261-P1264); known bit3 limp-cap readers are documented | harness thread / later WS3 pass | §5, §5.1 |
 | Consumers of `0x1078C`, `0x107AC`, `0x49DB4`, `0x49DB2` | S0 (`ws/descriptor-resolver`) | Map the DEFS-only rows to flags |
 | Role of `FFF8B5F6` / `FFF8B5F8` | open | §4 |
 
