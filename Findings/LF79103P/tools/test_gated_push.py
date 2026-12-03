@@ -76,6 +76,10 @@ esac
         'data/failsafe_limp_caps_crosscheck_ranges.txt',
         'data/failsafe_limp_caps_flow_agreement.csv',
         'emu/specs/failsafe_limp_caps.spec',
+        'data/failsafe_rail_targets_crosscheck.tsv',
+        'data/failsafe_rail_targets_crosscheck_ranges.txt',
+        'data/failsafe_rail_targets_flow_agreement.csv',
+        'emu/specs/failsafe_rail_targets.spec',
     ]
     for path in integration_paths:
         cases.extend([
@@ -85,13 +89,14 @@ esac
             ('integration tip moved ' + path, [path], False, 'BASE', 'OTHER'),
         ])
     cases.append(('mixed unapproved file', integration_paths + ['tools/write_pipeline/pipeline.py'], False, 'BASE', 'BASE'))
-    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd', 'feb6fb2']:
+    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd', 'feb6fb2', 'ec92d1a', '5cee064', '0c68d81']:
         changed = subprocess.check_output(['git', 'diff-tree', '--no-commit-id', '--name-only', '-r', commit], text=True).splitlines()
         assert all(p.startswith(prefix) for p in changed)
         cases.append(('actual commit ' + commit, [p.removeprefix(prefix) for p in changed], True, 'BASE', 'BASE'))
     cases.extend([
         ('unapproved spec', ['emu/specs/unapproved.spec'], False, 'BASE', 'BASE'),
         ('unapproved limp-cap artifact', ['data/failsafe_limp_caps_unapproved.csv'], False, 'BASE', 'BASE'),
+        ('unapproved rail-target artifact', ['data/failsafe_rail_targets_unapproved.csv'], False, 'BASE', 'BASE'),
         ('unapproved protection CSV', ['data/other_cells.csv'], False, 'BASE', 'BASE'),
         ('unapproved test code', ['tools/unapproved.py'], False, 'BASE', 'BASE'),
         ('failsafe parent mismatch', ['data/keep_stock_cells.csv'], False, 'OTHER', 'BASE'),
