@@ -83,37 +83,38 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-14 Intake Cam Target 1B (TGV Open, Normal, Sea Level)** (0x044570) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
 - **D-15 Intake Cam Target 2A (TGV Open, High Pedal, Altitude)** (0x046af8) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
 - **D-16 Intake Cam Target 2B (TGV Open, High Pedal, Sea Level)** (0x0447f0) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
-- **D-17 EGR Enable Vehicle Speed Minimum** (0x035286) — CONFIRMED (CAMPAIGN.md §4 EGRVSS): see cluster `EGRVSS` below.
+- **D-17 EGR Enable Vehicle Speed Minimum** (0x035286) — CONFIRMED (CAMPAIGN.md §4.1 EGRVSS two-tool + emulator): see cluster `EGRVSS` below.
 - **D-20 Catalyst Heating Readiness Idle Stability Time** (0x031d1a) — CONFIRMED (readiness time and resolved flag consumers) (CAMPAIGN.md §4 CAT): see cluster `CAT` below.
-- **D-23 Cranking Fuel RPM Multiplier (TGV Closed)** (0x012a52) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
-- **D-24 Cranking Fuel RPM Multiplier (TGV Open)** (0x012ae2) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
+- **D-23 Cranking Fuel RPM Multiplier (TGV Closed)** (0x012a52) — REFUTED (three independent /255 stages) / UNDECIDABLE-STATIC (per-table allocation; independent factor anchor absent in inspected consumers) (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
+- **D-24 Cranking Fuel RPM Multiplier (TGV Open)** (0x012ae2) — REFUTED (three independent /255 stages) / UNDECIDABLE-STATIC (per-table allocation; independent factor anchor absent in inspected consumers) (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
 - **D-34 Warm-Up Enrichment (TGV Open)** (0x0131a2) — CONFIRMED (path); warm-up Y axis identified (engine load) (CAMPAIGN.md §4 FUEL_ROLE): see cluster `FUEL_ROLE` below.
-- **D-35 Tip-In Extra Pulse RPM Multiplier** (0x03ceb6) — IN PROGRESS (CAMPAIGN.md §4 TIPIN): see cluster `TIPIN` below.
+- **D-35 Tip-In Extra Pulse RPM Multiplier** (0x03ceb6) — CONFIRMED (latent positive-change trigger and RPM scaling; identified stock new-arm path disabled) (CAMPAIGN.md §4 TIPIN): see cluster `TIPIN` below.
 - **D-56 Post-Start Idle Air Decay Delay (TGV Closed)** (0x02e4c4) — CONFIRMED (CAMPAIGN.md §4 AXISSRC): see cluster `AXISSRC` below.
-- **D-57 Idle Feedback Carry-Over Limit (Negative)** (0x02c962) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
-- **D-58 Idle Feedback Carry-Over Limit (Positive)** (0x02c958) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
+- **D-57 Idle Feedback Carry-Over Limit (Negative)** (0x02c962) — CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits) (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
+- **D-58 Idle Feedback Carry-Over Limit (Positive)** (0x02c958) — CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits) (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
 - **D-60 Base Timing (EGR Active, TGV Closed)** (0x01042c) — CONFIRMED (forcing) (CAMPAIGN.md §4 BASETIMING): see cluster `BASETIMING` below.
 - **D-61 DAM Step Gain (FLKC Cell)** (0x022b36) — CONFIRMED (cell-indexed signed step gain and unit) (CAMPAIGN.md §4 DAM): see cluster `DAM` below.
 - **D-62 Accelerator Pedal Scaling** (0x062aa6) — CONFIRMED (CAMPAIGN.md §4 PEDAL): see cluster `PEDAL` below.
 - **D-63 Throttle Opening Map Reference Torque (Monitor)** (0x04fcc2) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **D-64 Full-Load Reference Brake Torque (Monitor)** (0x053df0) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **D-65 VDC Torque Request Correction** (0x03e58c) — UNDECIDABLE-STATIC (torque-gap input confirmed; CAN frame not mapped) (CAMPAIGN.md §4 VDC): see cluster `VDC` below.
-- **D-66 Gear Advice Consumption Map** (0x03fe0a) — CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH): see cluster `GKWH` below.
+- **D-66 Gear Advice Consumption Map** (0x03fe0a) — CONFIRMED (accepted quantity/gear-advice role) / UNDECIDABLE-STATIC (absolute scale; no unit anchor in bounded descriptor/helper/consumer check) (CAMPAIGN.md §4 GKWH): see cluster `GKWH` below.
 - **D-67 Cruise Maximum Speed (km/h Meter)** (0x04bddc) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-68 Cruise Maximum Speed (km/h Meter, Meter Cruise Option)** (0x04be5c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-69 Cruise Maximum Speed (km/h Meter, Meter Cruise Option, Alternate)** (0x04be1c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-70 Cruise Maximum Speed (mph Meter)** (0x04bdfc) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-71 Cruise Maximum Speed (mph Meter, Meter Cruise Option)** (0x04be7c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-72 Cruise Maximum Speed (mph Meter, Meter Cruise Option, Alternate)** (0x04be3c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
+- **G-01 Rev Limit Full Cut Reset RPM** (0x02431a) — UNDECIDABLE-STATIC (fuel return/cut duration; raw reset-MAP predicate and RPM hold-band direction proven) (CAMPAIGN.md §4.1 REVCUT): see cluster `REVCUT` below.
 - **G-02 Transient Fuel Film Target** (0x03d0a6) — CONFIRMED (CAMPAIGN.md §4 FILM): see cluster `FILM` below.
 - **G-15 Throttle Opening from Target Torque (TGV Closed, Monitor)** (0x04f878) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-16 Throttle Opening from Target Torque (TGV Open, Monitor)** (0x04f414) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-17 Throttle Opening from Target Torque (TGV Closed, EGR, Monitor)** (0x052e8a) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-18 Throttle Opening from Target Torque (TGV Open, EGR, Monitor)** (0x0532aa) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-19 Idle Speed Target (In Drive, AT/CVT)** (0x02d33b) — REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car) (CAMPAIGN.md §4 ATCVT): see cluster `ATCVT` below.
-- **U-01 Pedal Limits Disable** (0x0625c3) — IN PROGRESS (CAMPAIGN.md §4 PEDALLIM): see cluster `PEDALLIM` below.
-- **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — IN PROGRESS (CAMPAIGN.md §4 EGRREQ): see cluster `EGRREQ` below.
-- **U-06 DTC [Fail-Safe] switches (all codes)** (—) — REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead) (CAMPAIGN.md §4 FAILSAFE): see cluster `FAILSAFE` below.
+- **U-01 Pedal Limits Disable** (0x0625c3) — UNDECIDABLE-STATIC (identified bit-7 request/cap and factory-neutral boost selector proven; full three-limit wording underidentified) (CAMPAIGN.md §4 PEDALLIM): see cluster `PEDALLIM` below.
+- **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — CONFIRMED (CAMPAIGN.md §4.1 EGRREQ path and effective /255 (physical anchors UNDECIDABLE-STATIC)): see cluster `EGRREQ` below.
+- **U-06 DTC [Fail-Safe] switches (all codes)** (—) — REFUTED (0xD09BC not driven by FFF893A0; no setter for FFF892DA.2 in the known evaluator; global stock activation unproven) (CAMPAIGN.md §4 FAILSAFE; §4.1 stock rail-target selection; FAILSAFE_STATE_MACHINE.md §5.2): see cluster `FAILSAFE` below.
 
 ## 4. Items by evidence type
 
@@ -128,8 +129,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-23 | Cranking Fuel RPM Multiplier (TGV Closed) (0x012a52) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs closed side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1143 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61744` | REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255) |
-| D-24 | Cranking Fuel RPM Multiplier (TGV Open) (0x012ae2) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs open side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1154 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61749` | REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255) |
+| D-23 | Cranking Fuel RPM Multiplier (TGV Closed) (0x012a52) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs closed side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1143 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61744` | REFUTED (three independent /255 stages) / UNDECIDABLE-STATIC (per-table allocation; independent factor anchor absent in inspected consumers) (CAMPAIGN.md §4 SCALE255) |
+| D-24 | Cranking Fuel RPM Multiplier (TGV Open) (0x012ae2) | "Reduces cranking fuel as cranking rpm rises, by rpm and coolant, TGVs open side of a TGV blend (255 = x1.0, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:1154 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61749` | REFUTED (three independent /255 stages) / UNDECIDABLE-STATIC (per-table allocation; independent factor anchor absent in inspected consumers) (CAMPAIGN.md §4 SCALE255) |
 
 #### `FUEL_ROLE` — phase S1, 1 item(s)
 
@@ -187,7 +188,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-17 | EGR Enable Vehicle Speed Minimum (0x035286) | "EGR is only enabled when the car is moving at least this fast (vehicle speed signal inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7911 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66941` | CONFIRMED (CAMPAIGN.md §4 EGRVSS) |
+| D-17 | EGR Enable Vehicle Speed Minimum (0x035286) | "EGR is only enabled when the car is moving at least this fast (vehicle speed signal inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7911 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66941` | CONFIRMED (CAMPAIGN.md §4.1 EGRVSS two-tool + emulator) |
 
 #### `CRUISE_MAX` — phase S1, 6 item(s)
 
@@ -215,7 +216,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-66 | Gear Advice Consumption Map (0x03fe0a) | "Scaling units: "g/kWh (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:45793 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67561` | CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH) |
+| D-66 | Gear Advice Consumption Map (0x03fe0a) | "Scaling units: "g/kWh (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:45793 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67561` | CONFIRMED (accepted quantity/gear-advice role) / UNDECIDABLE-STATIC (absolute scale; no unit anchor in bounded descriptor/helper/consumer check) (CAMPAIGN.md §4 GKWH) |
 
 #### `ATCVT` — phase S1, 1 item(s)
 
@@ -238,7 +239,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| G-01 | Rev Limit Full Cut Reset RPM (0x02431a) | "\| **Rev Limit Full Cut Reset RPM** \| 6,700 \| 7,000 (or 6,850 for a longer cut per bounce, inferred) \|" | `docs/guide/A09.md:131` | NOT STARTED (CAMPAIGN.md §4 REVCUT) |
+| G-01 | Rev Limit Full Cut Reset RPM (0x02431a) | "\| **Rev Limit Full Cut Reset RPM** \| 6,700 \| 7,000 (or 6,850 for a longer cut per bounce, inferred) \|" | `docs/guide/A09.md:131` | UNDECIDABLE-STATIC (fuel return/cut duration; raw reset-MAP predicate and RPM hold-band direction proven) (CAMPAIGN.md §4.1 REVCUT) |
 
 #### `BASETIMING` — phase S2, 1 item(s)
 
@@ -332,7 +333,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-35 | Tip-In Extra Pulse RPM Multiplier (0x03ceb6) | ""Tip-in" is inferred from the trigger inputs." | `definitions/romraider/FA20DIT_RomRaider.xml:1084 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61714` | IN PROGRESS (CAMPAIGN.md §4 TIPIN) |
+| D-35 | Tip-In Extra Pulse RPM Multiplier (0x03ceb6) | ""Tip-in" is inferred from the trigger inputs." | `definitions/romraider/FA20DIT_RomRaider.xml:1084 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:61714` | CONFIRMED (latent positive-change trigger and RPM scaling; identified stock new-arm path disabled) (CAMPAIGN.md §4 TIPIN) |
 
 #### `CAT` — phase S3, 1 item(s)
 
@@ -384,8 +385,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-57 | Idle Feedback Carry-Over Limit (Negative) (0x02c962) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7763 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66855` | IN PROGRESS (CAMPAIGN.md §4 DASHPOT) |
-| D-58 | Idle Feedback Carry-Over Limit (Positive) (0x02c958) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7756 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66851` | IN PROGRESS (CAMPAIGN.md §4 DASHPOT) |
+| D-57 | Idle Feedback Carry-Over Limit (Negative) (0x02c962) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7763 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66855` | CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits) (CAMPAIGN.md §4 DASHPOT) |
+| D-58 | Idle Feedback Carry-Over Limit (Positive) (0x02c958) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7756 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66851` | CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits) (CAMPAIGN.md §4 DASHPOT) |
 
 #### `FAILSAFE` — phase S3, 1 item(s)
 
@@ -397,7 +398,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-06 | DTC [Fail-Safe] switches (all codes) (—) | "**Fail-Safe** (1 = a failed test of this code raises the ECU's fail-safe request; what that request limits isn't decoded yet)" | `README.md:53` | REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead) (CAMPAIGN.md §4 FAILSAFE) |
+| U-06 | DTC [Fail-Safe] switches (all codes) (—) | "**Fail-Safe** (1 = a failed test of this code raises the ECU's fail-safe request; what that request limits isn't decoded yet)" | `README.md:53` | REFUTED (0xD09BC not driven by FFF893A0; no setter for FFF892DA.2 in the known evaluator; global stock activation unproven) (CAMPAIGN.md §4 FAILSAFE; §4.1 stock rail-target selection; FAILSAFE_STATE_MACHINE.md §5.2) |
 
 #### `EGRREQ` — phase S3, 1 item(s)
 
@@ -408,7 +409,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-03 | EGR Target Rate Reduction Multiplier (0x035156) | "When the request is active is not known." | `definitions/romraider/FA20DIT_RomRaider.xml:7863 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66908` | IN PROGRESS (CAMPAIGN.md §4 EGRREQ) |
+| U-03 | EGR Target Rate Reduction Multiplier (0x035156) | "When the request is active is not known." | `definitions/romraider/FA20DIT_RomRaider.xml:7863 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66908` | CONFIRMED (CAMPAIGN.md §4.1 EGRREQ path and effective /255 (physical anchors UNDECIDABLE-STATIC)) |
 
 #### `PEDALLIM` — phase S3, 1 item(s)
 
@@ -419,7 +420,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-01 | Pedal Limits Disable (0x0625c3) | "On: the pedal speed limiter is skipped, with its speed-signal-fault fallback and two other pedal limits whose purpose is not decoded, so the pedal request is never cut back by them." | `definitions/romraider/FA20DIT_RomRaider.xml:4947 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64498` | IN PROGRESS (CAMPAIGN.md §4 PEDALLIM) |
+| U-01 | Pedal Limits Disable (0x0625c3) | "On: the pedal speed limiter is skipped, with its speed-signal-fault fallback and two other pedal limits whose purpose is not decoded, so the pedal request is never cut back by them." | `definitions/romraider/FA20DIT_RomRaider.xml:4947 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64498` | UNDECIDABLE-STATIC (identified bit-7 request/cap and factory-neutral boost selector proven; full three-limit wording underidentified) (CAMPAIGN.md §4 PEDALLIM) |
 
 ### DYNAMIC
 

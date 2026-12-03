@@ -124,12 +124,14 @@ check(words(0xD605C, "420b6711"), "FUEL_ROLE: 0xD605C jsr @r2; delay slot mov.w 
 check(words(0xD43B2, "2251"), "FUEL_ROLE: 0xD43B2 mov.w r5,@r2 (aggregator total -> FFF8B5D0)")
 check(words(0xE3C3A, "a0032562"), "FUEL_ROLE: 0xE3C3A bra; delay slot mov.l r6,@r5 (pulse -> FFF8C770, low half = logger FFF8C772)")
 
-# SCALE255 (emu/specs/scale255_d23_d24.spec)
-check(words(0xD84DC, "2e808080"), "SCALE255: 0xD84DC = 0x2E808080 = 1/(255 * 2^26) (primary cranking product scale)")
-check(words(0xD7F6C, "2b808080"), "SCALE255: 0xD7F6C = 0x2B808080 = 1/(255 * 2^32) (secondary cranking product scale)")
+# SCALE255 (emu/specs/scale255_d23_d24.spec and scale255_split.spec)
+check(words(0xD84DC, "2e808080"), "SCALE255: 0xD84DC = 0x2E808080, near 1/(255 * 2^26), is a composite scale, not a per-table attribution")
+check(words(0xD7F6C, "2b808080"), "SCALE255: 0xD7F6C = 0x2B808080, near 1/(255 * 2^32), is a composite scale, not a per-table attribution")
 check(u32(0x65F1C + 16) == 0x12A52 and u32(0x65F30 + 16) == 0x12AE2 and b[0x12A52] == 255 and b[0x12AE2] == 255,
       "SCALE255: RPM-mult blend tables 0x65F1C (data 0x12A52) / 0x65F30 (data 0x12AE2), first cell 255")
 
+check(words(0xD8210, "6eabe6ff3e678f0421d00e00ffffa0030009051000003e5c"),
+      "SCALE255: closed blend weight min(65536-w,65535) saturates at w=0; separate >>16 terms give 254 for equal 255 cells")
 # CAM blends and 1x/2x flag test (emu/specs/cam_blends_d09_d16.spec)
 check(words(0x16203C, "48f0"), "CAM: cam-target parent starts at 0x16203C (movmu.l r8,@-r15)")
 check(0x16203C in {int(l.split(",")[0], 16) for l in open(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "data", "functions.csv")) if l[:2] == "0x"},
@@ -137,6 +139,44 @@ check(0x16203C in {int(l.split(",")[0], 16) for l in open(__import__("os").path.
 check(words(0x1623AC, "d4c66040c8800139") and u32(0x1626C8) == 0xFFF8AE6E,
       "CAM: 0x1623AC mov.l ->FFF8AE6E; mov.b @r4,r0; tst #0x80,r0; movrt r1 (1x/2x flag as a boolean)")
 
+# EGRREQ / U-03 multiplier consumer (emu/specs/egrreq_multiplier_u03.spec)
+check(b[0x68F00] == 16 and b[0x68F08] == 16 and u32(0x68F04) == 0x35256
+      and u32(0x68F0C) == 0x35276 and u32(0x68F10) == 0x35156,
+      "EGRREQ: descriptor 0x68F00 is 16x16, Y 0x35256 / X 0x35276 / data 0x35156")
+check(b[0x35156:0x35256].count(255) == 244 and b[0x3517C] == 114 and b[0x3518A] == 203,
+      "EGRREQ: stock table has 244 cells at 255 and 12 lower cells; selected minimum 114 / maximum non-255 203")
+check(words(0x109AEA, "04608f0002011b307218420b655d"),
+      "EGRREQ: lookup 0x1B3018 of descriptor 0x68F00; Y unsigned r5 / X unsigned r4")
+check(u16(0x35154) == 500 and b[0x352B2] == 64 and u32(0x109C24) == 0x35154 and u32(0x109C2C) == 0x352B2,
+      "EGRREQ: consumer threshold 500 and downward slew step 64")
+check(words(0x109B3C, "654c35278b02") and words(0x109BFA, "8412660352f72260") and words(0x109C16, "301140028014"),
+      "EGRREQ: mode 0 selects max(table, previous - step), outputs FFF85212 and updates previous FFF85214")
+check(words(0x108FC6, "0d80b05e") and words(0x108FCC, "c840") and words(0x108FD6, "c820")
+      and words(0x109000, "0201109b72dc"),
+      "EGRREQ: caller tests FFF8B05E bits 6 and 5, then calls FUN_00109ADC")
+check(words(0x1092D4, "f982") and words(0x1092DC, "f982") and words(0x1092E2, "f982"),
+      "EGRREQ: downstream FUN_00109298 multiplies the three byte factors")
+# EGRREQ normalization and input identities (egrreq_multiplier_u03.spec)
+check(words(0x109600, "020000ff000b2420"),
+      "EGRREQ normalization: FUN_00109600 writes companion FFF8ADD5 = 255 through its output")
+check(u32(0x1093C0) == 0x32CE68CC and u32(0x1093C4) == 0x3ECC0000 and u32(0x1093C8) == 0x44200000,
+      "EGRREQ normalization: shared K 0x32CE68CC, clamp 0.3984375 and output scale 640")
+check(u32(0xB0658) == 0xFFF88DEE and u32(0xB0664) == 0xFFF88FF0
+      and u32(0xB066C) == 0x6FD0 and u32(0xB0670) == 0xFFF88FE8 and words(0xB0564, "3408"),
+      "EGRREQ input: FFF88FE8 is signed-saturated current pedal minus history at FFF88FF2")
+check(u32(0xAFD60) == 0xFFF88FF0 and u32(0xAFD64) == 0xFFF88DEE
+      and words(0xAFB26, "60618161") and words(0xAFB2C, "62b12621"),
+      "EGRREQ input: pedal history shifts FFF88FF2 <- FFF88FF0 <- FFF88DEE")
+check(u32(0x8C808) == 0xFFF889F2 and u32(0x8C7CC) == 0xFFF88DD8
+      and words(0x8C736, "05f0b000345ce0054494"),
+      "EGRREQ input: temperature byte converted by (byte * 2048 - 20480) / 5 before saturation")
+check(u32(0x8E018) == 0xFFF8B5CC and u32(0x8E01C) == 0xFFF88DCA
+      and u32(0x8E038) == 0xFFF88DCC and words(0x8DDFA, "3ed8"),
+      "EGRREQ input: FFF88DCC is a gated positive difference FFF88DCA - FFF8B5CC")
+check(words(0x11EB32, "e204000b2720") and words(0x11EB38, "e200000b2720") and words(0x11EB3E, "e202000b2720"),
+      "EGRREQ input: encoded FFF8AE59 producer outputs only 0, 2 or 4")
+check(u32(0x8CCB4) == 0xFFF8D56C and u32(0x8CD44) == 0xFFF8CD0E and words(0x8CC28, "62612821"),
+      "EGRREQ input: non-reset speed channel copies FFF8CD0E to FFF8D56C")
 # EGRREQ / U-03 request flag FFF8B05E bit5 (emu/specs/egrreq_u03.spec)
 check(words(0x146C04, "3c592000"), "EGRREQ: 0x146C04 bst.b #5,@(0,r12) sets FFF8B05E bit5 (FUN_001469C0, from FUN_00146F50)")
 check(words(0x146880, "0680b05c") and words(0x14688C, "36590002"),
@@ -149,6 +189,13 @@ check(words(0x1E25A8, "3e792000"), "BASETIMING gate: 0x1E25A8 bst.b #7,@(0,r14) 
 check(words(0x8BA20, "31691000") and words(0x8BA70, "31690000"),
       "BASETIMING gate: 0x8BA20 bset.b #6 / 0x8BA70 bclr.b #6 on FFF892DB (FUN_0008B9C4)")
 
+# Writer audit: the fragment proves its real helper/store sequence, not whole-task reachability.
+check(u32(0x1E268C) == 0xFFF8938A and u32(0x1E2690) == 0x6E04
+      and u32(0x1E2694) == 0x632EE and u32(0x1E2698) == 0x632EC and u32(0x1E269C) == 0xFFF8D424
+      and u32(0x1E2668) == 0xFFE7FFFF and words(0x1E259E, "410b6623026a22d987083e792000"),
+      "WRITER AUDIT: task fragment reads real input/calibration, calls 6E04 and assigns FFF8938A.bit7 at 1E25A8")
+check(u16(0x632EC) == 0xFFFF and u16(0x632EE) == 0x400,
+      "WRITER AUDIT: 938A bit7 asserts at raw FFFF, holds at FBFF, clears below FBFF; not a physical operating-state claim")
 # Integrity checks run by the firmware (emu/specs/checksum_proof.spec, emu/gen_checksum_proof.py)
 check(words(0xC54, "d60d3261900005005555"), "CHECKSUM: 0xC54 boot marker check: mov.l ->0x6000; movu.w @r6,r2; movi20 #0x5555,r5")
 check(u32(0xC8C) == 0x6000 and u32(0xC90) == 0x1FFFF2 and u32(0xC94) == 0x6C and u32(0xC98) == 0x6010 and u32(0xC9C) == 0xFFF99819,
@@ -161,6 +208,41 @@ check(words(0x31D0, "0501200004006000b1d30009660d05005aa536508b0d"),
 check(u16(0x1FFFE0) == 0x5AA5 and u16(0x1FFFE2) == 0x5AA5 and u32(0xA4DB4) == 0x1FFFE0 and u32(0xA4DB8) == 0x1FFFE2,
       "CHECKSUM: background check FUN_000A4C0C loads expected-sum words 0x1FFFE0/0x1FFFE2 (both 0x5AA5)")
 
+# EGR-delete protection analysis (emu/specs/egr_delete_protections.spec)
+check(u32(0x8E954) == 0xFFF81360 and u32(0x8EB54) == 0x4CA70
+      and u32(0x8F434) == 0x632F0 and u32(0x8F438) == 0xFFF81360,
+      "EGR protections: current-status, Enabled and Fail-Safe bitmap bases are distinct")
+check(words(0x8EAAE, "31493012") and words(0x8EAB4, "35790000") and words(0x8EABC, "35791000"),
+      "EGR protections: P0400 current-status offset 0x12 bit4 directly drives FFF891B8 bit7")
+check(words(0x8EA42, "e058067c021c2629876a"),
+      "EGR protections: offset 0x58 bit2 (P0403) is Enabled AND current-status in the inhibit group")
+check(words(0x8F584, "e058064c025c26288b4a"),
+      "EGR protections: shared flag includes offset 0x58 through Fail-Safe AND current-status")
+check(u32(0x8F6C8) == 0xFFF893A0 and words(0x8F61C, "32090000") and words(0x8F626, "32091000"),
+      "EGR protections: shared mask result clears/sets FFF893A0 bit0")
+check(words(0x108DD8, "6040c8800b39"),
+      "EGR protections: task extracts FFF891B8 bit7 for model p22 (stack argument n17)")
+# EGR gate selector 0x37C0B bit6 (emu/specs/egr_gate_selector.spec)
+check(words(0x108CEA, "0e307c0a") and words(0x108D7A, "84e1c840"),
+      "EGR gate selector: caller reads 0x37C0B bit6 from 0x37C0A + 1")
+check(words(0x10A388, "84f3") and words(0x10A38C, "8d02"),
+      "EGR gate selector: clear selector bypasses the load condition at 0x10A388")
+check(b[0x3511C] == 250 and b[0x34930] == 5 and u32(0x10A328) == 0x34922 and u32(0x10A32C) == 0x3511C,
+      "EGR gate selector: stock load upper bound 250; held hysteresis 5")
+check(words(0x10A1E4, "01805226") and words(0x10A210, "32e18000") and words(0x10A216, "36270639"),
+      "EGR gate selector: FFF85226 selects held threshold; unsigned load cmp/gt then movrt is inclusive")
+check(words(0x10A4B2, "60638082"),
+      "EGR gate selector: load comparator r6 stored to FFF85226")
+# EGRVSS / D-17 (emu/specs/egrvss_d17.spec)
+check(b[0x35286:0x35288] == bytes([2, 1]), "EGRVSS: stock minimum 0x35286 = 2, hysteresis 0x35287 = 1")
+check(words(0x108E30, "02909835") and words(0x108E34, "3e218000") and words(0x108E38, "2fe6"),
+      "EGRVSS: caller loads unsigned FFF99835 and pushes vehicle speed at 0x108E38")
+check(words(0x10A302, "0c80522c") and words(0x10A30A, "08305286"),
+      "EGRVSS: speed latch FFF8522C and calibration 0x35286 read in permit model")
+check(words(0x10A314, "3e02") and words(0x10A31E, "3e08") and words(0x10A330, "32818000") and words(0x10A336, "3e23"),
+      "EGRVSS: held threshold subtracts hysteresis with zero floor; fresh threshold is unsigned; speed cmp/ge")
+check(words(0x10A4A2, "08805224") and words(0x10A4C8, "60238088"),
+      "EGRVSS: comparator r2 stored to FFF8522C (FFF85224 + 8)")
 # EGR-enable permit and FFF893A0 bit0 path (emu/specs/egr_permit.spec, emu/specs/failsafe_bit0_path.spec)
 check(b[0x37C0B] & 0x40 != 0, "EGR permit: 0x37C0B bit6 set in stock (permit p3: adds FFF8ABB6 <= 0xFA; not a second enable)")
 check(words(0x12133A, "38092002"), "FAILSAFE bit0: 0x12133A bst.b #0,@(2,r8) stores FUN_00128DE4 output to FFF8919E bit0")
@@ -255,7 +337,7 @@ check(words(0x78FA8, "640d4418000000a04484") and u32(0x79190) == 0xFFF891B0 and 
       "D-56: FFF891B0 = (E70 - 0xA00) * 256 / 160 and FFF88DD4 = (E78 * 8 - 0x5000) / 5: same unit (x/409.6 - 40 C)")
 
 # GKWH / D-66 Gear Advice Consumption Map 0x3FE0A (emu/specs/gkwh_d66.spec)
-check(all(u32(d + 16) == 0x3FE0A and u32(d + 4) == 0x3F95A and u32(d + 12) == 0x3F982 for d in (0x6996C, 0x69998, 0x699AC))
+check(all(u32(d) == 0x14000000 and u32(d + 8) == 0x14000000 and u32(d + 16) == 0x3FE0A and u32(d + 4) == 0x3F95A and u32(d + 12) == 0x3F982 for d in (0x6996C, 0x69998, 0x699AC))
       and words(0x125646, "0460996c") and words(0x1257E8, "04609998") and words(0x125880, "046099ac"),
       "D-66: FUN_00125288 looks the map up three times (current gear, gear above, gear below) via descriptors 0x6996C / 0x69998 / 0x699AC")
 check(u32(0x125778) == 0x46153533 and u32(0x125770) == 0x3C4CCCCC and u32(0x12576C) == 0xC3480000 and u32(0x125774) == 0x3E480000
@@ -264,7 +346,10 @@ check(u32(0x125778) == 0x46153533 and u32(0x125770) == 0x3C4CCCCC and u32(0x1257
 check(words(0x12567E, "0730f9068571") and words(0x125688, "000000c8") and words(0x1256B6, "6071") and u16(0x3F906) == 0xFFE2 and u16(0x3F908) == 3,
       "D-66: margins = current consumption * (cal 0x3F908 = 3, 0x3F906 = -30) / 200, doubled when compared (undefined calibration)")
 check(min(u16(0x3FE0A + 2 * i) for i in range(400)) / 32 > 240 and max(u16(0x3FE0A + 2 * i) for i in range(400)) / 32 < 830,
-      "D-66: stock map / 32 lies in 240.7-821.5 (a BSFC range in g/kWh)")
+      "D-66: candidate map/32 range is 240.7-821.5; shape/range plausibility is not proof of g/kWh or the absolute unit")
+
+check(u32(0x125780) == 0x420311EB,
+      "D-66: near-32 constant 32.767498 encodes the power output, not consumption; it is not a C/32 unit anchor")
 
 # CRUISE_MAX / D-67..D-72 Cruise Maximum Speed (emu/specs/cruise_max_d67_d72.spec)
 check(all(u32(d + 8) == t and u32(d + 4) == 0x4BA5C and b[d] == 16 for d, t in ((0x6B5FC, 0x4BDDC), (0x6B608, 0x4BDFC),
@@ -362,6 +447,142 @@ check(words(0x11793C, "0201118e721cc4f1") and words(0x117956, "420b67d07f64") an
 check(words(0x1179CE, "a00f0939") and u32(0x1179D4) == 0xFFF8AD2E
       and words(0x1176F0, "d0b8") and words(0x11779C, "d48d"),
       "D-20: excluded 0x1179D2..0x1179EF is a skipped/referenced literal pool, not the apparent branch word at 0x1179D6")
+# TIPIN / D-35: latent pulse scaling and identified stock arm invariant (emu/specs/tipin_d35.spec).
+check(b[0x68BFC] == 16 and u32(0x68C00) == 0x40D34 and u32(0x68C04) == 0x3CEB6
+      and words(0x105498, "04608bfc02011b037220420b65ec"),
+      "D-35: FUN_00105450 calls the RPM-byte multiplier descriptor 0x68BFC at 0x1054A2")
+check(words(0x105596, "665d60e34680") and words(0x1055AA, "e2f9462d")
+      and b[0x3CEB6:0x3CEC6] == bytes((0,64,64,20,15,12,0,0,0,0,0,0,0,0,0,0)),
+      "D-35: u8 RPM gain multiplies the candidate then shifts right 7 (x/128); raw gains 64,20,12 give 182,56,34 in the probe")
+check(u32(0x7833C) == 0xFFF8D452 and words(0x78200, "2200") and words(0x7824A, "06000080"),
+      "D-35: opening-change producer 0x77EDC stores D452 at 0x78200; initialization starts the offset-binary change at 128")
+check(u32(0xC8214) == 0xFFF8404C and u32(0xC8218) == 0xFFF8CC14 and b[0x3D472] == 255
+      and words(0xC82C2, "02010c82728c") and words(0xC82CE, "422b0009"),
+      "D-35: C8248 tail-jumps to C818C for the four-sample model-airflow change and 255/256 difference filter")
+check(words(0x1053D4, "6143048050e030418002625c320789006141261124116053000b8042"),
+      "D-35: FUN_001053D4 captures model change only on a rising event flag, otherwise holds FFF850E0")
+check(b[0x3CEE6] == 128 and u16(0x3CEE8) == 34768 and b[0x3D156] == 255
+      and words(0x106DCC, "0530d156625037f1402b37268d02e40184e36403"),
+      "D-35: stock arm requires positive opening/airflow changes and unsigned context > FFFFFFFF; zero latch cannot newly arm here")
+check(words(0x105610, "8478620334f1402f34208b0730719003625d320789028573a0016203625329988b00e200"),
+      "D-35: same event-token maximum holds the old pulse; engine/mode/RPM ineligibility still clears it")
+check(u32(0x1ED814) == 0x1F09F8 and u32(0x1ED818) == 0xFFF84000 and u32(0x1ED81C) == 0xFFF88982
+      and b[0x1F09F8 + 0xFFF8514B - 0xFFF84000] == 0 and words(0x8A4C8, "605646ab"),
+      "D-35: actual startup data copy initializes private arm latch FFF8514B from ROM byte 0x1F1B43 = 0")
+# DASHPOT / D-57,D-58: bounded feedback carry-over (emu/specs/dashpot_d57_d58.spec).
+check(b[0x68570] == 10 and b[0x6857C] == 10 and u32(0x68574) == 0x2C96C and u32(0x68580) == 0x2C96C
+      and u32(0x68578) == 0x2C958 and u32(0x68584) == 0x2C962,
+      "DASHPOT: positive/negative carry-over fractional limits share the throttle-above-idle axis 0x2C96C")
+check(words(0xFB5E4, "85794e80000000ff4e94") and words(0xFB60E, "85794580000000ff4594"),
+      "DASHPOT: both signed bounds multiply the captured reference by the u8 limit and divide by 255, truncating toward zero")
+check(u32(0x68560) == 0x2C910 and u32(0x6856C) == 0x2C928 and u16(0x2C910 + 10) == 7 and u16(0x2C928 + 10) == 19,
+      "DASHPOT: at zero RPM change, positive carry subtracts 7 and negative carry adds 19 toward zero")
+check(u32(0xFB734) == 0xFFF84E84 and u32(0xFB73C) == 0xFFF84E70
+      and words(0xFB59C, "d46535418000628c325300392f00") and words(0xFB67A, "62a38578320c6aaf"),
+      "DASHPOT: a falling enable flag adds prior bounded feedback to residual carry; private current/reference are FFF84E80/FFF84E82")
+check(u16(0x2C90C) == 0xF6B9 and u16(0x2C90E) == 0x128F and words(0xFB6AE, "0520c90c625132678b006651855130638d02"),
+      "DASHPOT: newly captured sum is clamped by undefined signed bounds -2375..4751 at 0x2C90C/0x2C90E")
+check(words(0x100D62, "622d4200644f324c655f325c4211"),
+      "DASHPOT: air-request sum = 2*base + signed current feedback + signed carry, before existing gain/floor/cap")
+check(words(0xFB908, "e200dc112c21"),
+      "DASHPOT: with calculation enabled, bounded idle feedback zeros its correction when the shared enable flag is clear")
+check(words(0x100228, "02010fb672840380d5766731"),
+      "DASHPOT: idle parent calls FUN_000FB584 with the actual RPM-change word FFF8D576")
+# PEDALLIM / U-01: these checks pin component effects, not the definition's unnamed-limit claims.
+# The byte's bit 3 readers are distinct from the documented bit 7 switch.
+check(b[0x625C3] == 0 and words(0xCEFC2, "066025c36060c8800739") and words(0x115D10, "066025c36060c8800439"),
+      "PEDALLIM: the documented bit-7 switch is clear stock; CEFB0 and 115BCC extract mask 80 for distinct helpers")
+check(words(0x10CE70, "60c0c8080139") and words(0x10CEF4, "60c0c8080539"),
+      "PEDALLIM: 10CE70/10CEF4 test mask 08, not 80; their condition flags cannot be attributed to the bit-7 switch")
+check(words(0xCFC66, "32f1403322288b27") and words(0xCFC7A, "0bf0a00036b28b1d")
+      and [u16(a) for a in (0x244E0,0x244E2,0x244E4,0x244E6)] == [375,875,3750,3750],
+      "PEDALLIM: nonzero disable argument inhibits CF9E8 eligibility; four counters/request reset; raw word gate A000 and assertion thresholds pinned")
+check(words(0xCD3BE, "2dd8890439f16019ea19a03f29a0") and words(0xC9292, "02007d00362c")
+      and words(0xC9318, "88198b04656d624d352389006463"),
+      "PEDALLIM: ABE1.bit0 selects mode 19; C9240 applies cap max(32000-reduction,0) before independent final overrides")
+check(b[0x31452:0x31455] == bytes((0,128,128)) and u32(0x11697C) == 0xFFF854F4,
+      "PEDALLIM: 116914 stock recurrence forces output/state 128 for both branches and every prior byte, without seeding live/auth state")
+check(words(0x116980, "644c24488b01000b265002000080000b2620"),
+      "PEDALLIM: stock-bound zero selector passes the input; nonzero component disable argument selects neutral 128")
+check(words(0x116AD0, "666d60dc4680") and words(0x116AE4, "e2f9462d2c61"),
+      "PEDALLIM: auxiliary factor multiplies the saturated boost factor then divides by 128; factory 128 is neutral")
+check(u32(0x69388) == 0x31AC8 and u32(0x6939C) == 0x31868,
+      "PEDALLIM: auxiliary factor is bound to mapped Target Boost Baro Compensation and Target Boost data, not proof of a direct pedal actuator clamp")
+# Stock limp-cap identities, branch predicates and software-output stores.
+check(all(b[d] == 16 and u32(d + 4) == 0x2B894 and u32(d + 8) == data
+          for d, data in ((0x65D3C, 0x1078C), (0x65D48, 0x107AC),
+                          (0x6BA68, 0x107AC), (0x6BA74, 0x1078C))),
+      "FAILSAFE LIMP_CAPS: both main/model descriptor pairs use the two protected curves and common 16-point axis")
+check(tuple(u16(a) for a in (0x2B88E, 0x2B890, 0x2B892)) == (10, 46009, 58891),
+      "FAILSAFE LIMP_CAPS: shared raw-output offset 10, full span 46009 and fixed-point coefficient 58891; retain stock")
+check(words(0xD3B74, "32f140532228890904605d48d20a420b65f2650d62dd35238b0065d3"),
+      "FAILSAFE LIMP_CAPS: main injector predicate selects 65D48 and clips the unsigned lookup against the converted baseline")
+check(words(0xD3B90, "32f1404b22288b0b32f1404f22288b07a0106653") and
+      words(0xD3BB0, "04605d3cd230420b65f2660d62dd36238b0066d3"),
+      "FAILSAFE LIMP_CAPS: main pressure predicates are ORed before 65D3C lookup and baseline clipping")
+check(words(0x18C1C6, "32f1404f22288d0b62630460ba68d217420b55f1660d62cd36238d0162c36263"),
+      "FAILSAFE LIMP_CAPS: model injector predicate selects 6BA68 with non-stubbed stock lookup and clipping")
+check(words(0x18C1E6, "36f1404726688b0336f1404b266889090460ba74d20e420b55f1620d66cd32638b0062c3"),
+      "FAILSAFE LIMP_CAPS: model pressure predicates select 6BA74 and clip against its converted baseline")
+check(u32(0xD3BAC) == 0x1B04BC and u32(0xD3C78) == 0x1B04BC and u32(0x18C234) == 0x1B0520 and
+      words(0xD3C56, "32f1601f226132f1602022b1") and words(0x18C2AE, "32f1601f2261"),
+      "FAILSAFE LIMP_CAPS: real lookup targets and final component output stores are bound; no actuator-response claim")
+check(b[0x1078C:0x107AC] == b[0x107AC:0x107CC] and u16(0x1078C) == 43836 and u16(0x107AA) == 2772,
+      "FAILSAFE LIMP_CAPS: stock pressure/injector curves are identical; selector proof requires descriptor-call evidence")
+# Rail-target selection is checked at native loads; the equal stock values do not identify a path.
+check(u16(0x49DB2) == 574 and u16(0x49DB4) == 574 and words(0x16CD78, "00409c40401e"),
+      "FAILSAFE RAIL_TARGETS: stock A/B words are 574 and the consumer installs GBR 49C40")
+check(words(0x16CEFE, "37f140532778890c36f1405726688908c5ba6603c5b936028901a0870009a082000927788901a081000936f1405726688b79"),
+      "FAILSAFE RAIL_TARGETS: individual predicates select A/B; the combined path uses unsigned minimum with B on equal values")
+check(words(0x16D024, "c5b9a0026503c5ba6503"),
+      "FAILSAFE RAIL_TARGETS: distinct final B/A reads are GBR+172/+174, not a patched or stubbed value")
+check(words(0x16C56C, "068092da6060c80201396060c8040439") and words(0x16C60C, "b3b26420"),
+      "FAILSAFE RAIL_TARGETS: the real caller extracts 892DA bits1/2 and calls 16CD74; real-caller cases check C062")
+check(words(0x16D068, "32f1601b2251"),
+      "FAILSAFE RAIL_TARGETS: the stock passthrough stores the selected raw word through the actual output argument")
+check(b[0x4A0CE] == 0 and u16(0x4A0D0) == 0 and u16(0x4A0D2) == 65535 and
+      words(0x16D032, "30119002665d30678b08601088018b058512660332f1601ba01022613011900130638908601088028b0532f1601b8511"),
+      "FAILSAFE RAIL_TARGETS: post-selector override mode0 keeps its floor/ceiling paths inactive; keep mode/bound words stock")
+# P0088 detector and named diagnostic paths (emu/specs/failsafe_p0088.spec).
+check(u16(0x62BB8) == 24590 and u16(0x62BCA) == 9836,
+      "FAILSAFE P0088: stock absolute/deviation scalars; physical units are not independently anchored")
+check(tuple(u16(a) for a in range(0x62BB0, 0x62BB8, 2)) == (300, 820, 150, 492) and
+      tuple(u16(a) for a in range(0x62BBA, 0x62BC8, 2)) == (4098, 1000, 200, 1000, 1000, 1000, 1000),
+      "FAILSAFE P0088: coupled gate/hysteresis/counter words stay stock; no wall-clock cadence inferred")
+check(u32(0x82F98) == 0x6E04 and u32(0x82FB4) == 0x62BBA and u32(0x82FB8) == 0x62BB8 and
+      words(0x82E40, "d255d65c6661d45c420b6441"),
+      "FAILSAFE P0088: high call supplies base, measured pressure and hysteresis; safe indirect word load in delay slot")
+check(u32(0x82FD4) == 0x62BCA and u32(0x82FD8) == 0xFFF8A2B8 and words(0x82EEE, "d6396261d639a0082621"),
+      "FAILSAFE P0088: native deviation word read reaches A2B8; mode3 and non-mode3 controls checked in emulator")
+check(u32(0x82CC8) == 0x62BB0 and u32(0x82F5C) == 0x62BB2 and u32(0x82F64) == 0x62BB4,
+      "FAILSAFE P0088: transition/stable-target qualification controls are native stock scalar reads")
+check(u32(0x7223C) == 0xFFF8A17E and b[0x72244] == 0x40 and u32(0x72248) == 0xFFF8A2BB and
+      u16(0x74AC2) == 0x0088 and b[0x4CAD4] & 2 == 2 and b[0x63354] & 2 == 2,
+      "FAILSAFE P0088: index801 binds source A17E.6, ready A2BB, code0088 and stock enabled/fail-safe bits")
+check(u32(0x8F9B8) == 0xFFF8A17E and u32(0x8F9BC) == 0xFFF8926A and
+      words(0x8F916, "351930648b06d626362930008b02d22532691000350930648b03d621361930008906351930648b06d61e360930008b02d21d32791000"),
+      "FAILSAFE P0088: enabled absolute-high mask04 sets 8926A.6; enabled deviation-high mask01 contributes to .7")
+check(words(0x89C, "4485047b"),
+      "FAILSAFE P0088: clipu.w r4 plus rtv/n r4 saturates counters rather than wrapping; MAX controls checked")
+check(u32(0x82FEC) == 0xFFF8A18A and words(0x82F16, "8b6b") and words(0x82FF0, "d78f"),
+      "FAILSAFE P0088: linear screen hit82FEE is a pointer halfword; real non-delayed bf82F16 targets code82FF0")
+# REVCUT stock reset predicate and native caller (emu/specs/revcut_reset.spec).
+check(tuple(u16(a) for a in range(0x24316, 0x2431E, 2)) == (34304, 34304, 34304, 34304) and words(0xC9ED0, "00204316401e"),
+      "REVCUT: four equal stock RPM words and actual GBR24316 setup; physical RPM units not independently anchored")
+check(b[0x243DA] == 255 and b[0x243DB] == 0 and words(0xC9F14, "0a8040c466a02668890cc4c56203c4c4320cc4c5660c642c34638901040000ffa0033147c4c4660c3167063926688901"),
+      "REVCUT: stock speed-byte threshold255/hysteresis0 selects the full pair for representable unsigned-byte arguments")
+check(words(0xC9F44, "a001c503c501") and words(0xC9F56, "a001c502c500"),
+      "REVCUT: full entry/read2431C and reset/read2431A have distinct native sites; equal-word identity controls do not patch calibration")
+check(words(0xC9F4A, "67ed620d3723022926688901a001c502c500610322288f02e40184a1640322288b08621d37278905c566670d62bd32738900e400"),
+      "REVCUT: activation has priority; otherwise reset requires RPM<=reset and MAP<ceiling, else preserve prior latch")
+check(u16(0x243E2) == 39603 and words(0xC9F72, "c566670d62bd32738900e400"),
+      "REVCUT: stock MAP reset ceiling and strict native comparison; no pressure/time unit inference")
+check(words(0xC9EE2, "626d622b615c05f0830032538f04e500652307007d00357c07f0830032738f04e60007007d00327c6623"),
+      "REVCUT: H=max(0,32000-u16 offset) is computed without unsigned underflow")
+check(words(0xC9F7E, "604380a1644c24488d0164c36453654d62dd35238d0252f8a001224122d12a604f17"),
+      "REVCUT: each request replaces its own candidate before unsigned minimum; both active can replace a stricter prior")
+check(words(0xCDE72, "02010c9f72c4c5a665030b80d42464b1c5ba6603d3c1420b6731") and u32(0xCE18C) == 0xFFF89384,
+      "REVCUT: real caller supplies D424/B54E/B576/89384 and safely reads MAP indirectly in jsr delay slot; output B492 checked")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

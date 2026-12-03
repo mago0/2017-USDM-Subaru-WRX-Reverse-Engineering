@@ -1,15 +1,29 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 (FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; DAM / D-61, MONITOR and CAT / D-20 CONFIRMED; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
+> **Status as of 2026-12-03 (EGR protection-consumer paths CONFIRMED; EGRREQ effective /255 normalization CONFIRMED and remaining physical identities UNDECIDABLE-STATIC; EGRGATE, EGRREQ / U-03 path and EGRVSS / D-17 two-tool + emulator CONFIRMED; FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; DAM / D-61, MONITOR, CAT / D-20, TIPIN / D-35 latent role and DASHPOT / D-57,D-58 CONFIRMED; PEDALLIM / U-01 component contracts proven, full wording UNDECIDABLE-STATIC; SCALE255 per-table split remains UNDECIDABLE-STATIC; GKWH absolute scale remains UNDECIDABLE-STATIC; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
 > (FUEL_ROLE aggregator → injector-pulse link found; fuel-cut sources and the engine-state machine; S0 request rows; before
 > that WS3 dependencies, integrity checks, writer hunts, SCALE255/CAM; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
-> **Static-cluster validation: IN PROGRESS.** **BASETIMING, FAILSAFE, SCALE255 and CAM now meet the plan's standard, and so does the EGRREQ setter**
+> **Static-cluster validation: IN PROGRESS.** **BASETIMING, FAILSAFE, SCALE255, CAM, EGRVSS, EGRREQ and EGRGATE meet the plan's standard for their stated claims**
 > (Ghidra SLEIGH + Capstone cross-decode with 0 mismatches, `verify_findings.py` assertions with 0 failures, plus emulator
-> evidence specs); FUEL_ROLE is two-tool for the parts traced. All other rows are still **single tool (Capstone)**. Work is split into four workstreams (§7.2). **This file is updated after every significant
+> evidence specs); FUEL_ROLE is two-tool for the parts traced. See §4 for the evidence and remaining limits of each cluster. Work is split into four workstreams (§7.2). **This file is updated after every significant
 > validation result** (see §9); an out-of-date header or table row is a bug.
 
 ## 1. Current state
+
+- **P0088 raw routes confirmed:** matched named-P0088 chains prove stock-enabled absolute-high -> `FFF8926A` bit6 and deviation-high -> bit7 (`FAILSAFE_STATE_MACHINE.md` §5.3). The known rail rev-limit input remains bit7, not the code label alone. Units, cadence and physical response remain unproven; all detection/protection cells stay stock.
+
+- **Landed - EGR protection consumers:** P0400 current status directly drives the EGR inhibit independently of Enabled/Fail-Safe masks; P0403 uses an Enabled-filtered contribution to the same group. Both retain separate shared Fail-Safe-mask paths. Reproduced with 18 offline cases / 60 assertions, 1,662 two-tool comparisons and six byte checks; physical delete-case state remains UNDECIDABLE-STATIC.
+
+- **Landed - EGRREQ normalization / input follow-up:** exact shared float constant and stock companion factor establish effective /255 reduction behavior, including rounding. Pedal-delta, temperature conversion, encoded-state and speed-copy computations meet the evidence standard. Unanchored physical units/state labels remain UNDECIDABLE-STATIC with settling read-only logs in §4.1.
+
+- **Landed - EGR protection-doc reconciliation:** `egr_timing_path.md` and the BASETIMING danger row now state the confirmed conditional chain, diagnostic bypass, task freshness and independent pedal-released branch; no risk tier or keep-stock rule relaxed.
+
+- **Landed - EGRGATE (`0x37C0B` bit6):** selects an extra inclusive load condition, 250 fresh / 255 held (`FFF85226`); not a second enable. Two-tool + emulator, 57 assertions; keep stock.
+
+- **Landed - EGRREQ / U-03:** request and multiplier-consumer paths meet the two-tool + emulator standard; 109 consumer/downstream and raw-input assertions plus 20 setter assertions. Stock table remains unchanged; effective /255 normalization is established, while some physical input identities remain open.
+
+- **Landed - EGRVSS / D-17:** minimum/hysteresis now meet the two-tool + emulator standard; six boundary cases, 18 assertions; keep-stock unchanged.
 
 - **Target:** 2017 USDM WRX 6MT, ROM calibration ID **LF79103P**, Renesas **SH72543R** (SH7254R group, SH-2A-FPU,
   big-endian), 2 MiB flash at base 0, 128 KiB RAM `0xFFF80000`–`0xFFF9FFFF`, 3× RCAN-TL1. Stock image SHA-256
@@ -37,7 +51,7 @@
 - **Landed — static validation rounds 1–2 (Capstone-only, 2026-12-01):** SCALE255 **REFUTED** as "all three cranking
   multipliers are /255" (error &lt; 1%; per-table /255-vs-/256 split **UNDECIDABLE-STATIC**); EGRVSS **CONFIRMED**;
   BASETIMING forcing **CONFIRMED** (medium-high, three caveats); FAILSAFE claim that selector `0xD09BC` is driven by
-  `FFF893A0` **REFUTED**, and `FFF892DA` bit2 / limit `0x107D4` is dead in stock; FUEL_ROLE aggregator traced but the
+  `FFF893A0` **REFUTED**, and `FFF892DA` bit2 has no setter in the known evaluator; global stock activation of `0x107D4` is unproven; FUEL_ROLE aggregator traced but the
   final hop to injector pulse `FFF8C772` is **UNDECIDABLE-STATIC**. CAM blends confirmed as linear u16/65535 weights;
   1×/2× is a discrete flag (writer still open). Details in §4 / §4.1.
 - **Landed — emulator harness (`a280462`):** Ghidra headless P-code harness in `emu/` (hash-guarded import, spec-driven
@@ -93,14 +107,42 @@
 - **Landed - CAT / D-20:** readiness-time lookup, old-count threshold, flag `FFF8AE18` bit5 and its mode/delay/spark/fuel
   event consumers are confirmed (30 emulator cases / 100 assertions, 3,035 recursively reachable two-tool instructions,
   0 mismatches). Role and raw counts are proven; no claim of an immediate physical heat output (§4.1).
-- **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
-  via a request-driven or interrupt-path writer — owned by the harness worker;
-  remaining static clusters (TIPIN, DASHPOT, PEDALLIM, and the unstarted S1/S2 set).
-- **Gating for a first flash:** BASETIMING, FAILSAFE, SCALE255 and CAM meet the plan's two-disassembler +
-  `verify_findings.py` standard; the other clusters do not yet. Per `FLASH_DANGER_RANKING.md` §5, Tier 1 and Tier 2
-  tables are not to be edited until their clusters are CONFIRMED to that standard; the stock round-trip (L0/L1) comes
-  first. SCALE255's structural result now holds in both tools, and `FLASH_DANGER_RANKING.md` notes that its rank can be
-  lowered (the /255-vs-/256 attribution stays open).
+- **Landed - TIPIN / D-35:** positive opening/model-flow change predicates and latent RPM scaling are confirmed;
+  the identified stock arm path cannot newly arm from reset (`0x3D156` = `0xFF` makes its unsigned compare impossible).
+  288 emulator cases / 897 assertions, 1,877 reachable two-tool instructions, 0 mismatches; scope and reset proof in §4.1.
+- **Landed - DASHPOT / D-57,D-58:** falling feedback-enable edge captures prior bounded feedback plus residual,
+  then calibrated release and signed /255 bounds act relative to that captured reference. Not a pure-integral claim.
+  30 cases / 104 assertions, 4,900 reachable two-tool instructions, 0 mismatches; source/sink and freeze limits in §4.1.
+- **Landed - PEDALLIM / U-01:** two bit-7 component effects are proven: timer/request inhibition into a numeric
+  request cap, and selection of a neutral auxiliary boost factor (already neutral after the stock producer).
+  The full three-limit wording is **UNDECIDABLE-STATIC** because its unnamed limits are not identified by the source.
+  623 cases / 1,887 assertions, 6,107 reachable two-tool instructions, 0 mismatches; switch remains keep-stock.
+- **Landed - SCALE255 final split check:** composite constants and exact stock blend are established, but assigning
+  /255 to a particular table remains **UNDECIDABLE-STATIC** in the inspected consumers. An aggregate pulse measurement
+  alone cannot resolve a factor-label exchange; it needs independent per-factor unity provenance.
+  18 stock-only cases / 54 assertions, 1,519 reachable two-tool instructions, 0 mismatches; §4.1 records the bounded attempt.
+- **Landed - GKWH final absolute-scale check:** no independent anchor fixes the map's x/32 = g/kWh interpretation
+  within the inspected descriptor/helper/consumer boundary. Quantity/gear-advice role retained; absolute scale stays
+  **UNDECIDABLE-STATIC**. Fresh 21 assertions; 993 reachable decoded records, 0 unclassified mismatches and five explicit
+  floating-mode differences (not raw agreement); §4.1 records the boundary and settling evidence.
+- **Next higher-ranked protection gap resolved in software:** fail-safe rail targets `0x49DB4` / `0x49DB2` now have
+  scalar-read, flag-selection and output proofs: 70 stock-only cases / 152 assertions, 3,007 compared records,
+  zero mismatches and six byte checks. The equal stock words are distinguished by native read paths. Both targets
+  and the inactive post-selector override controls stay stock; physical pressure response is not claimed.
+- **Next Tier 2 static gap resolved at the software-component boundary:** the stock limp-throttle curves
+  `0x1078C` / `0x107AC` now have main/model selector and numeric-limit proofs: 188 stock-only cases / 526 assertions,
+  4,462 compared records, zero mismatches, eight byte checks. Injector-aggregate retention and pressure-aggregate
+  recomputation are distinguished. The curves and shared conversion words remain keep-stock; no actuator guarantee.
+- **Requested writer-hunt follow-through completed:** the four already identified writers are freshly revalidated:
+  CAM `FFF8AE6E` bit7, EGRREQ `FFF8B05E` bit5, `FFF8938A` bit7 and `FFF892DB` bit6. Three stock-only specs give
+  39 cases / 119 assertions; 987 two-tool records agree in the stated writer/helper slices. This closes writer identity
+  and local code contracts, not unknown physical input meanings or whole-task scheduling. `FFF99846` bit1 remains parked.
+- **Requested harness queue completed:** DAM, MONITOR, CAT, TIPIN, DASHPOT, PEDALLIM, SCALE255 split and GKWH absolute
+  scale now have recorded results or explicit static limits. This does not close other unstarted S1/S2 items or the
+  separate `FFF8ABFD` bit3 latch question. This slice leaves `FFF99846` bit1 parked live-only, without forcing or chasing it.
+- **First-flash gates are unchanged:** this is not a car-readiness declaration. Tier 1 / Tier 2 edits still require
+  exact-cluster confirmation and all keep-stock protections; unresolved unit/limit claims do not qualify. The L0/L1
+  stock round-trip and hardware authorization remain separate requirements. Software evidence cannot replace them.
 
 ## 2. Documents
 
@@ -134,8 +176,28 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-03 | This REVCUT commit | Prove stock absolute reset/activation/MAP predicate, equal-word source identity, numeric candidate replacement and native caller sequences: 69 cases / 274 assertions, 2,610 two-tool records, eight byte checks. Raw hold-band direction is bounded; injector return, cadence and physical cut-per-bounce remain unproven. No tuning authorization. |
+| 2026-12-03 | This P0088 commit | Close raw high/deviation threshold, qualification, hysteresis/count and named diagnostic binding: 45 cases / 211 assertions, 3,562 two-tool records, nine byte checks. Same P0088 code has distinct absolute/deviation protection routes; units/cadence/physical response unproven. Keep stock. |
+| 2026-12-03 | (this commit) | Docs-only rail-target cross-references against integrated `f1b86fe` / original `ec92d1a`: A/B predicates, raw replacement/output and physical/B-liveness limits linked in the EGR handling matrix, DTC map and timing notes; old bit2 lifetime wording bounded to the known evaluator |
+| 2026-12-03 | `278efa3` | Docs-only P0088 audit: qualify rev-limit table, handling/DTC map, diagrams and danger overview by the proven bit7 predicate; mark absolute-high/deviation-high routing pending integrated threshold proof; no protection changes |
+| 2026-12-03 | This rail-target commit (`LF79103P: validate stock fail-safe rail targets`) | Resolve the next Tier 2 defs-only pair ahead of REVCUT: actual 892DA bit1/bit2 predicates, A/B native reads, unsigned minimum/tie selection, healthy-path controls and evaluator lifetime. 70 cases / 152 assertions, 3,007 two-tool records, 0 mismatches, 6 byte checks. Stock post-selector override mode/bounds protected; no physical pressure guarantee. |
+| 2026-12-03 | (this commit) | Docs-only cross-reference review against `feb6fb2`: EGR handling matrix and timing notes link the stock limp-cap contracts; DTC-map evidence separates proven selectors/ceilings from DEFS-only DTC attribution; resolved cap consumers removed from the open-dependency wording; no protection or code changes |
+| 2026-12-03 | This limp-cap commit (`LF79103P: validate stock fail-safe throttle caps`) | Resolve the next Tier 2 defs-only protection gap: real main/model fault selectors, 16-point interpolation, converted-baseline ceilings and evaluator lifetime controls. 188 stock-only cases / 526 assertions, 4,462 two-tool records, 0 mismatches, 8 byte checks. All protective cells remain stock; physical actuator response is not claimed. |
+| 2026-12-03 | This writer-audit commit (`LF79103P: revalidate four pointer-relative writers`) | Reproduce CAM/EGR writer proofs, add dirty-request clears and durable raw task-gate boundary/retention controls; 39 stock-only cases / 119 assertions, 987 compared records, 0 mismatches. Remove stale living writer assignments; auth state remains parked, no ROM/catalog changes. |
+| 2026-12-03 | This GKWH result commit (`LF79103P: validation - GKWH absolute scale remains UNDECIDABLE-STATIC`) | Finite descriptor/helper/consumer attempt finds raw cell encoding and proportional margins, not a mass/energy unit anchor. Fresh 21 stock assertions; 993 reachable decoded records, 0 unclassified mismatches plus 5 explicit mode differences; 5 scoped checks. Matching metadata, unit-bearing software or independently calibrated fuel-rate/power data needed. |
+| 2026-12-03 | This normalization result commit (`LF79103P: validation - SCALE255 split remains UNDECIDABLE-STATIC`) | Finite caller/producer/reference/branch check finds no independent per-factor unity anchor; exact saturating blend endpoint and composite float constants verified; 54 stock-only assertions, 1,519 comparisons, 4 byte checks. Aggregate injector output alone cannot assign commuting normalization labels. |
+| 2026-12-02 | This PEDALLIM result commit (`LF79103P: validation - PEDALLIM components proven, wording UNDECIDABLE-STATIC`) | Actual mask-80 and mask-08 readers separated; bit-7 request gate, mode-19 numeric cap and factory-neutral boost chain proven; full unnamed-three-limit wording remains underidentified; 1,887 assertions, 6,107 comparisons, 8 checks; switch and undefined scalars keep-stock |
+| 2026-12-03 | `5f99188` | EGR-delete protection-handling matrix and per-question UNDECIDABLE-STATIC settling logs; corrected P0400/P0403 Enabled versus Fail-Safe interactions; EGR-enable/gate cells and keep-stock rules remain distinct and unchanged |
+| 2026-12-03 | `6b360a2` | EGR protection-consumer evidence: P0400 direct inhibit, P0403 Enabled-filtered contribution and independent shared mask; `egr_delete_protections.spec` 18 cases / 60 assertions, 1,662 cross-decodes with 0 mismatches, 6 byte checks; stock file untouched |
+| 2026-12-02 | This DASHPOT result commit (`LF79103P: validation - DASHPOT / D-57,D-58 CONFIRMED`) | Falling-edge capture of bounded feedback plus residual, calibrated signed release, /255 limits against a held reference, source/sink ordering and air-request continuity controls; 104 assertions, 4,900 two-tool instructions, 8 byte checks; undefined absolute capture bounds keep-stock |
+| 2026-12-02 | This TIPIN result commit (`LF79103P: validation - TIPIN / D-35 latent role CONFIRMED`) | Opening/model-flow change predicates, x/128 RPM gain and output hold proven; identified stock new-arm path blocked by unsigned compare against FFFFFFFF; real-reset proof and all 256 context bytes tested; 897 assertions, 1,877 two-tool instructions, 8 byte checks; undefined calibration keep-stock |
+| 2026-12-02 | `b229829` | EGRREQ normalization and bounded input identities: exact K, fixed 255 companion, /255-vs-/256 discriminating case; 29 added stock-only emulator cases / 59 assertions, 2,300 cross-decodes with 0 mismatches, 8 byte checks; unresolved physical labels/units marked UNDECIDABLE-STATIC with settling logs |
 | 2026-12-02 | This CAT result commit (`LF79103P: validation - CAT / D-20 CONFIRMED`) | Readiness timer -> bit5 -> mode/delay/spark/fuel event consumers; 100 emulator assertions, two recursive walks agree on 3,035 instructions, 0 decode mismatches, 6 byte checks; literal-pool exclusion recorded; CAT ranked Tier 3 |
 | 2026-12-02 | This MONITOR result commit (`LF79103P: validation - MONITOR CONFIRMED`) | Six monitor copies and four main/model comparison channels; mismatch to P0606 current status and shared fail-safe request; 103 emulator assertions, 11,819 two-tool comparisons, 8 byte checks; monitor thresholds added to undocumented keep-stock calibration |
+| 2026-12-02 | `405659d` | Reconciled EGR timing/protection docs and BASETIMING risk row with conditional proof; fresh 4,363-instruction Ghidra/Capstone comparison, 0 mismatches; nine emulator specs green; keep-stock unchanged |
+| 2026-12-02 | `ed512c5` | EGRGATE `0x37C0B` bit6 CONFIRMED: load-gate boundaries and hysteresis, enable-off and diagnostic bypass (`egr_gate_selector.spec`, 57 assertions); 1,135 two-tool comparisons, 0 mismatches; 5 byte checks; keep-stock unchanged |
+| 2026-12-02 | `337a0ac` | EGRREQ / U-03 request + consumer path CONFIRMED: 1,751 instructions, 0 mismatches; 50 new consumer/downstream + 20 existing setter assertions; 7 consumer byte checks; keep-stock table range recorded |
+| 2026-12-02 | `8e74893` | EGRVSS / D-17 meets evidence standard: speed 0/1/2 with fresh/held latch, `egrvss_d17.spec` (18 assertions); Ghidra + Capstone 1,135 instructions, 0 mismatches; 5 byte checks; keep-stock unchanged |
 | 2026-12-02 | This DAM result commit (`LF79103P: validation - DAM / D-61 CONFIRMED`) | Cell-indexed signed DAM step gain and unit confirmed; 40 emulator cases / 160 assertions, 1,329 two-tool comparisons with 0 mismatches, 8 byte assertions; plan overlay; Tier 1 risk retained |
 | 2026-12-02 | `990a7f5` | §4 / §4.1: VDC / D-65 **UNDECIDABLE-STATIC**: input is a torque gap (CAN-received byte request − torque estimate `FFF8BA9C`), but the frame's CAN ID is not mapped; plan's expected `FFF8B470` path is not on the chain; `emu/specs/vdc_d65.spec` (12), 4 `verify_findings.py` assertions; plan overlay |
 | 2026-12-02 | `d3594d8` | §4 / §4.1: ATCVT / G-19 **REFUTED** as coded off on manual cars (runtime gate; undefined cal `0x2ADE5` bit1 enables it on this ROM), frequency **UNDECIDABLE-STATIC**; `emu/specs/atcvt_g19.spec` (18), 3 `verify_findings.py` assertions; `0x2ADE5` undocumented; plan overlay |
@@ -209,35 +271,509 @@ DASHPOT) — were dispatched 2026-12-01. **Rounds 1–2 (Capstone only) have lan
 rows are labeled **single tool (Capstone), Ghidra cross-check pending** unless noted. **Exception (2026-12-02):** BASETIMING and
 FAILSAFE now carry a Ghidra SLEIGH + Capstone cross-decode (0 mismatches), `verify_findings.py` assertions (0 failures) and
 emulator evidence specs, so they meet the standard. The second disassembler is Ghidra SLEIGH (radare2 rejected, see §1). PEDALLIM,
-TIPIN was not reached in these passes and stays IN PROGRESS as dispatched. DAM, MONITOR and CAT now meet the two-tool + emulator standard (§4.1).
+TIPIN now has two-tool + emulator evidence for its latent role and stock arm barrier. DAM, MONITOR and CAT meet the two-tool + emulator standard (§4.1).
 
 | Cluster | Items | IDs | Phase | Status | Confidence | Evidence / notes |
 |---|---|---|---|---|---|---|
-| `CAM` | 8 | D-09 … D-16 | S2 | **CONFIRMED** (blends, 1×/2× flag and its writer); latch inputs open | High | §4.1 entry "CAM / D-09 … D-16" (commits `f802e80`, `9c60bbe`); `emu/specs/cam_blends_d09_d16.spec`, `emu/specs/cam_1x2x_flag.spec`. History: A/B and TGV blends are linear u16/65535 weights (`FUN_00164518` / `FUN_00168370`, TGV weight `FFF8BA80`). 1×/2× is a **discrete** flag `FFF8AE6E` bit7 (tested at `0x1623AC`), not a blend. Flag writer / pedal threshold still open (only readers found; handed to harness). Slew-limit consts `0x4431E`–`0x44338` are cam-rate limits. **Two-tool + emulator (2026-12-02):** parent really starts at `0x16203C` (missing upstream; added to `functions.csv`); cross-decode `161fc8-163378`, `164518-164dec`, `168370-1688ac` (3,623 instructions, 0 mismatches, 20 KNOWN-SZ); `emu/specs/cam_blends_d09_d16.spec` 20 assertions: bit7 is a `movrt` boolean that switches intake and exhaust outputs; A/B weight linear u16/65535 (exact endpoints and quarter points); `FFF8BA80` is the intake `param_9` weight, which decodes as a **/65536** blend (complement forced to `0xFFFF` at w = 0), not /65535. **Flag writer FOUND:** `FUN_00120034` `bst.b #7,@(7,r10)` at `0x120C46` from latch `FUN_0012A5EC` (`emu/specs/cam_1x2x_flag.spec`, 27 assertions; §4.1). 6 `verify_findings.py` CAM assertions. Meets the standard for blends, flag and writer; physical identity of the latch inputs open. |
-| `EGRVSS` | 1 | D-17 | S1 | **CONFIRMED** | High (compare) / Medium (speed mapping) | Compare is in `FUN_0010A02C` @`0x10A30A`–`0x10A336` (not `FUN_0010922C` as the plan guessed): vehicle-speed byte `FFF99835` (SSM slot 0x10) `cmp/ge` vs `0x035286` (2 km/h stock); hysteresis byte `0x035287` (value 1, undefined) lowers the threshold when `FFF8522C` is set. **Single tool (Capstone), Ghidra cross-check pending.** Does not yet meet the two-disassembler + `verify_findings.py` standard. |
+| `CAM` | 8 | D-09 … D-16 | S2 | **CONFIRMED** (blends, 1×/2× flag and its writer); latch inputs open | High | §4.1 entry "CAM / D-09 … D-16" (commits `f802e80`, `9c60bbe`); `emu/specs/cam_blends_d09_d16.spec`, `emu/specs/cam_1x2x_flag.spec`. History: A/B and TGV blends are linear u16/65535 weights (`FUN_00164518` / `FUN_00168370`, TGV weight `FFF8BA80`). 1×/2× is a **discrete** flag `FFF8AE6E` bit7 (tested at `0x1623AC`), not a blend. Writer and raw latch threshold are established below; remaining physical input interpretation is separate. Slew-limit consts `0x4431E`–`0x44338` are cam-rate limits. **Two-tool + emulator (2026-12-02):** parent really starts at `0x16203C` (missing upstream; added to `functions.csv`); cross-decode `161fc8-163378`, `164518-164dec`, `168370-1688ac` (3,623 instructions, 0 mismatches, 20 KNOWN-SZ); `emu/specs/cam_blends_d09_d16.spec` 20 assertions: bit7 is a `movrt` boolean that switches intake and exhaust outputs; A/B weight linear u16/65535 (exact endpoints and quarter points); `FFF8BA80` is the intake `param_9` weight, which decodes as a **/65536** blend (complement forced to `0xFFFF` at w = 0), not /65535. **Flag writer FOUND:** `FUN_00120034` `bst.b #7,@(7,r10)` at `0x120C46` from latch `FUN_0012A5EC` (`emu/specs/cam_1x2x_flag.spec`, 27 assertions; §4.1). 6 `verify_findings.py` CAM assertions. Meets the standard for blends, flag and writer; physical identity of the latch inputs open. |
+| `EGRVSS` | 1 | D-17 | S1 | **CONFIRMED** | High (compare) / Medium (speed mapping) | Compare is in `FUN_0010A02C` @`0x10A30A`–`0x10A336` (not `FUN_0010922C` as the plan guessed): vehicle-speed byte `FFF99835` (SSM slot 0x10) `cmp/ge` vs `0x035286` (2 km/h stock); hysteresis byte `0x035287` (value 1, undefined) lowers the threshold when `FFF8522C` is set. **Two-tool + emulator:** Ghidra/Capstone 1,135 instructions, 0 mismatches (`10a02c-10a4d4`, `108b98-10918c`); `egrvss_d17.spec` 18 assertions cover speed 0/1/2 with fresh/held latch; 5 `verify_findings.py` checks. Stock thresholds are 2 km/h fresh, 1 km/h held; bypass and other permit gates still apply. Keep stock. |
+| `EGRGATE` | 1 | `0x37C0B` bit6 (undefined in defs) | S1 | **CONFIRMED** (gate selector) | High | Caller passes bit6 as p3 into `FUN_0010A02C`; test at `0x10A388`. Set requires `FFF8ABB6` <= 250 fresh / 255 held (`FFF85226`, calibrations `0x3511C` = 250 and `0x34930` = 5); clear ignores only this condition. EGR Enable and all other permit inhibits remain required unless diagnostic bypass is set. Two-tool 1,135 instructions, 0 mismatches; `egr_gate_selector.spec` 57 assertions; 5 new byte checks. Keep stock; not a second enable. |
+| `EGRPROTECT` | 2 | P0400 / P0403 | S3 | **CONFIRMED** (status consumers); **UNDECIDABLE-STATIC** (actual delete-case state) | High (code paths) | P0400 status `FFF81372` bit4 directly sets `FFF891B8` bit7, independent of its Enabled/Fail-Safe masks. P0403 status `FFF813B8` bit2 joins that inhibit group through Enabled AND status; stock Enabled = 0. Both independently feed shared `FFF893A0` bit0 through their Fail-Safe memberships. New 18-case / 60-assertion spec, 1,662 two-tool comparisons with 0 mismatches, 6 byte checks. Actual calibration, monitor/readiness state and physical cam effects require read-only live evidence; keep stock. |
 | `CAT` | 1 | D-20 | S3 | **CONFIRMED** (readiness-time role and resolved flag consumers) | High | §4.1 CAT; `emu/specs/cat_d20.spec` (100 assertions), `data/cat_flow_agreement.csv` and `data/cat_crosscheck.tsv` (3,035 reachable instructions, 0 disagreements), 6 byte checks; raw counts, not a wall-clock claim |
-| `SCALE255` | 2 | D-23, D-24 | S1 | **REFUTED** / **UNDECIDABLE-STATIC** | High (structure) / Low (which table) | "All three cranking multipliers are ×1.0 at raw 255" is **REFUTED**. `FUN_000D8054` / `FUN_000D7ABC` divide RPM-mult × start-type coolant-mult by **255·256** (consts `0x2E808080` @`0xD84DC`, `0x2B808080` @`0xD7F6C`). Neutral inputs give ≈0.992–0.996 (&lt;1%). Open/closed blend tops out at 254. Which table is /255 vs /256 is **UNDECIDABLE-STATIC** (commutative multiply; needs a live injector-pulse measurement). **Two-tool + emulator (2026-12-02):** cross-decode of the logical extents `d7abc-d8040`, `d8054-d8590` (1,151 instructions, 0 mismatches; `functions.csv` splits `FUN_000D8054` at `0xD828C`). The decompiled product has **six** factors (primary; seven incl. a constant 256 in the secondary) under a single 255 in the scale, so the REFUTED verdict holds in both tools. The blended tables are `0x12A52` (TGV Closed, desc `0x65F1C`, weight 65536 − w) and `0x12AE2` (TGV Open, desc `0x65F30`, weight w); `emu/specs/scale255_d23_d24.spec` 14 assertions (tops out at 254 for every w; linear with a patched cell). 3 `verify_findings.py` assertions. Which byte is /255 stays UNDECIDABLE-STATIC. |
+| `SCALE255` | 2 | D-23, D-24 | S1 | **REFUTED** (three independent /255 stages) / **UNDECIDABLE-STATIC** (per-table allocation) | High (composite arithmetic); no independent factor anchor | §4.1 final SCALE255 attempt; 54 stock-only assertions, 1,519 reachable two-tool comparisons, 4 byte checks. Closed blend weight saturates at w=0; equal 255 cells blend to 254. Aggregate consumers cannot uniquely allocate the /255 label. |
 | `FUEL_ROLE` | 1 | D-34 | S1 | **CONFIRMED** (path); warm-up Y axis identified (engine load) | Medium (aggregator) | `FUN_000D40B4` is an **additive** max-then-sum aggregator (not a multiplier); r7 = warm-up enrichment `FFF8B69C` (call `0xD605C`). Chain: `DFCFC` / `E2398` → `E01EC` / `E1B74` / `E1504` / `E1618` → per-cylinder `D63A4` / `D6F6C` (`FFF8C760`–`FFF8C76C`). **Final hop FOUND (2026-12-02):** `FUN_000D6F6C` → `FUN_000E24FC` → `FFF8C720` → `FUN_000E2DEC` (×1.25, split share) → `FFF8C750` → `FUN_000D63A4`/`FUN_000E3B48` → `FFF8C770` (u32, store in the slot of `bra` `0xE3C3A`) = clamp(`C750` − 1, `0x232`, `0xFFFF`); logger `FFF8C772` is its low half. Aggregator total is u16 `FFF8B5D0` (store `0xD43B2`) and moves by exactly the warm-up delta. **Link FOUND (2026-12-02, `5014121`):** `B5D0` → `FUN_000E2398` (× float `C71C` / 256 × 1.25) → `B6DE` → `FUN_000E2408` (× `BA58` >> 8) → `B6E6` → `FUN_000E24FC` → `C720` when the engine state `FFF893FB` == 3 and mode `FFF8AE1B` == 1 (`emu/specs/fuel_role_link.spec`, 20 assertions; 1,162 instructions, 0 mismatches). Warm-up Y axis (2026-12-02): runtime byte `FFF8ABB6` (defs axis `0x12B72` "Engine Load", 0-140), X = `FFF88DD4` (defs "Coolant Temp"), TGV weight `FFF8BA80` blends the TGV Closed/Open tables (`emu/specs/warmup_axes.spec`). `BA58` is always `0x100` in stock (×1.0; `FUN_00118B2C`); `C71C` is a float from `FUN_000E245C` over `FFF8B3EC`, `FFF8B956`, `FFF8ACCD`, `FFF8AC3C`, `FFF814A6`, `FFF8AC0A`. **Y axis identified (2026-12-02, `6e1f2f8`):** `FFF8ABB6` = engine load `FFF8B3E6` >> 8, the Base Timing load input; load % = 100 × air per rev / (2.0 L / 2 × 1.293 g/L) from the air-mass model output `FFF8C910` and rpm (`FUN_000C76B8` / `FUN_000C7760`; `warmup_axes.spec` 17 assertions, 4 `verify_findings.py` assertions); matches the definitions' "Engine Load" (x %, or x × 0.012929 g/rev). **Unit of `FFF8C910` established (2026-12-02, `1bbb98a`):** air mass in g/min × 1280 from the speed-density model `FUN_0012C10C` (VE × rpm × 2.0 L / 2 × P / (R T), R = `0x333CC` + 50 = 287, `warmup_axes.spec` 23 assertions); so `FFF8ABB6` = g/rev ÷ 1.293 × 100. Physical unit of `C71C` still open. Two-tool cross-decode of the traced functions (0 mismatches, 9 KNOWN-SZ); `emu/specs/fuel_role_d34.spec` 17 assertions. |
-| `TIPIN` | 1 | D-35 | S3 | **IN PROGRESS** | — |  |
+| `TIPIN` | 1 | D-35 | S3 | **CONFIRMED** (latent positive-change trigger and RPM scaling); identified stock new-arm path disabled | High | §4.1 TIPIN; `emu/specs/tipin_d35.spec` (897 assertions), 1,877 reachable two-tool instructions, 8 byte checks; not a claim that a stock pulse is active |
 | `AXISSRC` | 1 | D-56 | S1 | **CONFIRMED** | High | D-56 (`0x2E4C4`, desc `0x689A0`) and its sibling `0x2D824` (desc `0x68964`) are read at `0x1017B8` / `0x1017C6` with identical inputs: X = `FFF88DD6`, a coolant value latched by `FUN_0008C814` in the live-coolant unit (x/409.6 − 40 °C; 70 °C on sensor fault), Y = start type `FFF8AC9B`. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/axissrc_d56.spec` (14). §4.1, commit `da33645` |
-| `DASHPOT` | 2 | D-57, D-58 | S3 | **IN PROGRESS** | — |  |
-| `BASETIMING` | 1 | D-60 | S2 | **CONFIRMED** (forcing) | Medium-High | Clearing EGR Enable (`0x37C0A` bit5) **does** force the EGR-off base-timing set. Chain: cal bit is arg4 into `FUN_0010A02C`; zero at `0x10A3BE` forces "EGR permitted" = 0 → `FFF8ADCF` bit0 → enable of detector `FUN_0010A4D4` (call `0x10913A`) → `bst` into `FFF8ADD1` bit7 @`0x109150` → base-timing caller `0xD29F0` reads it @`0xD2A36` and passes it to selector `0xD1924`. Active = permit AND target rate (`FFF8ADD9`) ≥ `0x350C1`/2, hysteresis `0x350C0`, state `FFF85230`. Selector itself is a discrete 6-way lookup, not an EGR-rate blend (round 1). **Three caveats:** (1) `0x37C0B` bit6 (stock `0x45`, so set) — corrected 2026-12-02: **not** a second enable; it only adds the gate `FFF8ABB6` ≤ `0xFA`, so clearing it makes permit easier (`emu/specs/egr_permit.spec`); (2) `FFF99846` bit1, if set, jumps the model to permitted=1 at `0x10A33E` and **bypasses the EGR Enable switch** (writer unknown, likely a diag/test flag); (3) task `FUN_00108B98` is gated by `FFF8938A` bit7 + `FFF892DB` bit6 (writers not found). **Two-tool + emulator (2026-12-02):** Ghidra/Capstone cross-decode of `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40` (4,363 instructions, 0 mismatches); `emu/specs/basetiming_d60.spec` 34 assertions pass (incl. the `FFF99846` bit1 bypass); 11 `verify_findings.py` assertions. Meets the standard. Caveat (3) gate writers found (`FFF8938A` bit7 at `0x1E25A8`; `FFF892DB` bit6 in `FUN_0008B9C4` and siblings); caveat (2) `FFF99846` bit1 setter not found after decompiler, address-argument and dynamic write hunts (§4.1); caveat (1) corrected: `0x37C0B` bit6 is a gate selector, not an enable. |
+| `DASHPOT` | 2 | D-57, D-58 | S3 | **CONFIRMED** (bounded feedback carry-over and signed /255 fractional limits) | High | §4.1 DASHPOT; `emu/specs/dashpot_d57_d58.spec` (104 assertions), 4,900 reachable two-tool instructions, 8 byte checks; not a pure-integral or universal-continuity claim |
+| `BASETIMING` | 1 | D-60 | S2 | **CONFIRMED** (conditional forcing) | Medium-High | Enable clear (`0x37C0A` bit5) forces permit zero only with bypass `FFF99846` bit1 clear. After task `FUN_00108B98` updates `FFF8ADCF` bit0 and detector `FUN_0010A4D4` updates `FFF8ADD1` bit7, the normal branch of selector `FUN_000D1924` chooses EGR-off maps. Diagnostic bypass can force permit 1; skipped producer execution leaves stale outputs; the pedal-released branch independently chooses its maps. Task-gate writers are revalidated at `0x1E25A8` and `0x8BA20` / `0x8BA70`; local raw hysteresis/state transitions now have durable controls in `writer_gate_paths.spec` (§4.1 writer audit). This does not establish physical state meanings, consumer polarity or live scheduling. `0x37C0B` bit6 selects a load gate, not a second enable. Fresh two-tool comparison: 4,363 instructions, 0 mismatches; `basetiming_d60.spec` 34 assertions and `selftest_egr_active.spec` 15; 11 existing BASETIMING byte checks. See `egr_timing_path.md`; no live validation or calibration/flash authorization. |
 | `DAM` | 1 | D-61 | S3 | **CONFIRMED** (cell-indexed step gain, signed update and unit) | High | §4.1 DAM result; `emu/specs/dam_d61.spec` (160 assertions), `data/dam_crosscheck.tsv` (1,329 comparisons, 0 mismatches), 8 byte assertions; commit recorded in §3 |
 | `PEDAL` | 1 | D-62 | S1 | **CONFIRMED** | High | Both pedal sensors go through `0x62AA6` (sensor 1 via axis `0x62AC6`, sensor 2 via the identical copy `0x62AE6`); sensor 1's result × `FE6`/255, min `C1CE`, is `FFF88DEE`, the pedal (X) input of the 8 Requested Torque maps (Monitor maps: `FFF89372`, same formula). Sensor 2 is used only when sensor 1 is faulted (capped at 15 %). Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/pedal_d62.spec` (37). §4.1, commit `9c1f88e` |
 | `MONITOR` | 6 | D-63, D-64, G-15..G-18 | S3 | **CONFIRMED** (independent models, mismatch/P0606 and fail-safe request) | High | §4.1 MONITOR; `emu/specs/monitor.spec` (103 assertions), `data/monitor_crosscheck.tsv` (11,819 comparisons, 0 mismatches), 8 byte assertions; Tier 2 retained |
 | `VDC` | 1 | D-65 | S2 | **UNDECIDABLE-STATIC** (which CAN frame) | Medium (structure) | Input is a torque gap: request − estimate (`FFF8BA9C`, torque model `FUN_0011E444`) + 10000, floor −200 N·m. On the lookup path the request is rebuilt from a received-frame byte (`FFF8917D` × 16, or `FFF89186` × 20), not from word `FFF88C46` and not `FFF8B470` as the plan expected. The frame buffers' CAN ID is not mapped (`rcan_registers.md` open item). Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/vdc_d65.spec` (12). §4.1, commit `990a7f5` |
-| `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (quantity) / **UNDECIDABLE-STATIC** (scale) | High (quantity) / Low (scale) | `FUN_00125288` reads the map at the current gear and at the gears above / below **at the same power** (P = torque × rpm / 9549.3 kW) and advises the gear with the smallest value (margins from undefined cal `0x3F906` / `0x3F908`): a consumption per unit energy, as g/kWh is. The code never fixes the absolute scale (all comparisons are proportional); stock / 32 = 240.7–821.5, a plausible BSFC range. Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/gkwh_d66.spec` (21). §4.1, commit `5ef80fa` |
+| `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (accepted quantity/gear-advice role) / **UNDECIDABLE-STATIC** (absolute unit) | Prior quantity confidence retained; absolute unit unanchored | §4.1 final GKWH attempt; 2 stock cases / 21 assertions, 993 reachable records with 5 explicit KNOWN-SZ differences (0 unclassified mismatches), 5 scoped byte checks. No independent absolute C-unit anchor in the inspected descriptor/helper/consumer boundary; exported downstream consumers not exhausted. |
 | `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **CONFIRMED** (selection, units, upper bound on cruise speed) / **UNDECIDABLE-STATIC** (effect when exceeded) | High / Low | `FUN_00173170` picks one of the six by units bit `FFF8AE71` bit0 (km/h when 0), option `FFF81274` bit4 and alternate `FFF8B119` bit2, indexed by meter code `FFF8AE56` → `FFF8C0B2`; three cruise monitors test cruise vehicle speed `FFF8C0B6` > `C0B2`. All tables are km/h; the mph-meter table holds whole-mph limits. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/cruise_max_d67_d72.spec` (23). §4.1, commit `c8d66d6` |
 | `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
-| `REVCUT` | 1 | G-01 | S1 | **NOT STARTED** | — |  |
+| `REVCUT` | 1 | G-01 | S3 | **UNDECIDABLE-STATIC** (fuel-return/cut-per-bounce wording); raw reset/MAP predicate and held-RPM-band direction proven | High (raw software) | `FUN_000C9EC4` and real caller `FUN_000CD818`: 69 cases / 274 assertions, 2,610 two-tool records and eight byte checks. Activation priority and MAP gate qualify the absolute reset threshold. Native output is the numeric intermediate `FFF8B492`, not a proven injector-return event; see newest §4.1 REVCUT. All controls remain stock. |
 | `FILM` | 1 | G-02 | S1 | **CONFIRMED** | High | Rise → difference added to every cylinder's fuel, then decays ×k per injection of that cylinder; k = `0xFC40` (0.985) from undefined tables `0x3CFBB`/`0x3D00B`/`0x3CFFB`; a fall is floored at 0 (lower limit `0x3D070`). Ghidra + Capstone cross-decode (0 mismatches), 11 `verify_findings.py` assertions, `emu/specs/film_g02.spec` (52). §4.1, commit `920f737` |
 | `DFC_AC` | 12 | G-03 … G-14 | S2 | **NOT STARTED** | — |  |
 | `ATCVT` | 1 | G-19 | S1 | **REFUTED** (no transmission-coding gate) / **UNDECIDABLE-STATIC** (how often it applies on the car) | Medium | The only reader `FUN_00102430` uses `0x2D33B` when `FFF8ADA4` bit4 (previous cycle) is set; bit4 = idle-state bit0 OR (NOT latch bit2 AND undefined cal `0x2ADE5` bit1), and that cal bit is set on this 6MT ROM, so the path is reachable on the manual calibration. Two-tool cross-decode (0 mismatches), 3 `verify_findings.py` assertions, `emu/specs/atcvt_g19.spec` (18). §4.1, commit `d3594d8` |
-| `PEDALLIM` | 1 | U-01 | S3 | **IN PROGRESS** | — |  |
-| `EGRREQ` | 1 | U-03 | S3 | **IN PROGRESS** | Medium (table use) / open (setter) | `0x035156` (desc `0x68F00`) used only in `FUN_00109ADC` @`0x109AEA`; the larger of it and a derived byte is written to `FFF85212`. The "request" is `FFF8B05E` bit5 (clear @`0x14688C`). **Setter FOUND (2026-12-02):** `bst.b #5` at `0x146C04` in `FUN_001469C0` from `FUN_00146F50`, the AND of six conditions (window on `FFF88DCC` vs lookup `0x6A7C4`; `FFF88FE8`; `FFF8D56C` < `0x2801`; `FFF8ABB6` inside band `0x6A7DC`..`0x6A7D0` (stock 40..217); `FFF88DD4` > `0x7FFF` with `FFF8AE59`/`FFF8ABC1`; `FFF8B924` > 499), each with its own hysteresis. Two-tool for the setter path (970 instructions, 0 mismatches); `emu/specs/egrreq_u03.spec` 20 assertions; 3 `verify_findings.py` assertions. Table-use part (`FUN_00109ADC`) still single tool. Physical identity of the inputs open. |
-| `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
+| `PEDALLIM` | 1 | U-01 | S3 | **UNDECIDABLE-STATIC** (full three-limit wording); identified component effects proven | High (component contracts); full narrative underidentified | §4.1 PEDALLIM; `emu/specs/pedallim_u01.spec` (1,887 assertions), 6,107 two-tool instructions, 8 byte checks; keep bit 7 stock |
+| `EGRREQ` | 1 | U-03 | S3 | **CONFIRMED** (request, multiplier path, effective /255); **UNDECIDABLE-STATIC** (remaining physical anchors) | High (code path); physical inputs partly open | Descriptor `0x68F00`, 16x16 bytes at `0x35156`, axes `0x35276` (X, `FFF8ABB6`) / `0x35256` (Y, `FFF8D56C`). Caller mode 0 requires both `FFF8B05E` bits 6/5 and `FFF8B924` >= 500 to select max(lookup, max(previous - 64, 0)); otherwise holds previous, or resets to 255 below 500. Output `FFF8ADDB` multiplies downstream target factors. Stock table has 244 cells at 255 and 12 lower cells (114-203). Setter at `0x146C04`, six-condition AND in `FUN_00146F50`; existing knockout spec passes. Two-tool: 1,751 instructions, 0 mismatches; `egrreq_multiplier_u03.spec` 109 assertions + `egrreq_u03.spec` 20; 7 new consumer checks. Shared K is `0x32CE68CC`; stock companion `FFF8ADD5` = 255 establishes idealized output `FFF8ADD6 * FFF8ADDB / 255`, subject to float rounding, state and caps. Additional producer/anchor cross-decode: 2,300 instructions, 0 mismatches, 8 byte checks. Some physical units/state labels remain UNDECIDABLE-STATIC with settling logs in §4.1; keep stock. |
+| `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; no known evaluator setter for `FFF892DA.2`; global activation unproven) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (stock-enabled P0087/P0088 deviation terms; P0088 high/deviation split confirmed in §5.3) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; the known evaluator does not set `FFF892DA` bit2, although the rev-limit and B rail-target consumers read it; global stock activation is unproven (see `FAILSAFE_STATE_MACHINE.md` §5.2). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. Limp-cap component follow-through: `0x1078C` / `0x107AC` selectors and numeric effects at `FFF8B5CE` / `FFF8C230` are confirmed by 188 cases / 526 assertions, 4,462 two-tool records and 8 checks; see newest §4.1. Both curves and coupled conversion words stay stock. Rail-target follow-through: `0x49DB4` / `0x49DB2` raw flag selectors, minimum and `FFF8C062` output are confirmed by 70 cases / 152 assertions, 3,007 two-tool records and 6 checks. The pair and post-selector controls remain stock; broader physical behavior stays bounded. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### REVCUT / G-01 - raw reset predicate proven; full cut-per-bounce wording bounded - 2026-12-03
+The guide's `A09.md:131` example says 7000, or 6850 for a longer cut per bounce (inferred).
+The scoped native result is an absolute reset predicate, not a measured duration or a global fuel-return guarantee.
+
+**Reader and stock identity.** `FUN_000C9EC4` installs GBR `0x24316`. The four mapped words at `0x24316`,
+`0x24318`, `0x2431A` and `0x2431C` all equal 34304 (nominal 6700 RPM from the definitions).
+Stock speed-mode bytes `0x243DA=255`, `0x243DB=0` select the full pair for every representable unsigned-byte
+argument, with either tested prior mode. Stage-pair branches still exist; they are not activated by edited calibration.
+Entry uses `0x2431C` via native read `0xC9F46`; reset uses `0x2431A` via `0xC9F58`.
+Two positive native-read stops observe GBR and sign-extended R0=`FFFF8600`; matched alternative-read-site
+controls RETURN without visiting `0xC9F48` / `0xC9F5A`. Equal numeric values alone do not identify the source.
+
+**Local latch.** For the stock full-pair selection, with unsigned-word inputs `r` and `m`:
+- If `r >= entry`, set latch `FFF840C5=1`. Activation has priority over reset.
+- Otherwise, if `r <= reset` **and** `m < MAP_reset`, clear the latch; otherwise preserve its prior Boolean state.
+- The mapped MAP reset word `0x243E2` is 39603. Equality holds an existing latch; high MAP alone does not
+  activate an inactive one. At stock entry=reset=34304, the effective clear edge is therefore `r<=34303`,
+  not equality at 34304, and only with MAP input below 39603.
+- With activation fixed, the clear-RPM bound is `min(entry-1, reset)` for this positive activation value.
+  Lowering reset cannot clear this latch earlier along an otherwise identical MAP-compliant falling-RPM trace;
+  raising it cannot widen the held-RPM band. Raising reset at/above activation is clipped by activation priority.
+  This direction is decoded from the inequalities, **not** established by emulating non-stock scalar values.
+  Coupled guide edits to activation/reset are not independently validated by this result.
+
+**Numeric output, not a universal cap.** Let `P=u16 prior` and `H=max(0,32000-u16 offset)`.
+The two candidates are `A=H if latch else P` and `B=H if the other request else P`; output is their unsigned minimum.
+Both requests active replace both candidates: prior1000/offset10000 returns22000, not1000. Releasing this latch
+also does not remove the other request. No output percentage, torque unit, injector mask or physical fuel flow is inferred.
+
+**Native caller.** `FUN_000CD818` supplies R4 from `FFF8D424`, prior from `FFF8B54E`, offset from `FFF8B576`,
+MAP argument from `FFF89384`, the byte argument from `FFF99835`, and the other request from `FFF8ABDB.6`.
+The actual output slot is `FFF8B492`. Whole-caller cases verify that slot without pre-seeding the result or
+forcing the competing-request producer. Falling-RPM prefix sequences 34305 ->34304 ->34303 retain/retain/clear
+with MAP39602, but retain through the final sample with MAP39603. These are invocation sequences, not time samples.
+`FFF99835` is not supplied in caller fixtures; neither `FFF99846` nor `FFF8ABFD` is supplied or forced anywhere.
+The slot's later consumption does not by itself prove actual injector return or complete car reachability.
+
+**Evidence and verdict.** `emu/specs/revcut_reset.spec`: **69 cases / 274 assertions**, 67 RETURNED and two
+intentional native-read STOPAT cases, no hard gates. Two independent reachable graphs (component109, caller2501)
+and full instruction comparison: **2,610 records, zero address/length disagreements, instruction mismatches or
+known-mode exceptions**. Both catalog screens and all 13 reached fragments pass the unchanged detector.
+Artifacts: `data/revcut_reset_{crosscheck.tsv,crosscheck_ranges.txt,flow_agreement.csv}`. These selected graphs
+are not a complete fresh comparison of every callee executed by the whole caller. Eight byte-verifier checks.
+
+Raw predicate, source identity, replacement semantics, caller slot and conditional held-RPM-band direction
+are confirmed. G-01's full fuel-return/cut-per-bounce claim is **UNDECIDABLE-STATIC within this inspected
+numeric-limiter boundary**: independent physical unit/sensor anchors, scheduler cadence, downstream injector
+actuation, real RPM/MAP trajectory and elapsed cut/feel are not established. Keep all four RPM words,
+speed threshold/hysteresis, MAP ceiling and other protection controls stock. No ROM/catalog/harness-policy
+changes, call stubs, auth/key stimuli, hardware, live fault provocation, calibration patch or flash authorization.
+
+
+#### FAILSAFE P0088 high/deviation detector - raw contract confirmed - 2026-12-03
+The next Tier 2 defs-only pair after the rail targets is traced through `FUN_00082B9E`, the shared
+hysteresis/counter helpers and the P0088 descriptor/dictionary. Contract and bounds: `FAILSAFE_STATE_MACHINE.md` §5.3.
+- Armed high condition is strictly >24590+4098; recovery <=24590. Deviation is strictly measured-target >9836
+  in raw mode3 with both healthy comparator bits. Ineligible calls reset counters/arm hysteresis without
+  clearing latched faults. Counter checks precede increments; no wall-clock period is inferred.
+- Matched detector -> real dispatcher/consumer -> evaluator cases produce current P0088 from both terms,
+  but absolute high sets `FFF8926A.6` and deviation high sets `.7`. The known rev-limit input is `.7`;
+  P0088 alone is not sufficient to claim one uniform protective action. Healthy controls stay clear.
+- `emu/specs/failsafe_p0088.spec`: **45 cases / 211 assertions**, all RETURNED, no hard gates or bypasses.
+  Ten selected independent graphs / **3,562 two-tool records**, zero disagreements/mismatches/known-mode
+  exceptions. Linear catalog hit `82FEE` is the lower half of pointer `82FEC=FFF8A18A`, absent from both
+  agreeing graphs; real non-delayed `bf82F16` targets `82FF0`. Nine other catalog screens and all 23 reached
+  fragments are clean, with no detector change or bypass. Nine byte checks and two coupled
+  keep-stock ranges added, excluding already mapped cells. No catalog, ROM, authentication or hardware change.
+- Sensor units/transformation, mode3 physical meaning, real scheduling/cadence, nominal 2/10 seconds,
+  whole-car eligibility and physical response remain outside this proof. Keep protection switches,
+  thresholds, margins and timers stock. `FFF99846.1` stays parked; no calibration or flash authorization.
+
+#### EGR / FAILSAFE rail-target cross-reference review - docs only - 2026-12-03
+- Reviewed original rail proof `ec92d1a` as integrated by [f1b86fe](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/f1b86fe103b76d25234fad2d3f4cfe86cceccd2a). The stock A/B predicates, unsigned minimum and `FFF8C062` output are confirmed in the harness's scoped boundary; this review adds links, not new decoding or a calibration hypothesis.
+- `FAILSAFE_STATE_MACHINE.md` §§2/6/6.2 and `egr_timing_path.md` §5 now reference the [§5.2 rail-target contracts](FAILSAFE_STATE_MACHINE.md#52-stock-fail-safe-rail-target-selector). The handling matrix distinguishes `FFF892DA` bits1/2 (rail A/B) from bit3 (injector limp cap), the EGR inhibit and shared cam flag. The DTC map now includes B without inventing an upstream diagnostic source.
+- Living bit2 statements are bounded to the known evaluator, consistent with its active preservation/inactive clearing controls. Its real B-target consumer is not proof of a global stock activation path; the older blanket no-writer/dead-stock interpretation is not promoted by these links. A is selected by bit1, B by bit2, both use their unsigned minimum, and with neither predicate set the normal selector runs. The selected fault target replaces normal selection; it is not a demonstrated cap against every possible normal target.
+- Identical stock A/B words are 574 raw. Their nominal 50.8 psi label remains DEFS-based, not a measured unit/pressure-response anchor. Native-read identity, local retention, inactive post-selector controls and unknown global B activation keep the original proof bounds. All target/control words and protection switches remain stock; no physical fault or flash authorization follows.
+- Validation reran rail targets (70 cases / 152 assertions), limp caps (188 / 526), EGR protections (18 / 60) and the existing flag-to-rev-limit controls (10 / 24), all passing. Pipeline 48/48, 256 byte checks, S0 freshness and generated-file/link checks passed. No new threshold-branch claim follows from those existing controls.
+- The P0088 threshold-routing item remains separately pending its integrated proof. No rail-target or EGR cross-reference establishes an unconditional P0088 rev-limit route.
+
+
+#### P0088 threshold-to-rev-limit routing - PENDING integrated harness proof - 2026-12-03
+- Audited living P0088 statements in `FAILSAFE_STATE_MACHINE.md` §§2/3/6/7, its diagrams, `FLASH_DANGER_RANKING.md` and this file's current FAILSAFE row. The retained proof is `FFF8926A` bit7 -> `0x107D0`; a P0088 label alone is not an unconditional rev-limit selector. Existing flag-to-selector evidence is not weakened or presented as new threshold evidence.
+- The threshold split under harness validation is absolute-high `0x62BB8` -> bit6 versus deviation-high `0x62BCA` -> bit7. This audit does not mark that split CONFIRMED; its branch-specific proof has not integrated at the inspected [f1b86fe](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/f1b86fe103b76d25234fad2d3f4cfe86cceccd2a) snapshot. Living matrix/overview wording is qualified pending that proof rather than inferring identical fail-safe routing from a shared diagnostic code.
+- No conclusion that either branch lacks other protections follows. Threshold values, diagnostic cells, rev-limit tables and keep-stock enforcement remain unchanged. This is documentation only, not a calibration edit, physical fault test or flash authorization.
+
+
+#### FAILSAFE protective cells - stock rail-target selection confirmed - 2026-12-03
+This is the next Tier 2 defs-only protection gap after the limp caps, ahead of the unstarted Tier 3 REVCUT item.
+No new ROM, catalog, authentication, physical fault or hardware change is made.
+
+- Consumer `FUN_0016CD74` installs GBR `0x49C40` and reads target A at GBR+`0x174` = `0x49DB4`, and B at
+  GBR+`0x172` = `0x49DB2`. Both words equal **574** stock. The real caller `FUN_0016C518` passes
+  `FFF892DA` bit1 as A's predicate and bit2 as B's, and supplies output pointer `FFF8C062`.
+- Neither predicate: the normal-state selector runs; the fail-safe scalar selection sites are not visited.
+  Independent component controls return raw 24590 in state 2, or 16393 with the tested normal override input.
+  A only selects A, B only selects B, and both select their unsigned minimum. Native comparison `0x16CF14`
+  chooses the B final-read path on equality. This is a **target replacement**, not a demonstrated cap against
+  every possible normal target. The tests do not claim the component's other mode combinations occur on the car.
+- The values are identical, so numeric equality is insufficient to identify which scalar was selected.
+  Positive controls stop after the distinct native reads, check R0 and GBR, and observe both operands before the
+  unsigned comparison; negative controls return without visiting the disallowed final-selection site. No ROM
+  patch or call stub supplies a distinguishing value. The general minimum rule is decoded from the instructions;
+  unequal edited scalar values are not emulated.
+- The raw selected value passes through a post-selector override block at `0x4A0CE..0x4A0D3` before being stored.
+  Stock mode byte `0x4A0CE` = 0 leaves its conditional floor/ceiling paths inactive; the bound words are 0 and
+  65535 at `0x4A0D0` / `0x4A0D2`. This code exists even though constant-folded decompilation omits the disabled
+  branches. Both decoded instructions and stock postconditions are checked. Non-stock modes are not activated
+  or tested. The consumed mode byte and bound words are now explicitly keep-stock in `data/undocumented_calibration.csv`.
+- Full real-caller cases with A, B or both flags set return with `FFF8C062` = 574; no-flag controls skip both
+  final scalar-selection sites. The existing injector-driver aggregate's six known source inputs
+  (`FFF8A292` bits6/7 and `FFF8A107` bits0..3) are run through evaluator `FUN_0008E7EA` and then the real caller.
+  Each sets bit1 and selects A. Bit1 retains after those source inputs clear during a subsequent active evaluator
+  call; the inactive evaluator gate clears it. This is not a global key-off-only lifetime claim.
+- B is a real consumer of the existing unused-bit finding, `FFF892DA` bit2. The known evaluator does not set it
+  from the tested injector-group source inputs; it preserves a deliberately seeded bit2 while active and clears
+  it when inactive. A synthetic seeded bit2 selects B in the real caller. This establishes the software contract,
+  not a newly proven global stock activation path or an exhaustive inventory of unknown-pointer writers.
+- The label **50.8 psi** is the existing definition's nominal conversion, `574 * 0.0884730`. Raw selection and
+  output are proven. Absolute pressure units and physical regulation/actuator response remain
+  **UNDECIDABLE-STATIC within this inspected selector/evaluator boundary**. A separately unit-bearing conversion
+  or calibration metadata would be needed to anchor the pressure unit. Full upstream status/DTC provenance is not reproven. `FFF99846` is not supplied or
+  forced, including the separate bit3 argument visible in the real caller; bit1 remains parked.
+- Evidence: `emu/specs/failsafe_rail_targets.spec`, **70 cases / 152 assertions**, 66 RETURNED cases and four
+  intentional native-read STOPAT cases, zero hard-gate stops. Six selected reachable graphs (consumer, real caller,
+  three byte-lookup helpers and evaluator) agree between Ghidra/Capstone in boundaries and full instruction
+  comparison: **3,007 records, 0 mismatches, 0 known-mode exceptions**. This is not every callee executed by the
+  real caller. Six standard delay-slot screens and all 16 reached fragments pass the unchanged detector.
+  Artifacts: `data/failsafe_rail_targets_crosscheck.tsv`, `data/failsafe_rail_targets_crosscheck_ranges.txt`,
+  `data/failsafe_rail_targets_flow_agreement.csv`; six `verify_findings.py` FAILSAFE RAIL_TARGETS checks.
+- Verdict: **A/B raw predicate, replacement/minimum, source-read and stock output contracts are confirmed**.
+  Keep both targets, post-selector controls and protection switches stock. The broader FAILSAFE physical question
+  remains open; this result grants no pressure-target edit, modified-image, recovery or flash authorization.
+
+#### EGR / FAILSAFE limp-cap cross-reference review - docs only - 2026-12-03
+- Reviewed the harness evidence in [feb6fb2](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/feb6fb20d481fc16b6938b749be856ded997c72e): 188 registered stock-only cases / 526 assertions and the selected-graph artifacts supporting the main/model cap contracts. This review adds no new decoding or calibration hypothesis.
+- `FAILSAFE_STATE_MACHINE.md` §6.2 now links §5.1 and distinguishes EGR inhibit `FFF891B8` bit7 / shared cam flag `FFF893A0` bit0 from the limp-cap selectors `FFF891BC` bits2/4 and `FFF892DA` bit3. §6's two cap rows link the proven selector/raw-ceiling contracts without promoting their DEFS-only named-DTC attribution. §8 no longer lists the resolved cap consumers as untraced; complete upstream DTC mapping and rail-target consumers remain unresolved.
+- `egr_timing_path.md` §5 links both the cap contracts and handling matrix. The links retain the software-ceiling, local retention/recomputation and shared-calibration bounds: no forced minimum opening, physical actuator guarantee, global only-clear-at-key-off rule, independent edit validation or exhaustive absence of indirect interaction is inferred.
+- Validation reran the limp-cap 188 cases / 526 assertions and EGR-protection 18 cases / 60 assertions, all passing; pipeline 48/48, 250 byte checks and S0 freshness passed. Added local link anchors resolve. Only three Markdown files change against `feb6fb2`.
+- Keep-stock rules, cells, ROM bytes and the previously recorded UNDECIDABLE-STATIC physical-delete questions are unchanged. The cross-reference change is documentation only; it does not authorize a flash or a change to the EGR or limp-cap protections.
+
+
+#### FAILSAFE protective cells - stock main/model limp-cap contracts confirmed - 2026-12-03
+Selected next because Tier 2 FAILSAFE remains partial and `FLASH_DANGER_RANKING.md` §2.1 listed these two curves
+as defs-only. The earlier high-ranked cluster findings are retained; this does not reopen their bounded unit/physical
+questions or promote the entire FAILSAFE mechanism to a fully understood vehicle response.
+
+- Tables: pressure-labeled `0x1078C` and injector-labeled `0x107AC`, both 16 u16 cells on axis `0x2B894`.
+  Main component `FUN_000D3920` uses descriptors `0x65D3C` / `0x65D48` through `FUN_001B04BC`;
+  model component `FUN_0018BF70` uses `0x6BA74` / `0x6BA68` through `FUN_001B0520`. The two helper bodies
+  implement the same endpoint-clamped, integer-weighted interpolation. Their endpoint return may be sign-extended;
+  both components explicitly recover the unsigned low word before comparing it.
+- Real caller `FUN_000D29F0` binds `FFF892DA` bit3 to the injector predicate, and `FFF891BC` bits2/4 to the ORed
+  pressure predicates. Its component writes `FFF8B5CE` at `0xD3C5A`. Real model caller `FUN_0018BB80` binds the same
+  predicates and writes `FFF8C230` at `0x18C2B2`. Six positive real-caller cases log the actual descriptor calls;
+  four negative real-caller cases return without hitting the corresponding lookup site. These outputs are already
+  the third main/model comparison pair in MONITOR (§4.1); they are not two independently proven physical actuators.
+- Let `H(x) = min(46019, 10 + floor((x & 65535) * 58891 / 32768))`, where x is the component's first raw argument.
+  Each selected fault branch replaces the prior selected intermediate with `min(H(x), curve(raw RPM))`.
+  The fault result is therefore a **ceiling**, not a forced minimum opening. At raw RPM 8192, request 32000 gives
+  11907; request 1000 gives 1807, below the curve value. All 16 stock nodes, low/high clamps and exact weighted
+  interpolation controls pass in both implementations, including the small 8032-to-8065 rise between raw RPM
+  18432 and 20480; the curve is not asserted globally monotone.
+- This is **not** simply `min(previous selected value, curve)`. In the alternate input-mode component control, a
+  prior zero becomes 11907 when the injector predicate is selected. A prior additive intermediate of 63437 becomes
+  1807 for request 1000. These prove local replacement/priority semantics, not reachability of those mode combinations
+  on the car. Earlier/later fault override branches exist and a final raw-mode predicate can force zero; no new physical
+  meaning or whole-controller protective guarantee is assigned to those other inputs.
+- The pressure and injector curves are identical stock, as are the two neighboring fault-override curves. Numeric
+  equality alone cannot identify which branch ran, so the spec asserts real lookup return addresses and descriptor
+  arguments without patching any cell. Both the control and monitor use the same calibration cells: a matched monitor
+  output is **not an independent validation of a calibration edit** to these limits.
+- The native shared words `0x2B88E` / `0x2B890` / `0x2B892` are 10 / 46009 / 58891. The definition's nominal
+  percent encoding `(raw - 10) / 460.09` matches the native offset/span. This is a software representation anchor,
+  not a measured throttle-angle or actuator-position calibration. The three words are now explicitly keep-stock in
+  `data/undocumented_calibration.csv`; no ROM cell, definition scaling or protection switch is changed.
+- Producer controls run the existing evaluator `FUN_0008E7EA`, then each real caller, with the ROM untouched.
+  `FFF891BC` bit2 derives from `FFF8B248` bits0/1, and bit4 from those plus `FFF8B247` bits0..6. These are
+  recomputed during an active evaluator call and clear when their source inputs clear.
+  `FFF892DA` bit3 is set from the union of the existing injector-group inputs (`FFF8A271` bits1..4,
+  `FFF8A292` bits6/7, `FFF8A107` bits0..3). It **retains** an already-set value on a later active call with those
+  inputs clear; the evaluator's inactive gate clears it. Chained controls prove all listed positive sources, active
+  retention, inactive clearing and pressure recomputation. They do not establish a global only-clear-at-key-off rule,
+  an exhaustive list of other writers, or the complete upstream DTC/status-generation and actuator chains.
+- Evidence: `emu/specs/failsafe_limp_caps.spec`, **188 cases / 526 assertions**, all RETURNED; no ROM overrides,
+  call stubs or authentication/key-state stimuli. The evaluator uses its existing raw enable precondition; its physical
+  operating-state meaning is not inferred. Seven selected reachable graphs (two real callers, two components, two
+  lookup helpers and the evaluator) agree between independent Ghidra/Capstone walks and instruction decoders:
+  **4,462 records, 0 mismatches, 0 known-mode exceptions**. This is those selected graphs, not every callee executed
+  by the real callers. All seven standard delay-slot screens and all 22 reached code-fragment screens pass,
+  using the unchanged detector; no emulator case hits a hard gate.
+  Artifacts: `data/failsafe_limp_caps_crosscheck.tsv`, `data/failsafe_limp_caps_crosscheck_ranges.txt`,
+  `data/failsafe_limp_caps_flow_agreement.csv`; eight `verify_findings.py` FAILSAFE LIMP_CAPS checks.
+- Verdict: **the named curves' raw main/model selector and ceiling contracts are confirmed** at this software boundary.
+  Direct mapping of every pressure-status bit to a named DTC, complete upstream status provenance, physical actuator
+  response and vehicle timing are not proven here. Keep both curves, shared conversion words and protection switches
+  stock. The broader FAILSAFE cam-flag physical question remains open; no flash/hardware authorization is inferred.
+
+
+#### Four pointer-relative writer hunts - existing identities revalidated; local contracts confirmed - 2026-12-03
+This follow-through validates prior findings, not four new discoveries. Historical result entries below are unchanged.
+The stale "writer still open" wording in the living CAM/workstream status is corrected.
+
+| Target | Identified operational write | Fresh proof and boundary |
+|---|---|---|
+| CAM `FFF8AE6E` bit7 | `FUN_00120034`, `0x120C46`, `bst.b #7,@(7,r10)`, r10 = `FFF8AE67`; output of `FUN_0012A5EC` | Existing `cam_1x2x_flag.spec`: 12 cases / 27 assertions, including full-parent set, dirty-bit clear and hold. Raw latch threshold `0xD999`, two-low-call release and trigger controls retained. This does not newly identify all physical latch inputs. |
+| EGRREQ `FFF8B05E` bit5 | `FUN_001469C0`, `0x146C04`, `bst.b #5,@(0,r12)` from `FUN_00146F50`; init clear `0x14688C` in `FUN_00146880` | Existing `egrreq_u03.spec`: 10 cases / 20 assertions with six-condition knockouts. Two new dirty-request controls prove active setter-to-zero and initialization clear. Request generation/readiness/physical-module identity are not inferred from synthetic status values. |
+| `FFF8938A` bit7 | `0x1E25A8` assigns bit0 returned by `FUN_00006E04`; real pointer/helper/input sequence at `0x1E2580..0x1E25AC` | Fragment reads `FFF8D424`, threshold `0x632EC` = `0xFFFF`, hysteresis `0x632EE` = `0x0400`, and previous bit7. False-to-true requires raw `0xFFFF`; once true it holds at `0xFBFF` and clears below that. Six boundary controls preserve other byte bits. |
+| `FFF892DB` bit6 | `FUN_0008B9C4`, set `0x8BA20`, clear `0x8BA70`; the shared-tail code is also present under `FUN_0008AEAC` | With bit7 set, local state 7 with counter >24 and command = current = 0 selects state 4 and sets bit6; state 4 holds below counter 27, then moves to state 5. From state 5, counter >31 and raw command > current value selects state 6 and clears bit6. Inactive bit7 selects state 0 but **retains bit6**, not an unconditional clear. Boundary, hold, two-call and counter-saturation controls pass. Upstream physical meaning/stock reachability of the state inputs is not established here. |
+
+- New `emu/specs/writer_gate_paths.spec`: **17 cases / 72 assertions**. Together with the two existing specs above:
+  **39 cases / 119 assertions**, stock-only, no call stubs, ROM overrides or auth/key-state stimuli. The local state-machine
+  bit7 is a component precondition, not a key-authentication model or proof of a whole-vehicle operating state.
+- The `938A` case starts after unrelated task calls, uses the genuine prologue register mask `0xFFE7FFFF` and actual
+  helper/store sequence, then stops just after the bit write. Its entry is an explicit fragment, not a new catalogued
+  function or evidence of complete scheduler execution. No task-context, authentication or code patch is invented.
+- Fresh two-tool evidence: **eight reachable logic/helper graphs plus two explicit caller/store sequences**:
+  `0x120C0C..0x120C4A` and `0x1E2580..0x1E25AC`. **987 decoded records, 0 mismatches, 0 known-mode exceptions**
+  (`data/writer_hunts_crosscheck.tsv`, ranges in `data/writer_hunts_crosscheck_ranges.txt`, graph summary
+  `data/writer_hunts_flow_agreement.csv`). This is the stated writer slice, not raw agreement over all CAM calculations.
+- Standard delay-slot screens pass nine relevant catalog regions/helpers; the uncatalogued task fragment is also
+  screened at its exact boundaries using the unchanged screening logic. No run hits a hard gate. Existing writer-byte
+  checks and two new pointer/helper/calibration binding checks pass. The undefined `0x632EC..0x632EF` pair is added
+  keep-stock in `data/undocumented_calibration.csv`; no calibration is edited.
+- Verdict: the four requested **writer identities and stated local contracts are confirmed**. This is not an exhaustive
+  inventory of every indirect/shared-byte writer, does not reopen the broader physical questions, and does not grant
+  calibration/flash authorization. `FFF99846` bit1 remains the already parked live-only item; it was not statically
+  re-hunted, forced or modeled. Stock ROM and `functions.csv` are unchanged, so no new catalog handoff is required.
+
+
+#### GKWH / D-66 - final absolute-scale attempt: UNDECIDABLE-STATIC (inspected boundary) - 2026-12-03
+- The accepted quantity/gear-advice result is retained. This finite attempt inspected the three S0 descriptor records,
+  their resolved references/indirect-reference inventory, complete consumer `FUN_00125288` and lookup `FUN_001B5264`.
+  Descriptors `0x6996C`, `0x69998`, `0x699AC` are identical 20-byte records, all pointing at the **same** 20x20 u16 map
+  `0x3FE0A`, not three independent unit references. Resolved lookup calls are `0x125652`, `0x1257EE`, `0x125886`.
+- The lookup clamps raw inputs and interpolates raw u16 cells using axis-span weights; no mass, time, energy or /32
+  physical conversion enters it. Consumer values are stored at `FFF85844`, `FFF8584E`, `FFF8584C`. Margins from signed
+  calibrations `0x3F908` = 3 and `0x3F906` = -30 divide the current value by dimensionless 200 before comparison.
+  These margins retain C's own unknown encoding; the literal 200 is not an absolute mass/energy reference.
+- `9549.3` is the torque/rpm-to-power conversion, not a consumption conversion. The nearby `32.767498` constant encodes
+  **power** into `FFF85846`; it does not divide C by 32. C is mirrored into `FFF85828`, `FFF85830`, `FFF85832` and exported
+  raw through output pointers. Power is exported separately; no independently measured fuel-mass term is formed here.
+- Let `C_phys = alpha * C_raw`. Relabeling the unknown physical unit applies the same alpha to each C value, its margins
+  and encoding bounds, without changing raw data, execution, float order or advice. Integer truncation/saturation can
+  matter if ROM numbers are numerically rescaled; that is **not** the unit-relabeling argument. Neither picks alpha here.
+  Stock words 7703..26289 divided by 32 give 240.71875..821.53125; plausible shape/range is not physical-unit proof.
+- Fresh unmodified `emu/specs/gkwh_d66.spec`: **2 cases / 21 assertions**, no call stubs, ROM overrides or auth/key writes.
+  Both inspected functions pass mandatory delay-slot screens. Independent recursive walks agree on addresses/lengths:
+  **993 reachable records** across the consumer and helper (`data/gkwh_scale_flow_agreement.csv`, `data/gkwh_scale_crosscheck.tsv`,
+  `data/gkwh_scale_crosscheck_ranges.txt`). Comparison has **0 unclassified mismatches and 5 explicit KNOWN-SZ differences**,
+  at `0x1256E8`, `0x125760`, `0x125784`, `0x125804`, `0x125822`. These differ in floating-register/transfer-size operands and
+  effective displacement under the Floating-point Status/Control Register (FPSCR) SZ context; this is **not raw decoder
+  agreement**. Details are preserved in `data/gkwh_scale_mode_differences.txt`; no mode-tool fix or live-caller proof is claimed.
+- Five byte checks pass. Descriptor dimensions/copies, power math and dimensionless margins are pinned; the candidate
+  /32-range check is explicitly plausibility only. The near-32 power-encoding check is not a C-unit anchor. Stock image,
+  unit metadata and `functions.csv` are unchanged.
+- Boundary: no absolute anchor was found in this descriptor/helper/consumer slice. S0's three resolved references are
+  not an exhaustive indirect-access proof. Downstream exported-value consumers and the live caller were not exhausted;
+  a noanalysis-project reference query was invalid negative evidence and is not used to claim their absence.
+- Verdict: **UNDECIDABLE-STATIC for x/32 = g/kWh within that boundary**, not a claim that no anchor could exist elsewhere.
+  Settling evidence must connect this exact encoding to units: authoritative matching calibration metadata; a consumer
+  with all factors traced to an independently unit-bearing mass/energy quantity; or trustworthy paired fuel mass rate
+  (g/h), shaft power (kW), operating point and interpolated C_raw, giving `alpha = fuel_mass_rate / (power * C_raw)`.
+  Multiple points are needed to separate a constant scale from model mismatch. Ordinary injector/fuel estimates are
+  not independent anchors unless their own mass calibration is established. These are evidence requirements, not a car
+  test protocol. No switch edit, fault provocation, flash or additional unbounded search is proposed.
+
+
+#### SCALE255 / D-23,D-24 - final per-table normalization attempt: UNDECIDABLE-STATIC (inspected consumers) - 2026-12-03
+- The existing structural refutation of three independent /255 stages is retained. Primary `FUN_000D8054` and
+  secondary `FUN_000D7ABC` use composite binary32 constants `0x2E808080` / `0x2B808080`, respectively near
+  `1/(255*2^26)` / `1/(255*2^32)` (both relative factors are `0.9999999403953552`, not exact rational equalities).
+  These are aggregate conversions, not labels attached to a particular gain table.
+- The finite attempt checked both consumers, caller `FUN_000D49D0`, pedal-byte producer `FUN_000DDDD8`, barometric-byte
+  producer `FUN_000DF91C`, lookup helpers and known references. Primary mode 2 multiplies the pedal byte `FFF8AC25`,
+  barometric byte `FFF8AC3A`, constant 256, RPM blend `FFF8CBF9`, a u16 lookup term and the start-type coolant byte.
+  Its alternate branch only decays the stored composite through another lookup; it does not normalize one gain in
+  isolation. A catalog scan decompiled 7,772 / 7,774 functions and found the two raw argument bytes only in the caller
+  and their producer task `FUN_000DD31C`. Failed functions and indirect/indexed consumers are not claimed exhausted.
+- The allocation is underidentified here: `(R/255)*(C/256)` and `(R/256)*(C/255)` are the same composite for every R,C
+  when the rest of the conversion is fixed. Relabeling factors does not change this program, its float-operation order,
+  raw bytes or observed output. The additional pedal/barometric arguments also prevent forcing the lone aggregate /255
+  onto one of the three originally discussed gains without a separate anchor.
+- Exact RPM blend: `wc = min(65536-w,65535)`, then `(wc*closed >>16) + (w*open >>16)` with separate truncations.
+  The w=0 endpoint saturates to 65535; an unconditional `65536-w` formula misses that case. For equal raw 255 inputs,
+  independent integer enumeration of all 65,536 weights gives 254. `emu/specs/scale255_split.spec` verifies 16 boundary/
+  interior weights and two cranking-mode controls: **18 cases / 54 assertions**, no call stubs or emulated ROM overrides.
+  The older patched-cell probes are not needed or rerun for this final stock-only attempt.
+- Two-tool evidence: independent reachable graphs agree for ten functions; **1,519 instructions, 0 mismatches**
+  (`data/scale255_flow_agreement.csv`, `data/scale255_crosscheck.tsv`, ranges in `data/scale255_crosscheck_ranges.txt`).
+  Four `SCALE255` byte checks pass, including the saturated complement. Delay-slot screens pass the emulated function/
+  continuation/helper coverage; no new run hits a hard gate. Stock image and `functions.csv` are unchanged.
+- Verdict: **UNDECIDABLE-STATIC for the per-table /255-vs-/256 labels within this inspected boundary**. Do not normalize
+  all three maps to a common convention. Settling evidence must fix the relevant per-factor unity/units, such as
+  matching calibration documentation or a separately normalized consumer that distinguishes the surviving allocations. An aggregate injector-pulse measurement
+  alone, even with known raw inputs, cannot distinguish a denominator-label exchange; this replaces the measurement
+  suggestion in older entries. No car experiment, flash, calibration edit or further unbounded search is proposed.
+
+
+#### PEDALLIM / U-01 - `0x625C3` bit 7: component contracts proven; full wording UNDECIDABLE-STATIC - 2026-12-02
+- Scope: bounded static/emulator analysis only. The mapped switch is bit 7; factory byte `0x625C3` is 0 and remains
+  keep-stock. Of the four supplied read sites, `0xCEFC6` and `0x115D14` test mask `0x80`; `0x10CE70` and `0x10CEF4`
+  test **`0x08`**, not bit 7. The latter flags must not be counted as effects of this switch. This is not an exhaustive
+  claim about every possible indexed/indirect byte reader.
+- First bit-7 path: `FUN_000CEFB0` passes the extracted disable Boolean as parameter 5 of `FUN_000CF9E8`. Nonzero
+  inhibits eligibility, resets four time counters and clears the request latch; sample history and separate qualifier
+  state can still update. Stock counter thresholds are 375, 875, 3750, 3750. No physical time unit is assigned.
+  The word-input bands, raw coolant-input gate `0xA000`, speed-byte conditions/anomaly history and other inhibits are
+  explicit inputs, not authentication/key-state substitutions. Threshold -1/equality, saturation and inhibit controls pass.
+- The request output is published in `FFF8ABE1` bit0. In the tested running-state control, `FUN_000CD16C` selects mode
+  `0x19` from it; `FUN_000C9240` then caps the selected numeric request at `max(32000 - reduction, 0)` before independent
+  final overrides, writing `FFF8B45C` in the actual parent. Example: selected 30000 and reduction 10000 produce 22000 in
+  mode `0x19`, versus 30000 in the matched ordinary-mode control. Other modes still select their own limits; this is not
+  a proof that setting the switch removes all caps, preserves a final actuator command, or instantly clears every state.
+- Second bit-7 path: `FUN_00115BCC` calls selector `FUN_00116980` with that Boolean, `FFF8AE09` and output `FFF8AE0A`.
+  Zero passes the input; nonzero selects `0x80`. Producer `FUN_00116914` first computes `FFF8AE09` from inputs
+  `FFF8ABC2` / `FFF99835` and private byte `FFF854F4`. Factory scalars `0x31452..0x31454` = `00 80 80` make **both**
+  recurrence branches produce `0x80` for every possible prior byte. All 256 prior states in each branch are asserted;
+  no auth/key memory or real ECU state is forced. This is an identified producer/selector chain, not a guarantee for
+  externally modified RAM or an unproved scheduler.
+- `FFF8AE0A` feeds `FUN_00116A9C` alongside the mapped Target Boost IAT and Baro Compensation. It computes
+  `B = min(2 * IAT_byte * baro_byte, 65535)` then `min(floor(aux_byte * B / 128), 65535)`; `0x80` is exactly neutral.
+  All 16 stock IAT nodes and five baro-byte controls pass, including saturation. The combined factor `FFF8BA3E` feeds
+  `FUN_001169B0`, whose descriptor `0x6938C` resolves to mapped Target Boost data `0x31868`. This establishes a boost
+  compensation use, not a direct pedal/throttle actuator clamp or complete final-actuator coverage.
+- Evidence: `emu/specs/pedallim_u01.spec`, **623 cases / 1,887 assertions**, no function-call stubs, emulated ROM
+  overrides, or auth/key-state memory writes. Direct component disable arguments test the helper contract without
+  changing byte `0x625C3`. Ghidra and Capstone recursive walks agree for 14 reader/binding/consumer/helper functions:
+  **6,107 reachable instructions, 0 decode mismatches** (`data/pedallim_flow_agreement.csv`, `data/pedallim_crosscheck.tsv`,
+  ranges in `data/pedallim_crosscheck_ranges.txt`). Eight byte checks pass. All seven emulated functions/helpers pass
+  mandatory delay-slot screens; no run hits a hard gate. `functions.csv` and the stock image are unchanged.
+- Verdict: **High confidence in those component contracts**, but **UNDECIDABLE-STATIC for the full U-01 wording**:
+  "the pedal speed limiter ... with its speed-signal-fault fallback and two other pedal limits" does not identify
+  the unnamed limits by address/output. The proved gate/cap and stock-neutral boost selector do not establish every
+  physical-purpose clause or the "never cut back by them" guarantee. Definition provenance or factory signal/symbol
+  documentation identifying the named limits/fallback would let that exact claim be checked; do not toggle a car's
+  protection switch to infer it. This is a claim-identification gap, not a reason to force a missing live state.
+- Tier 1 and keep-stock remain. Undefined request-gate calibration block `0x244DC..0x24505` and auxiliary recurrence
+  scalars `0x31452..0x31454` are recorded keep-stock in `data/undocumented_calibration.csv`. No switch edit, car fault,
+  modified flash, EGR deletion or additional limiter-decoding scope is authorized by this result.
+#### EGR-delete protection handling - CONFIRMED status consumers; live state UNDECIDABLE-STATIC - 2026-12-03
+
+- Scope is stock-code analysis, not a flash-ready delete configuration. DTC names/cell masks follow the definitions; all code bytes come from the unchanged stock image. No keep-stock rule is relaxed.
+- `FUN_0008E7EA` reads current-status base `FFF81360`. P0400 status `FFF81372` bit4 directly reaches test `0x8EAAE` and `FFF891B8` bit7 set/clear sites `0x8EABC` / `0x8EAB4`, independently of P0400 Enabled or Fail-Safe membership. This group reaches EGR-model p22 (stack n17 at `FFF9EF64` in the task-entry test) and inhibits permit when diagnostic bypass is clear.
+- P0403 status `FFF813B8` bit2 contributes to that same inhibit group through Enabled AND current status at `0x8EA42`. Stock Enabled `0x4CAC8` bit2 is clear, so the synthetic P0403 status does not set this inhibit in stock. An Enabled-overlay control sets it; removing Fail-Safe membership in the same control does not remove the inhibit.
+- The shared path is distinct. Fail-Safe membership `0x63302` bit4 / `0x63348` bit2 AND current status feeds `FFF893A0` bit0. Both synthetic statuses contribute under stock masks, including P0403 with its Enabled bit clear. Removing P0400 membership leaves its direct inhibit set; another masked status can keep the shared flag set. Clearing EGR Enable in emulator memory does not erase an existing P0400 status's flag effects.
+- The evaluator is active with `FFF99809` bit3 or `FFF8B251 == 0xA5`; the inactive-path control clears these group flags. Chained evaluator -> `FUN_00120E44` -> `FUN_00120034` cases show the shared flag reaches `FFF8919E` bit0 and forces `FFF8AE69` bit3 off. This proves flag behavior, not physical cam response. Existing permit, gate-selector and conditional BASETIMING evidence remains applicable.
+- Two-tool check: Ghidra SLEIGH + Capstone over `8e7ea-8f62c`, 1,662 instructions, 0 mismatches. `emu/specs/egr_delete_protections.spec` has 18 cases / 60 assertions, no stubs; it covers synthetic statuses, neighbor/other-status controls, evaluator gating, task p22 wiring, cam chaining and isolated emulator-memory overlays. Six new `verify_findings.py` checks pin the bitmap bases, asymmetric status tests, shared-mask operations and task extraction. Overlays are semantic controls, not proposed calibration settings.
+- **UNDECIDABLE-STATIC for this vehicle:** the active third-party calibration, actual monitor generation/retention/readiness, runtime bypass/task state and physical cam effects are not established by stock status injection. A verified read-only calibration comparison plus existing DTC/readiness observations, raw status/permit/selector flags and independently identified cam targets/actual angles would settle the corresponding live questions. Observe naturally occurring states only; do not clear diagnostics, provoke faults or perform actuator/flash operations. Raw stock addresses are observation targets, not verified logger commands for a different calibration.
+
+##### Physical-delete questions that remain UNDECIDABLE-STATIC
+
+| Question | Why the static/emulator evidence cannot settle this vehicle's state | Read-only evidence that would settle it |
+|---|---|---|
+| Which calibration/cell values are active? | The analyzed image is stock; an existing third-party tune is not identified by physical EGR absence or a cleared MIL | A validated read-only calibration comparison with identity/provenance and actual Enabled, Fail-Safe, `0x37C0A` bit5 and `0x37C0B` bit6 values. A RAM log alone cannot prove flash contents |
+| Are P0400/P0403 generated, retained or ready in ordinary operation? | The fixtures inject current-status bits into a consumer; they do not reproduce real sensor inputs, monitor execution/history or inspection readiness | Existing read-only DTC current/pending/permanent and readiness observations, synchronized with `FFF81372` / `FFF813B8`, evaluator gates, coolant, load and speed over ordinary observed conditions. No diagnostic clear or forced-fault experiment |
+| What permit/timing state is actually selected? | Bypass, evaluator/task gates and stored outputs vary at runtime; a missing EGR valve does not fix software flags | After verifying addresses against the actual image, timestamp `FFF99846` bit1, `FFF99809` bit3, `FFF8B251`, `FFF8938A` bit7, `FFF892DB` bit6, `FFF891B8`, `FFF893A0`, `FFF8ADCF` bit0, `FFF8ADD1` bit7 and selection states `FFF8428A` / `FFF8428C`, with independently identified pedal/TGV context |
+| What is the physical cam/ignition effect and safety margin? | `FFF8919E` / `FFF8AE69` flag transitions are not measured cam angles, combustion response or tune validation | Synchronized shared/cam flags (`FFF893A0`, `FFF8919E`, `FFF8AE69`, `FFF8AE6C`), independently identified requested/actual intake/exhaust cam angles, RPM/load and existing ignition/knock references. Use naturally available states or suitable reference data; do not provoke a fault to obtain a contrast |
+
+The observation method, actual-image address mapping and sampling cadence must be validated before collection. Use the existing read-only logging protocol and abort limits. A missing status transition or unavailable reference leaves the corresponding question UNDECIDABLE-STATIC; it is not a reason to clear diagnostics, activate missing hardware or relax unrelated protections. `FAILSAFE_STATE_MACHINE.md` §6.2 carries the handling matrix; no delete-cell values are approved or marked flash-ready.
+
+
+#### DASHPOT / D-57,D-58 - idle-feedback carry-over limits `0x2C962` / `0x2C958`: CONFIRMED (High) - 2026-12-02
+- `FUN_000FB584`, called by idle parent `FUN_000FE91C` at `0x100238`, captures on a falling `FFF8ADA0` bit4 while
+  engine state is 3. The parent passes prior-cycle bounded feedback `FFF8B7F8`, RPM change `FFF8D576` and throttle
+  above idle `FFF88DCC`. Capture adds that feedback to the old residual, saturates signed overflow and clamps through
+  direct scalar words `0x2C90C` / `0x2C90E` (-2375 / 4751). Private current/reference are `FFF84E80` / `FFF84E82`;
+  carry output is `FFF8B7EC`. No falling edge means no new capture; a repeated capture adds the surviving residual.
+- The captured term is **bounded combined feedback**, not a proven pure integral: `FUN_000FB954` composes feedback
+  terms and `FUN_000FB744` bounds the result. With its calculation enabled, `FUN_000FB744` zeros `FFF8B7F8` when
+  the same bit4 enable clears. If the separate calculation-enable input is false, it instead preserves its prior
+  correction; the frozen-update test covers this boundary rather than promising unconditional clearing.
+- On following calls, release tables `0x2C910` / `0x2C928` (descriptors `0x68558` / `0x68564`) move positive/negative
+  carry toward zero using RPM change. At zero RPM change, positive 1000 becomes 993 then 986; negative -1000 becomes
+  -981 then -962. A zero calibrated release can hold the carry; sufficiently large release reaches zero without changing sign.
+- Positive D-58 / negative D-57 descriptors `0x68570` / `0x6857C` use throttle-above-idle axis `0x2C96C` and data
+  `0x2C958` / `0x2C962`. Each signed bound is **captured reference * u8 gain /255**, truncating toward zero (explicit
+  `divs` by `0xFF` at `0xFB5EC` / `0xFB616`), not /256 and not a repeatedly compounded fraction of the residual.
+  Stock gains at raw axis 0/5242/10485/15728 are positive 255/127/76/25 and negative 255/127/0/0. Reference +/-1000
+  at 5242 bounds carry at +/-498; a second release is +491/-479 while the reference stays +/-1000. Zero negative
+  bound can clear the negative carry on a release call. Thus gradual release is demonstrated, not guaranteed in every cell.
+- `FUN_00100D50` adds signed carry to `2*base + current bounded feedback`, before the existing gain, floor and cap.
+  The parent calls carry capture before refreshing the bounded feedback, then supplies both to this sink. In the
+  unit-gain, uncapped bench control: base term 2000 + feedback 1000 + carry 0 gives 3000; after modeled idle exit,
+  feedback 0 + captured carry 1000 still gives 3000; the first release carry 993 gives 2993. These are conditional
+  component controls, not a guarantee of continuity across all controller modes or a measured car response.
+- Evidence: `emu/specs/dashpot_d57_d58.spec`, **30 cases / 104 assertions**, no function-call stubs or emulated ROM
+  overrides. Capture signs/no-edge controls, repeated capture, absolute bounds, engine-state clearing, release sign/
+  zero/fast cases, exact fractional limits, held-reference behavior, source update/freeze and sink floor/addition are covered.
+  Independent Ghidra and Capstone recursive graphs agree for eight functions; **4,900 reachable instructions, 0 decode
+  mismatches** (`data/dashpot_flow_agreement.csv`, `data/dashpot_crosscheck.tsv`, ranges in `data/dashpot_crosscheck_ranges.txt`).
+  Eight `verify_findings.py` checks pass; mandatory delay-slot screens pass all eight functions with no run hitting a hard gate.
+- Verdict: **CONFIRMED (High)** for feedback carry-over on enable exit, calibrated release, signed fractional bounds and
+  addition to the air request. "Dashpot-like" is supported without claiming a pure integral, fixed physical cadence or
+  universal continuity. The undefined absolute capture bounds are now keep-stock in `data/undocumented_calibration.csv`.
+  Both tables are Tier 3 idle/driveability risk; this is not permission for a car edit or a modified flash.
+
+
+#### TIPIN / D-35 - extra-pulse RPM multiplier `0x3CEB6`: latent role CONFIRMED (High), identified stock new-arm path disabled - 2026-12-02
+- `FUN_00105450` reads descriptor `0x68BFC` at `0x1054A2` with engine-speed byte `FFF8D42C`. The u8 gain multiplies
+  the raw candidate and shifts right 7: **x/128**, as defined. With identical positive-change inputs, stock gains
+  64, 20, 12 produce raw candidates 182, 56, 34. The parent `FUN_001060E0` writes the result at `FFF8B8E0`.
+- Opening-change predicate: `FUN_00077EDC` computes `D447 = min(255, u16(FFF8D444) >> 2)` and
+  `FFF8D452 = clamp_u8(128 + current D447 - two-producer-calls-old D447)`. `FFF8D444` also supplies the verified
+  Throttle Area from Throttle Position map. Initialization `0x7824A` sets the change byte to 128. Thus >128 means
+  positive opening change; neither sample cadence nor degrees/second is asserted.
+- Model-flow predicate: `FUN_000C8248` uses throttle-area / flow-curve descriptors `0x64F6C` / `0x64F78` and RPM to
+  build proxy `FFF8B3F8`. Its resolved tail helper `0xC818C` subtracts the four-producer-calls-old sample, saturates
+  and adds `0x8000`, then filters through `0x6EA4` using `u8(0x3D472) << 8` (stock `0xFF00`) into `FFF8B3F6` / `FFF8CC14`.
+  A model-flow change is not itself proof of a trigger: RPM alone can change this proxy at fixed opening.
+- Actual arm gate `FUN_00106D40` requires opening change > byte `0x3CEE6` (128), model-flow change > word
+  `0x3CEE8` (`0x87D0`, i.e. +2000 above the offset), and an additional context compare against byte `0x3D156`.
+  At `0x106DD0`, stock `0xFF` is loaded by signed `mov.b` as `0xFFFFFFFF`; `cmp/hi r2,r7` at `0x106DD6` requires
+  unsigned r7 > `0xFFFFFFFF`, impossible. The delay-slot assignment of 1 is overwritten by the old latch on the
+  untaken path. Therefore this gate can preserve or clear `FFF8514B`, but **cannot change 0 to 1 on this stock image**.
+- Reset is not assumed: the startup copy `FUN_0008A4BC` takes ROM `0x1F09F8` to RAM `0xFFF84000` using end descriptor `0xFFF88982`;
+  private latch `FFF8514B` comes from ROM byte `0x1F1B43` = 0. A real reset from `0xE8` with that private latch initially
+  1 reaches OS idle `0x1E1950` with it clear (write at `0x8A4CA`). Module initializer `FUN_001057A8` clears `FFF8ABFA`
+  bit7, held model-change `FFF8B8DE` and output `FFF8B8E0`. All 256 context-byte inputs, with maximum positive opening /
+  model-change inputs and the other tested gate conditions eligible, leave a zero latch zero. A deliberately primed
+  latch can persist, so this is an identified-path/reset invariant, not a guarantee about arbitrary RAM writes.
+- Trigger scan coverage: 7,772 of 7,774 catalogued functions decompiled; only `FUN_00106D40` mentioned the private arm
+  latch in the successful output. The two failed functions and unknown-pointer writers are not claimed exhausted.
+  The scoped finding is the blocked new-arm branch above, not a universal assertion that no RAM writer can prime it.
+- `FUN_001053D4` captures `FFF8B3F6` into `FFF8B8DE` only on a rising `FFF8ABFA` bit7, otherwise holding it.
+  The latent pulse computation additionally requires engine state 3, mode 4 and RPM word below `0xFF00`; negative or
+  zero held model change gives a zero candidate. Coolant /64, the secondary opening-change gain /128 and event gain /128
+  also apply. For the same event token `FFF88C1E`, the output holds max(candidate, previous); zero RPM gain alone does
+  not clear an already held pulse. A token change or loss of eligibility permits clearing. Positive leaf tests do
+  **not** establish that the ordinary stock arm path runs.
+- Evidence: `emu/specs/tipin_d35.spec`, **288 cases / 897 assertions**, no function-call stubs or emulated ROM overrides;
+  the reset case uses the existing minimal peripheral model. Tests cover opening-change sign/clamps/init, model-flow
+  direction, sample hold, RPM gain /128, cold/eligibility knockouts, token hold/release, real-reset clearing, exhaustive
+  context-byte arm barrier and explicitly primed-latch persistence. Ghidra and Capstone recursive walks agree for
+  30 compared functions; **1,877 reachable instructions, 0 decode mismatches** (`data/tipin_flow_agreement.csv`,
+  `data/tipin_crosscheck.tsv`, ranges in `data/tipin_crosscheck_ranges.txt`). Eight `verify_findings.py` checks pass;
+  mandatory delay-slot screens pass the new emulated functions/helpers, and no run reaches the hard gate.
+- Verdict: **CONFIRMED (High)** for the latent positive-change predicates, RPM-gain role and identified stock arm barrier.
+  This supports the "tip-in" inference at the code level without claiming an active stock pulse or an injector event
+  on a car. Six undefined gain/axis/filter/threshold ranges are recorded keep-stock in `data/undocumented_calibration.csv`.
+  TIPIN is Tier 3 latent driveability risk; do not treat this as permission to enable the blocked arm path.
+#### EGRREQ / U-03 - normalization CONFIRMED; remaining physical anchors UNDECIDABLE-STATIC - 2026-12-02
+
+**Result.** The stock call path establishes effective /255 reduction, not /256. Several inputs now have exact computational identities. Absolute physical interpretations not anchored by code or independently validated definitions remain UNDECIDABLE-STATIC; they are not promoted from address names or plausible thresholds.
+
+##### Normalization
+- `FUN_00109600` writes `FFF8ADD5` = 255 at the beginning of the EGR task. `FUN_00109298` multiplies that companion byte, target byte `FFF8ADD6` and reduction byte `FFF8ADDB` using binary32 constant K = `0x32CE68CC` at `0x1093C0` (2.4029212397636002e-8), then applies its float clamp, output scale 640 and integer conversion. K x 640 x 255^2 = 0.9999997031400198. Before downstream caps, the idealized stock expression is therefore target x reduction / 255, with the recorded float/integer rounding, not an exact rational division.
+- With companion 255, target 191 and reduction 254, emulation returns 190; replacing the effective reduction normalization with /256 would give 189. With reduction 255 it also returns 190, not 191, because the constant and arithmetic round below ideal unity. Thus defs' 255 = 1.0 is a normalization convention, not a bit-exact no-op promise. Reduced values 128/114/0 return 95/85/0 in the same vector. No ROM calibration was changed.
+- CONFIRMED applies to this stock call path and its exact arithmetic. It does not assign independent physical dimensions to every commutative factor or establish actual EGR flow. A live scalar log cannot distinguish algebraically equivalent factorizations; independent physical flow/intake measurements would anchor absolute EGR fraction. Positive-flow validation is unavailable on the physically deleted vehicle and would need a suitable reference vehicle or bench, not fault-provoking changes to this car.
+
+##### Input identities and remaining limits
+
+| Input | Static/emulator result | Verdict and missing anchor | Read-only log that would settle the physical question |
+|---|---|---|---|
+| `FFF8ABB6`, `FFF88DD4` | Established load and coolant channels from D-34; the setter tests coolant > `0x7FFF` and a load band | Existing CONFIRMED evidence retained; no new physical claim | No new log needed for the existing D-34 claims |
+| `FFF88FE8` | `FUN_000B0544` computes signed-saturated `FFF88DEE - FFF88FF2` unless state `FFF8A862` is 7. `FUN_000AFB10` shifts pedal history (`FFF88FF2 <- FFF88FF0 <- FFF88DEE`). Current pedal identity comes from PEDAL / D-62 | CONFIRMED pedal-history delta in raw pedal units, not a derivative per second. UNDECIDABLE-STATIC time interval without the relative task schedule | Timestamp `FFF88DEE`, `FFF88FF0`, `FFF88FF2`, `FFF88FE8`, `FFF8A862` and the existing pedal logger through gentle pedal changes. Resolve task/sample cadence before converting the delta to %/s |
+| `FFF88DD8` | `FUN_0008C72A` computes saturated `(FFF889F2 * 2048 - 20480) / 5`; byte 50/70/90 yields 16384/24576/32768. Existing S0 endpoints identify the input of IAT-labelled tables | CONFIRMED numeric conversion; IAT role is DEFS-supported. Absolute sensor/fault-substitute interpretation is UNDECIDABLE-STATIC in this bounded trace | Compare `FFF889F2`, `FFF88DD8` and the independently identified IAT logger during ordinary cold/warm operation. The candidate scale `raw/409.6 - 40` °C must track the reference, including any substituted values |
+| `FFF8D56C` | `FUN_0008CB6A` copies `FFF8CD0E` outside reset state; `FUN_001D4784` derives the source from period counters (`0x5B8D8000 / FFF8D660` or `48000000 / FFF8D62C`) | CONFIRMED source copy; inverse-period calculation observed statically. Engine-speed role and raw x 50/256 RPM are DEFS-supported, not independently calibrated here. UNDECIDABLE-STATIC physical scale without the timer/pulse anchor | Log `FFF8D56C`, `FFF8CD0E`, `FFF8D660`, `FFF8D62C` with independently identified engine RPM at several ordinary stable operating points. Confirm scale and reset/saturation behavior, not just correlation at one point |
+| `FFF88DCC` | `FUN_0008DDB0` yields the gated positive difference `FFF88DCA - FFF8B5CC`, else zero | CONFIRMED computation; UNDECIDABLE-STATIC physical quantity/unit. The sensor/model transfer and physical reference are not anchored by this arithmetic | Log both operands, result and gate `FFF88DCE` with independently identified manifold/barometric pressure. A labelled pressure reference or calibrated measurement is required; correlation alone does not establish the unit |
+| `FFF8AE59` | `FUN_0011EB20` encodes three booleans from `FFF88F18` bits 4/5/6 as 0, 2 or 4, with first-input priority. It is not a numeric measurement merely because the request compares it with 3 | CONFIRMED encoding; UNDECIDABLE-STATIC meaning of source bits without a verified switch/CAN mapping | Timestamp `FFF88F18`, `FFF8AE59` and independently identified driver/state indications while only ordinary permitted states change. A verified source-field definition is needed to name the states |
+| `FFF8ABC1`, `FFF88E6A` bit7 | Setter uses encoded-state range `2 < FFF8ABC1 < 6` under the bit7 alternative. `FUN_000C8364` passes the state output to `FUN_000C885C`; its physical labels are not established | UNDECIDABLE-STATIC physical state labels and alternative-path meaning; numeric range alone does not identify gear, mode or subsystem | Log both raw states with pedal, RPM, speed and independently identified clutch/gear/drive-state indications during ordinary operation. Require a source mapping and repeatable transitions before assigning a label |
+| `FFF8B924` | Request and consumer compare it with 500. Reset is explicit; pointer aliases in `FUN_0010C7FC` refer to it, but this trace does not establish a calibrated producer/unit | UNDECIDABLE-STATIC physical dimension. A threshold and reset value cannot identify flow, pressure or another quantity | Log this raw channel, request bits and available independently identified EGR-flow/intake channels. A known logger mapping or calibrated reference is required. Positive-EGR-flow interpretation cannot be settled on the EGR-deleted vehicle alone |
+| `FFF8B05E` bits 5/6 and request ownership | Bit5's verified local six-condition setter and the separate bit6 writer are in `FUN_001469C0`; both gate the multiplier consumer | Request logic is CONFIRMED. UNDECIDABLE-STATIC external module/state attribution; no physical module name follows from a RAM flag | Capture both bits, all six setter inputs and verified source/CAN-state references with common timestamps. This can map triggering states; RAM correlation alone cannot identify a software or hardware owner |
+
+These are proposed logs, not live results. The raw addresses are observation targets, not verified logger commands; establish read-only access and sampling cadence first. Use the existing read-only logging protocol, repeatability requirements and abort limits. Do not provoke faults, write ECU state, add actuators or assume EGR flow can be exercised on this vehicle. No CAN ID or logger address is invented here.
+
+##### Evidence and bounds
+- Ghidra SLEIGH + Capstone, `8c72a-8c74c`, `8ddb0-8de0c`, `b0544-b0592`, `11eb20-11eb44`, `109600-109608`, `109298-1093d0`, `8cb6a-8cc60`: 361 instructions, 0 mismatches. Additional period/history/caller anchors `1d4784-1d4ae6`, `afb10-afb80`, `120034-120e44`: 1,939 instructions, 0 mismatches (2,300 total). The earlier caller/consumer/request cross-decodes remain applicable.
+- `egrreq_multiplier_u03.spec` now has 43 cases / 109 assertions. The 29 added cases / 59 assertions cover the fixed companion, normalization contrast, pedal delta/saturation and history shift, positive difference, temperature conversion, every encoder input combination and non-reset speed copy. All execute stock code without stubs. Eight new `verify_findings.py` checks pin literals, producers and stores.
+- Two `LF79DecompScan.java` passes examined 7,774 catalogued functions each; 7,772 decompiled in each pass. `FUN_000BF982` hit a decompiler backward-normalization error and `FUN_001D24EE` timed out. These scans find producer candidates, not an exhaustive proof of writer absence; pointer aliasing and unanchored hardware/CAN semantics remain explicit limits. No new functions or code were added to the ROM.
+- Keep-stock guards and risk tiers are unchanged. No image output or flashing is authorized by these results.
+
 
 #### CAT / D-20 - readiness time `0x31D1A` and flag consumers: CONFIRMED (High) - 2026-12-02
 - `FUN_00118E1C` looks up the 8x8 u16 time map through descriptor `0x69628` at `0x118F08`.
@@ -321,6 +857,38 @@ TIPIN was not reached in these passes and stays IN PROGRESS as dispatched. DAM, 
   thresholds of 4, and `0x4DFB2`..`0x4DFB3` = 77/255 (readiness). They are recorded in `data/undocumented_calibration.csv`
   and remain keep-stock. **Verdict: CONFIRMED (High)** for the monitor/mismatch/diagnostic/fail-safe-request chain;
   matching the copies remains necessary, not proof that an arbitrary paired edit is safe.
+#### BASETIMING / D-60 - protection-document reconciliation - 2026-12-02
+- Earlier `egr_timing_path.md` and danger-ranking text still called the forcing chain UNPROVEN. They now reflect the existing conditional proof, without treating physical EGR absence as proof of firmware state.
+- Enable clear forces permit zero only with `FFF99846` bit1 clear. Once the producer task and detector update, EGR-active is zero and the normal EGR-sensitive selector branch uses EGR-off maps. The independent pedal-released branch remains applicable. Task-gate writers were found, but their operating conditions were not established here.
+- Fresh two-disassembler check: Ghidra SLEIGH + Capstone, `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40`, 4,363 instructions, 0 mismatches. Fresh emulator runs: `basetiming_d60.spec` 34 assertions, `selftest_egr_active.spec` 15, `egr_permit.spec` 48; all pass. The EGRVSS, EGRREQ, EGRGATE, reset and bit0 protection-path regressions also pass.
+- P0400/P0403 cell states, shared bit0 cam-path evidence and unrelated protections remain unchanged. The keep-stock tables now include the documented EGR multiplier, speed and selected-load thresholds. Risk rank 2 is retained. Existing `write_pipeline.danger_tiers --write` regeneration carries the new keep-stock cells into 259 danger-tier rows and 36 protected spans; guards only become stricter. The write-pipeline suite passes 48/48; S0 fast CI passes with all 1,539 tables VERIFIED and no bytecode left behind. CONFIRMED code behavior is not live tune validation or permission to edit/flash.
+
+
+#### EGRGATE / `0x37C0B` bit6 - CONFIRMED (gate selector) - 2026-12-02
+- Hypothesis: bit6 selects whether the EGR permit requires an extra load condition; it is not a second EGR enable.
+- Evidence: caller `0x108D7A` reads bit6 into p3; `FUN_0010A02C` saves it at stack offset 3 and tests it at `0x10A388`. Set requires the load comparator, clear skips that condition. The comparator takes unsigned caller `FFF8ABB6`; fresh upper bound is `0x3511C` = 250 (inclusive). State `FFF85226` raises it by `0x34930` = 5 while held, to 255. The comparator state is updated even when selector is clear. EGR Enable `0x37C0A` bit5 is a separate requirement; `FFF99846` bit1 still bypasses all permit gates.
+- Two-disassembler check: Ghidra SLEIGH + Capstone, `10a02c-10a4d4` and `108b98-10918c`, 1,135 instructions, 0 mismatches (same stock ranges as EGRVSS). Five new `verify_findings.py` checks pin caller, selector branch, calibrations, comparator and state store.
+- Emulator: `emu/specs/egr_gate_selector.spec`, 19 cases / 57 assertions: selector 0/1 x fresh/held x load 249/250/251/255; two enable-off cases; diagnostic bypass with selector set, enable clear and failing load. Output and `FFF85226` are checked separately.
+- Confidence: High for the selector and stock load thresholds. Clearing the selector can only remove this load requirement; it does not disable EGR. The established load interpretation comes from D-34; no new live measurement here. Keep bit6 and both threshold bytes stock. No ROM changes or flashing.
+
+
+#### EGRREQ / U-03 - CONFIRMED (request and multiplier path) - 2026-12-02
+- Hypothesis: request conditions select the reduction map at `0x35156`, whose result enters the EGR target calculation.
+- Evidence: descriptor `0x68F00` is 16x16 uint8, X `0x35276` (caller `FFF8ABB6`, established load), Y `0x35256` (`FFF8D56C`, physical unit not established here). `FUN_00109ADC` looks it up at `0x109AF4`; 244 stock cells are 255; 12 cells in zero-based rows 2-4 / columns 3-6 are lower (114-203). Stock caller mode is 0: when both `FFF8B05E` bits 6 and 5 are true and `FFF8B924` >= `0x35154` (500), output is max(table, max(previous - `0x352B2` (64), 0)). Below 500 it resets to 255; with either request input clear above threshold it holds previous. State/output `FFF85212`, previous `FFF85214`; caller passes selected byte to `FFF8ADDB`.
+- Downstream: `FUN_00109298` multiplies that byte with two other bytes before clipping; `FUN_001097DC` also consumes it. With the other two factors fixed at 100, byte 255/128/0 yields output 39/19/0 in the former. This proves reduction behavior, not which factor owns each normalization divisor.
+- Request setter: `FUN_001469C0` stores `FFF8B05E` bit5 at `0x146C04` from the six-condition AND in `FUN_00146F50`; existing `egrreq_u03.spec` (20 assertions) covers passing inputs and each knockout. Bit6 is an additional caller condition, not proven equivalent to bit5.
+- Two-disassembler check: Ghidra SLEIGH + Capstone: `109adc-109c24`, `108b98-109298`, `109298-1093d0`, `1097dc-109944`, `1469c0-146c4c`, `146f50-147198`; 1,751 instructions, 0 mismatches. Seven new `verify_findings.py` checks cover descriptor, stock cells, lookup, threshold/slew, state, caller requests and downstream multiply (three prior setter checks retained).
+- Emulator: `egrreq_multiplier_u03.spec` 14 cases / 50 assertions: three real stock-table axis points, request knockout/hold/reset behavior, five real stock-cell cases to test slew/floor without editing ROM, three downstream reduction values. All lookup cases execute the real stock table; no stubs or modified calibration.
+- Confidence: High for the request and caller-mode multiplier path. Remaining limits: physical identity of several setter inputs and `FFF8D56C`, absolute per-factor normalization, and alternate caller mode are not resolved by these tests. Keep table `0x35156-0x35255` stock; no modified image or flash.
+
+
+#### EGRVSS / D-17 - CONFIRMED (two-tool + emulator) - 2026-12-02
+- Hypothesis: `0x35286` is the inclusive vehicle-speed minimum; `0x35287` lowers it while the speed comparator was true.
+- Evidence: caller `0x108E30` loads unsigned `FFF99835`, pushed at `0x108E38`; model `FUN_0010A02C` reads `FFF8522C` at `0x10A302` and calibration `0x35286` at `0x10A30A`. Fresh threshold is 2; held threshold is max(2 - 1, 0). Comparison `cmp/ge` at `0x10A336` produces the speed result, stored to `FFF8522C` at `0x10A4CA`, even if another permit gate fails.
+- Two-disassembler check: Ghidra SLEIGH + Capstone, `10a02c-10a4d4` and `108b98-10918c`: 1,135 instructions, 0 mismatches. Five `verify_findings.py` assertions check stock bytes and the caller/comparator/latch chain.
+- Emulator: `emu/specs/egrvss_d17.spec`, six cases / 18 assertions, speed 0/1/2 for fresh and held latch. New permit turns on at 2 km/h, remains at 1, turns off at 0 when all other gates pass and bypass is clear.
+- Confidence: High for stock comparison and hysteresis; physical speed scaling follows the existing SSM mapping, not an independent live measurement.
+- Limits: this is one permit condition, not unconditional EGR operation; diagnostic bypass `FFF99846` bit1 and task gating still apply. Keep both calibration bytes stock; no ROM edit or flash.
 
 
 #### DAM / D-61 - DAM Step Gain (FLKC Cell) `0x22B36`: CONFIRMED (High) - 2026-12-02
@@ -758,10 +1326,12 @@ signals); LAFM semantics; ISR bodies; A-DMAC channel assignment.
 - "Does clearing EGR Enable (`0x037C0A` bit5) force the EGR-off base-timing maps?" — **CONFIRMED statically**
   (medium-high, single tool; §4 BASETIMING), with three caveats: a second undefined enable at `0x37C0B` bit6; a
   possible diag bypass at `FFF99846` bit1 (writer unknown — a live log would settle it); and the owning task is gated
-  by `FFF8938A` bit7 + `FFF892DB` bit6 (writers not found). Ghidra cross-check still required.
+  by `FFF8938A` bit7 + `FFF892DB` bit6 (writers and local contracts verified; physical task context not established).
+  The current two-tool BASETIMING evidence is recorded in §4.
 - Peripheral module names beyond the CAN / A-DMAC / port blocks are inferred, not register-verified.
-- Pointer-relative writers still open (handed to the harness worker): `FFF8AE6E` bit7 (CAM 1×/2×), `FFF8B05E` bit5
-  (EGRREQ), `FFF99846` bit1, `FFF8938A` bit7, `FFF892DB` bit6.
+- Four pointer-relative writer identities and local contracts are verified: `FFF8AE6E` bit7, `FFF8B05E` bit5,
+  `FFF8938A` bit7 and `FFF892DB` bit6 (writer-audit entry, §4.1). `FFF99846` bit1 remains live-only/parked; no further
+  static hunt or forced auth state is queued.
 
 **Needs Matt's hands/decision:** LIVE items (L0 Accessport back to stock → full read + checksum verify → stock
 round-trip flash → logging patch); sign-off on the proposed abort thresholds in `LIVE_LOGGING_PROTOCOLS.md`; the
@@ -936,7 +1506,7 @@ FOSS tools only, no upstream PRs, no personal or machine-specific identifiers in
 
 | Workstream | Branch | Owns |
 |---|---|---|
-| Harness + decompiler-blocked writers | `ecu-findings-lf79103p` | Extend `emu/`; find the setters of CAM `FFF8AE6E` bit7, EGRREQ `FFF8B05E` bit5, `FFF99846` bit1, and the FUEL_ROLE `FUN_000D40B4` → injector pulse `FFF8C772` link; cross-decode SCALE255 (`FUN_000D8054` / `D7ABC`) and CAM (`0x1623AC`, `FUN_00164518` / `FUN_00168370`); re-derive the checksum from the boot check at `0x000C54`; in-emulation proof for WS1 output; resolve indirect descriptors needed by S0 |
+| Harness + decompiler-blocked writers | `ecu-findings-lf79103p` | Requested eight-cluster slice and four-writer follow-through completed at the recorded proof boundaries (§4.1). CAM/EGR request writers and both task-gate writers are identified and tested. `FFF99846` bit1 stays live-only/parked; no key-auth forcing or renewed static hunt. Other S1/S2 items and cut-latch internals are outside this completed slice. |
 | WS1 write pipeline | `ws/write-pipeline` | Edit a table in a **copy** of the stock image, recompute the FA20Sum16 correction word, validate, emit an output image and diff report. Never flashes; tests prove the stock image round-trips. **Status: v1.9 (48/48 + S0 freshness via WS2 `s0_ci.sh`; undocumented calibration refused; shared-axis tables refuse axis edits): §2.1 keep-stock cells refused unless overridden per byte; S0 gate on by default (`require-verified`; `require-verified-ghidra` applied automatically to the Tier 1/2 tables in `data/danger_tiers.csv`), bit switches, DTC pairs, guarded axis edits, CVN reported; firmware sum checks proven in emulation by the harness (`b0b0699`)** |
 | WS2 descriptor resolver (S0) | `ws/descriptor-resolver` | §7.1 WS2; design, milestones and status in `S0_DESCRIPTOR_RESOLVER.md`. **Round 5 done** (on the fixed `functions.csv`): all 1,539 tables VERIFIED, 0 MISMATCH (`data/s0_verdicts.csv`, resolver `s0-m10`); `evidence`: 1,533 `static+ghidra`, 6 `emulator-only` (Vehicle Speed Limit array members, runtime-indexed); `0x45E6A` resolved statically; Accelerator Pedal Scaling `0x62AA6` is also read through a second axis copy `0x62AE6` (note `ALSO_READ_WITH_AXIS`); 191 remaining false `functions.csv` entries in `data/s0_false_entries.csv`. WS1 consumes the verdicts via `S0CsvResolver`. Regression runner: `devbox run -- Findings/LF79103P/tools/s0_ci.sh [--ghidra]` |
 | WS3 failsafe state machine docs | `ws/failsafe-docs` | §7.1 WS3; state machine with addresses, conditions, DTC links and a diagram; dependencies on the harness: `FFF893A0` bit0 consumers (both bits' producer is the evaluator, `can_diag.md` §3), plausibility and EGR-enable machines, second fault-latched cut source. **Skeleton landed 2026-12-02** (`FAILSAFE_STATE_MACHINE.md`); scope reduced to protection documentation, no new decoding of cut/limiter internals. Updated with the harness results of `2b502d9` (`0x37C0B` bit6 correction, bit0 cam-flag path, EGR permit inhibits); protection cells mapped into `FLASH_DANGER_RANKING.md` §2.1 |

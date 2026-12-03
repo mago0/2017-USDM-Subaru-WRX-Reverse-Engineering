@@ -89,6 +89,10 @@ python3 $T/test_s0_resolver.py > "$OUT/tests.txt" 2>&1 && ok "$(tail -1 "$OUT/te
   || { bad "test_s0_resolver.py: $(grep '^FAIL' "$OUT/tests.txt" | head -5 | tr '\n' ' ')"; }
 grep '^INFO' "$OUT/tests.txt" || true
 
+stage "flow_reach return regression tests"
+python3 $T/test_flow_reach.py > "$OUT/flow_reach_tests.txt" 2>&1 && ok "$(tail -1 "$OUT/flow_reach_tests.txt")" \
+  || { bad "test_flow_reach.py failed"; cat "$OUT/flow_reach_tests.txt"; }
+
 stage "push gate self-test (s0_gated_push.sh --self-test)"
 $T/s0_gated_push.sh --self-test > "$OUT/gate_selftest.txt" 2>&1 && ok "$(tail -1 "$OUT/gate_selftest.txt")" \
   || bad "s0_gated_push.sh self-test: $(grep FAIL "$OUT/gate_selftest.txt" | head -3 | tr '\n' ' ')"

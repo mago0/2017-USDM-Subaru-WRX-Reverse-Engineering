@@ -1,6 +1,6 @@
 # SCALE255 / D-23, D-24 (CAMPAIGN.md section 4.1): open/closed RPM-multiplier blend in the
 # primary cranking-fuel function FUN_000D8054 (logical extent 0xD8054-0xD8590; functions.csv splits it
-# at 0xD828C). Decompiled: blend = ((65536 - w) * closed >> 16) + (w * open >> 16) with w = param_9,
+# at 0xD828C). Blend = (min(65536-w,65535) * closed >> 16) + (w * open >> 16), w = param_9;
 # closed = desc 0x65F1C, open = desc 0x65F30 (u8 tables, first row all 255 in stock), stored to
 # FFF84338 (= FFF8CBF9 on the first call). The product branch (param_2 == 2) multiplies six factors
 # and scales by 0x2E808080 = 1/(255 * 2^26): one factor of 255 in the whole denominator, so at most
@@ -72,7 +72,7 @@ expectend RETURNED
 expect 0xFFF84338 1 0xe3
 expect 0xFFF9E804 1 0xe3
 end
-case blend_side    # w = 0 with the 0x65F1C cell at 200: 0xFFFF * 200 >> 16 = 199, so 0x65F1C carries (65536 - w)
+case blend_side    # w = 0 with the 0x65F1C cell at 200: 0xFFFF * 200 >> 16 = 199, so 0x65F1C carries the saturated closed weight
 pc 0xD8054
 reg r4 255
 reg r6 255

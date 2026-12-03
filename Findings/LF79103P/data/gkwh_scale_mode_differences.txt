@@ -1,0 +1,7 @@
+# Explicit decoder-mode differences, not raw agreement.
+1256e8  KNOWN-SZ ghidra='fmov.s fr1,@(0x94,r15)' capstone=fmov.d dr0,@(296,r15)
+125760  KNOWN-SZ ghidra='fmov.s fr9,@(0x98,r15)' capstone=fmov.d dr8,@(304,r15)
+125784  KNOWN-SZ ghidra='fmov.s fr6,@(0x98,r15)' capstone=fmov.d dr6,@(304,r15)
+125804  KNOWN-SZ ghidra='fmov.s @(0x98,r15),fr4' capstone=fmov.d @(304,r15),dr4
+125822  KNOWN-SZ ghidra='fmov.s @(0x94,r15),fr0' capstone=fmov.d @(296,r15),dr0
+compared=993 mismatches=0 known_sz=5

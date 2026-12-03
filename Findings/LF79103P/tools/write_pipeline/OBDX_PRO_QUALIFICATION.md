@@ -12,6 +12,17 @@ A matching spare bench ECU and an independently qualified recovery route are pre
 qualification. If they are unavailable, stop at offline review and non-destructive read qualification.
 Stock ROM files remain read-only. Nothing here changes the keep-stock or no-EGR-work rules.
 
+## Transport implementation location
+
+Native OBDX Pro VX implementation work belongs to a **local-only FastECU checkout**, branch
+`transport/obdx-dvi`, under `serial_port/obdx_dvi/`. It does not belong in this image-preparation package.
+No remote publication or upstream PR is authorized for that transport work. Preserve FastECU's GPL-3.0
+license and the dependency's MIT/Apache-2.0 notices. Use the pinned codec without starting its diagnostic
+session/polling engine. Offline mocks do not qualify real VX transmit behavior or authorize a connection.
+Image verification, stock SHA-256, FA20Sum16/markers, code-region checks and the canonical/no-brick/round-trip
+gates remain here in the WRX repository, unchanged. See the local transport's README for implementation
+status and tests; no hardware write is cleared by its existence.
+
 ## Public-source findings
 
 ### Transport: J2534 is present; native OBDX DVI is not
