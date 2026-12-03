@@ -195,8 +195,8 @@ DTC names and offsets are from the defs-derived table map.
 | Rev limit `0x107D2` via `FFF892DA` bit1 | P062D, P2146 | `0x4CAD4` / `0x63354` (`0x04`); `0x4CAD6` / `0x63356` (`0x40`) | 1 / 1 each | STATIC + EMULATOR (§3) |
 | Rev limit `0x107D4` via `FFF892DA` bit2 | none (bit never set) | - | - | STATIC + EMULATOR (§3) |
 | `FFF892DA` bit0 (readers not traced) | P1261, P1262, P1263, P1264 | `0x4CAD4` / `0x63354` (`0x08`-`0x40`) | 1 / 1 each | STATIC (setter `0x8F810`) |
-| Throttle cap `0x1078C` | P0087, P0088, P0192, P0193 "and related" | `0x4CAD4`, `0x4CAD5` / `0x63354`, `0x63355` | 1 / 1 each | DEFS only |
-| Throttle cap `0x107AC` | P1261-P1264, P2146, P062D | as above | 1 / 1 each | DEFS only |
+| Throttle cap `0x1078C` | P0087, P0088, P0192, P0193 "and related" | `0x4CAD4`, `0x4CAD5` / `0x63354`, `0x63355` | 1 / 1 each | Named-DTC attribution remains DEFS; selector/raw-ceiling contracts: [§5.1](#51-stock-mainmodel-limp-cap-curves) |
+| Throttle cap `0x107AC` | P1261-P1264, P2146, P062D | as above | 1 / 1 each | Named-DTC attribution remains DEFS; selector/raw-ceiling contracts: [§5.1](#51-stock-mainmodel-limp-cap-curves) |
 | Rail fail-safe target `0x49DB4` | P062D, P2146 | as above | 1 / 1 each | DEFS only |
 | Generic fail-safe request `FFF893A0` bit0 | every DTC whose Fail-Safe cell is set (119 of 228 defs-mapped bits in stock) | whole `0x632F0` bitmap, all offsets 0-102 | per DTC | STATIC (producer; `FINDINGS.md` §6, `can_diag.md` §3); effect: cam-flag path (§4), meaning *inferred* |
 | `FFF893A0` bit1 (no stock effect) | status offset 97 bits 0-2 = P0072, P0073, P0071 (*inferred*, §4) | `0x4CAD1` / `0x63351` (`0x01`-`0x04`) | 1 / 0 each | STATIC (producer); DTC identity *inferred* |
@@ -231,13 +231,16 @@ suppressing its codes; §7 lists these cells as keep-stock.
 
 **Analysis only, not flash-ready.** Physical EGR absence and an existing EGR-delete tune do not establish the active calibration bits, current DTC state, readiness, EGR-active flag or cam response. No cell values are approved for a delete here; the keep-stock policy remains unchanged.
 
-Treat three independent paths separately.
+Keep the following control and protection paths distinct; distinct observed selectors do not prove that all upstream fault sources are independent.
 
 | Path | Proven stock-code behavior | What it does not establish |
 |---|---|---|
 | DTC Enabled cells | P0403 Enabled filters its current-status contribution to the `FFF891B8` bit7 inhibit group. P0400's direct status test in that group is not Enabled-filtered. Monitor-arming descriptions originate in the defs | Clearing Enabled does not prove an existing status/history bit disappears, that a monitor never runs, or that readiness completes |
 | DTC Fail-Safe cells | Current status AND Fail-Safe membership contributes to shared `FFF893A0` bit0. P0400/P0403 are members among many; the shared flag leads to `FFF8919E` bit0 and cam-control flags | Removing one membership does not clear other members or remove the separate direct EGR-permit inhibit |
 | EGR Enable / gate selector | `0x37C0A` bit5 participates in the permit chain; `0x37C0B` bit6 selects the extra load condition, not a second enable. Conditional timing consequences are in `egr_timing_path.md` | Neither switch erases existing DTC state. Bypass `FFF99846` bit1, task freshness and the independent pedal-released branch prevent an unconditional map guarantee |
+| Stock limp-cap curves | [§5.1](#51-stock-mainmodel-limp-cap-curves) proves main/model selection of `0x1078C` by `FFF891BC` bits2/4 and `0x107AC` by `FFF892DA` bit3 | These are selected-branch raw ceilings, not forced minimum openings or a measured actuator response. Named-DTC provenance remains incomplete; matching shared-calibration main/model outputs does not validate an edit |
+
+The limp-cap selectors above are not the EGR inhibit `FFF891B8` bit7 or the shared cam-path flag `FFF893A0` bit0. Do not infer that clearing EGR status clears those cap selectors or that the injector aggregate clears only at key-off. In the tested evaluator sequences, an already-set injector bit3 persists after its source inputs clear while evaluation stays active; pressure bits are recomputed (§5.1). These are bounded software contracts, not an exhaustive no-interaction proof. Keep both curves and their shared conversion words stock.
 
 The direct link is `FFF81372` bit4 (P0400 current status) -> test `0x8EAAE` -> `FFF891B8` bit7 -> model p22 (stack n17) -> EGR permit inhibit. P0403 uses offset `0x58` bit2 through Enabled AND current status at `0x8EA42`; stock Enabled = 0 removes that contribution, but not its separate Fail-Safe membership. Zero Fail-Safe membership therefore does not imply zero EGR inhibit, and a disabled monitor does not mean an already-present status is ignored everywhere.
 
@@ -295,7 +298,7 @@ edited by this workstream).
 | The guide's "second fault-latched cut source" | harness thread | No DTC fault latch found. The fuel-cut sources in `FUN_000E3B48` are `FFF8ABFD` bit3, `FFF8AC04` bit7 and the crank state with zero pulse (CAMPAIGN §4.1 FUEL_ROLE). `FFF8AC04` bit7 is a test/diagnostic cut. `FFF8ABFD` bit3 is the best candidate, and it is an immobilizer-like key-authentication cut (`71b6285`), not a DTC fail-safe. See §7; it is security logic and is not analysed in this document |
 | Plausibility state machine | harness thread | Not found as a distinct unit (`2b502d9`) |
 | Readers of `FFF892DA` bit0 (P1261-P1264); known bit3 limp-cap readers are documented | harness thread / later WS3 pass | §5, §5.1 |
-| Consumers of `0x1078C`, `0x107AC`, `0x49DB4`, `0x49DB2` | S0 (`ws/descriptor-resolver`) | Map the DEFS-only rows to flags |
+| Remaining upstream DTC mapping for `0x1078C` / `0x107AC`; consumers of rail targets `0x49DB4` / `0x49DB2` | harness / S0 | Limp-cap selector/raw-ceiling contracts are resolved in [§5.1](#51-stock-mainmodel-limp-cap-curves); complete named-DTC provenance and rail-target consumers remain open |
 | Role of `FFF8B5F6` / `FFF8B5F8` | open | §4 |
 
 Resolved by the harness thread since the skeleton: the full EGR-enable permit inside `FUN_0010A02C` (`egr_permit.spec`), the EGRREQ `FFF8B05E` bit5 setter (`0x146C04`), and the `FFF893A0` bit0 consumer path (`failsafe_bit0_path.spec`). See CAMPAIGN §4.1.
