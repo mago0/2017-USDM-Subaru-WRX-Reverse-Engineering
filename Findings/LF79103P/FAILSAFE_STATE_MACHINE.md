@@ -72,7 +72,7 @@ Source: `CAMPAIGN.md` §4 row FAILSAFE and §4.1 "FAILSAFE / U-06"; cross-decode
 |---|---|
 | The rev-limit selector is `0xD09BC`, called at `0xD322C` from the base-timing caller `0xD29F0`. | STATIC |
 | The selector is **not** driven by the shared flag `FFF893A0` (bit0, bit1 or any bit). Setting `FFF893A0` to `0x01`, `0x02` or `0xFF` changes no write of the caller. | STATIC + EMULATOR (`sel_893a0_*`) |
-| Input `FFF8926A` bit7 selects limit `0x107D0`. The bit is set by evaluator `FUN_0008E7EA` from the P0087 / P0088 group (`0x4CAD4` bits 0, 1) combined with live flags at `FFF8A17E`. | STATIC + EMULATOR (`sel_8926a_bit7`) |
+| Input `FFF8926A` bit7 selects limit `0x107D0`. The bit is set by evaluator `FUN_0008E7EA` from the P0087 / P0088 deviation group (`0x4CAD4` bits 0, 1) combined with `FFF8A17E` bits1/0. The absolute-high P0088 term instead sets `FFF8926A` bit6 in the tested chain (§5.3). | STATIC + EMULATOR (`sel_8926a_bit7`) |
 | Input `FFF892DA` bit1 selects limit `0x107D2`. The bit is set by the same evaluator from the P062D / P2146 group (`0x4CAD4` bit 2, `0x4CAD6` bit 6) combined with `FFF8A107` / `FFF8A292`. | STATIC + EMULATOR (`sel_892da_bit1`) |
 | Input `FFF892DA` bit2 selects limit `0x107D4`, but no code sets that bit, so `0x107D4` is dead in stock. The evaluator sets `FFF892DA` bits 0, 1 and 3 only, even with every input forced to `0xFF`. | STATIC + EMULATOR (`sel_892da_bit2`, `ev_all_inputs_set`, `ev_bit2_preserved`, `ev_stock_dtc_live`) |
 | Applied limit = the minimum of the limits of the active faults, never lower than idle target + `0x107CE`. With no fault active the limit is `0xFFFF` (no limit). | STATIC + EMULATOR (`sel_base`: outputs `FFF8B55E` / `FFF8B560` = `0xFFFF`) |
@@ -91,7 +91,7 @@ stateDiagram-v2
     NoFault: No fail-safe limit\napplied limit = 0xFFFF
     Limited: Fail-safe limit active\nlimit = min(active of 0x107D0, 0x107D2, 0x107D4)\nfloor = idle target + 0x107CE
     Cut: rpm above limit\nfuel cut (DEFS)
-    NoFault --> Limited: FFF8926A.7 set (P0087/P0088 group)\nor FFF892DA.1 set (P062D/P2146 group)\n[FFF892DA.2 never set in stock]
+    NoFault --> Limited: FFF8926A.7 set (P0087/P0088 deviation group)\nor FFF892DA.1 set (P062D/P2146 group)\n[FFF892DA.2 never set in stock]
     Limited --> Cut: rpm > limit (DEFS)
     Cut --> Limited: rpm < limit - 0x107CC (100 rpm) (DEFS)
     Limited --> NoFault: all input flags clear\n(clear path not documented, see §8)
@@ -204,6 +204,51 @@ of a global B activation path, exhaustive other writers, or key-off as the only 
 Evidence in `CAMPAIGN.md` §4.1 and `emu/specs/failsafe_rail_targets.spec`: 70 stock-only cases / 152 assertions,
 3,007 compared records over six selected graphs, zero mismatches or known-mode exceptions, six byte checks.
 Keep the pressure targets and all protection switches stock; no physical regulation or flash authorization follows.
+
+### 5.3 Stock P0088 high/deviation detector
+`FUN_00082B9E` reads measured word `FFF88C14` and target `FFF8C062`. With its component qualification
+conditions met, two distinct terms contribute to the same P0088 aggregate. All calibration remains stock.
+
+| Term | Raw condition and local lifetime |
+|---|---|
+| Absolute high `0x62BB8` =24590; hysteresis `0x62BBA` =4098 | Healthy hysteresis bit `FFF89017.2` holds through raw 28688; failure begins strictly above 28688. After failure, healthy resumes at or below 24590. The intermediate band depends on the preceding bit. Failure counter `FFF8A184`: prior >=200 sets `FFF8A17E.2` (mask04), then increments: 201 consecutive eligible failing calls from zero. Recovery `FFF8A186`: prior >=1000 clears that term and sets recovery mark `FFF89017.4`. |
+| Deviation high `0x62BCA` =9836 | Both low/high healthy bits (`FFF89017` mask06) must be set. Raw mode `FFF8B10E` =3 loads 9836 into `FFF8A2B8`; failure is strictly `measured - target >9836`, a signed 32-bit difference of unsigned words. Other modes load 65535: the failure predicate is disabled, but its recovery path is not frozen. Failure counter `FFF8A18C`: prior >=1000 sets `FFF8A17E.0` (mask01), then increments: 1001 calls from zero. Recovery `FFF8A18E`: prior >=1000 clears that term and sets `FFF89017.6`. |
+
+Counters saturate at 65535 through native `0x89C`. Healthy calls clear their failure counter; failing calls
+clear their recovery counter. Recovery from zero also requires 1001 eligible healthy calls. Aggregate
+`FFF8A17E.6` (mask40) sets if either high term is present; clearing requires both terms absent and both
+recovery marks. `FFF8A2BB` signals the aggregate decision. These are local software lifetimes, not a global
+key-off rule or a diagnostic-clear procedure.
+
+Qualification includes `FFF891F6.1`, zero `FFF89566`, clear `FFF9DD60.5`, expired `FFF8901A`, absolute target
+change <=820, prior stable-target count >=150 and run-counter condition `FFF88E06`. That threshold is 1000
+with latched qualification `FFF81077.0`, otherwise 10000. The local pressure/RPM qualification counter
+sets that latch only after prior count >=100. Ineligibility resets all eight failure/recovery counters and
+arms healthy bits mask06, **not** the latched fault terms. An inactive-then-eligible sequence verifies the
+hysteresis initialization. These inputs are component preconditions, not full-car or authentication proof.
+
+**Same diagnostic code, different protection routes.** Stock descriptor index801 at `0x7223C` binds
+source `FFF8A17E` mask40 and ready `FFF8A2BB`; dictionary `0x74AC2` contains `0x0088`. Matched high/deviation
+cases run the real detector, dispatcher `0xA175C`, consumer `0xA1FF0` and evaluator `0x8E7EA`. Only the
+dispatcher's index801 argument is supplied at its entry; no current DTC bit is seeded. Both produce current
+P0088 at `FFF813C4.1`; matched healthy controls produce neither that code nor the compared protection
+flags. With stock enable bits, **absolute high sets `FFF8926A.6`, whereas deviation high sets `.7`**.
+The known §3 rev-limit input is `.7`: the named code alone does not establish that input. No universal
+absence of later/indirect rev limiting or physical action is inferred for the absolute-high path.
+
+Evidence: `emu/specs/failsafe_p0088.spec`, **45 cases / 211 assertions**, all RETURNED with no hard gates;
+`data/failsafe_p0088_{crosscheck.tsv,crosscheck_ranges.txt,flow_agreement.csv}`: ten selected graphs,
+**3,562 two-tool records, zero disagreements/mismatches/known-mode exceptions**. The unchanged linear catalog screen reports one literal-pool false hit: `0x82FEE` is the lower half
+of pointer `0x82FEC` = `FFF8A18A`, not an instruction in either agreeing graph. Actual code `0x82FF0` is
+targeted by non-delayed `bf` at `0x82F16`. Nine other catalog screens and all 23 reached fragments are clean;
+no detector change, instruction exclusion or hard-gate bypass is used. Nine `verify_findings.py` byte checks.
+
+The raw sampled word, target, mode, counters and stock diagnostic binding are confirmed. Absolute pressure
+units, sensor transformation, mode3's physical meaning, real scheduler invocation/cadence, the definitions'
+approximately 2/10 seconds, complete car eligibility and actuator response are **not proven by this boundary**.
+Protection switches, thresholds, margins and timers remain keep-stock; `FFF99846` / `FFF8ABFD` are not supplied
+or forced. No hardware, live fault provocation, calibration patch, authentication stimulus, modified image
+or flashing is authorized.
 
 ## 6. Which DTCs drive which fail-safe limit
 

@@ -173,6 +173,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-03 | This P0088 commit | Close raw high/deviation threshold, qualification, hysteresis/count and named diagnostic binding: 45 cases / 211 assertions, 3,562 two-tool records, nine byte checks. Same P0088 code has distinct absolute/deviation protection routes; units/cadence/physical response unproven. Keep stock. |
 | 2026-12-03 | This rail-target commit (`LF79103P: validate stock fail-safe rail targets`) | Resolve the next Tier 2 defs-only pair ahead of REVCUT: actual 892DA bit1/bit2 predicates, A/B native reads, unsigned minimum/tie selection, healthy-path controls and evaluator lifetime. 70 cases / 152 assertions, 3,007 two-tool records, 0 mismatches, 6 byte checks. Stock post-selector override mode/bounds protected; no physical pressure guarantee. |
 | 2026-12-03 | (this commit) | Docs-only cross-reference review against `feb6fb2`: EGR handling matrix and timing notes link the stock limp-cap contracts; DTC-map evidence separates proven selectors/ceilings from DEFS-only DTC attribution; resolved cap consumers removed from the open-dependency wording; no protection or code changes |
 | 2026-12-03 | This limp-cap commit (`LF79103P: validate stock fail-safe throttle caps`) | Resolve the next Tier 2 defs-only protection gap: real main/model fault selectors, 16-point interpolation, converted-baseline ceilings and evaluator lifetime controls. 188 stock-only cases / 526 assertions, 4,462 two-tool records, 0 mismatches, 8 byte checks. All protective cells remain stock; physical actuator response is not claimed. |
@@ -295,6 +296,26 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. Limp-cap component follow-through: `0x1078C` / `0x107AC` selectors and numeric effects at `FFF8B5CE` / `FFF8C230` are confirmed by 188 cases / 526 assertions, 4,462 two-tool records and 8 checks; see newest §4.1. Both curves and coupled conversion words stay stock. Rail-target follow-through: `0x49DB4` / `0x49DB2` raw flag selectors, minimum and `FFF8C062` output are confirmed by 70 cases / 152 assertions, 3,007 two-tool records and 6 checks. The pair and post-selector controls remain stock; broader physical behavior stays bounded. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### FAILSAFE P0088 high/deviation detector - raw contract confirmed - 2026-12-03
+The next Tier 2 defs-only pair after the rail targets is traced through `FUN_00082B9E`, the shared
+hysteresis/counter helpers and the P0088 descriptor/dictionary. Contract and bounds: `FAILSAFE_STATE_MACHINE.md` §5.3.
+- Armed high condition is strictly >24590+4098; recovery <=24590. Deviation is strictly measured-target >9836
+  in raw mode3 with both healthy comparator bits. Ineligible calls reset counters/arm hysteresis without
+  clearing latched faults. Counter checks precede increments; no wall-clock period is inferred.
+- Matched detector -> real dispatcher/consumer -> evaluator cases produce current P0088 from both terms,
+  but absolute high sets `FFF8926A.6` and deviation high sets `.7`. The known rev-limit input is `.7`;
+  P0088 alone is not sufficient to claim one uniform protective action. Healthy controls stay clear.
+- `emu/specs/failsafe_p0088.spec`: **45 cases / 211 assertions**, all RETURNED, no hard gates or bypasses.
+  Ten selected independent graphs / **3,562 two-tool records**, zero disagreements/mismatches/known-mode
+  exceptions. Linear catalog hit `82FEE` is the lower half of pointer `82FEC=FFF8A18A`, absent from both
+  agreeing graphs; real non-delayed `bf82F16` targets `82FF0`. Nine other catalog screens and all 23 reached
+  fragments are clean, with no detector change or bypass. Nine byte checks and two coupled
+  keep-stock ranges added, excluding already mapped cells. No catalog, ROM, authentication or hardware change.
+- Sensor units/transformation, mode3 physical meaning, real scheduling/cadence, nominal 2/10 seconds,
+  whole-car eligibility and physical response remain outside this proof. Keep protection switches,
+  thresholds, margins and timers stock. `FFF99846.1` stays parked; no calibration or flash authorization.
+
 
 #### FAILSAFE protective cells - stock rail-target selection confirmed - 2026-12-03
 This is the next Tier 2 defs-only protection gap after the limp caps, ahead of the unstarted Tier 3 REVCUT item.
