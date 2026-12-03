@@ -641,5 +641,47 @@ check(b[0x16496] == 0 and words(0xE20A0, "2118890c2ee889082448890802106496362180
 check(words(0xE52C8, "644c666c26688f0d655c2558890a2558890524488b03e20166f2000b262066f2000b267066f2e200000b2620") and words(0xE52F4, "655c25588f07644c24488b020229000b2720000b27600229000b2720"),
       'START history helpers E52C8/E52F4: static bindings only; opaque inputs not forced')
 
+# DFC_AC: raw selector/cache/counter contract, not physical compressor or injector action.
+check(hashlib.sha256(b[0xC8948:0xC90F6]).hexdigest() == "ab868a8430c33ccbbc01c808f4949b2e5653ac1e65d5c281261ffd94fc12d73e",
+      "DFC_AC: complete native C8948 selector/cache/counter body unchanged")
+check(words(0xCEB16, "02010c89724864a366c367d3"),
+      "DFC_AC: native CD818 target setup C8900+48 and argument transfers")
+_dfc_on = [0x64FB4, 0x64FC8, 0x6502C, 0x65040, 0x65054, 0x65068]
+_dfc_off = [0x65090, 0x650A4, 0x650B8, 0x64FDC, 0x64FF0, 0x65004]
+check(all(b[d] == 6 and b[d+8] == 4 and u32(d+4) == 0x270FE and u32(d+12) == 0x27104
+          and u32(d+16) == base+48*i for ds,base in [(_dfc_on,0x27108),(_dfc_off,0x27258)] for i,d in enumerate(ds)),
+      "DFC_AC: all twelve 6x4 uint16 descriptors, axes and manual-set data identities")
+check(words(0x270FE, "01020304050601020304"),
+      "DFC_AC: ordinal band1..6 and column1..4 axes; not physical unit anchors")
+check(words(0x270F2, "240038004c0060007400ffff"),
+      "DFC_AC: five raw bin thresholds and stock FFFF alternate-set gate remain stock")
+check(u16(0x273B0) == 1800 and u16(0x273B2) == 320 and u16(0x28DCE) == 65535,
+      "DFC_AC: qualification controls1800/320 and bounded-counter all-stage limitFFFF remain stock")
+check(hashlib.sha256(b[0x27108:0x27228]+b[0x27258:0x27378]).hexdigest() == "0fc4b5ef551d0cea79f6589da80832cf471e78f3772760f8b37edebc13f2012e"
+      and all(list(struct.unpack_from(">4H",b,base+48*g+8*r)) == sorted(struct.unpack_from(">4H",b,base+48*g+8*r))
+              for base in [0x27108,0x27258] for g in range(6) for r in range(6)),
+      "DFC_AC: stock twelve-table banks and nondecreasing four-threshold rows including ties")
+
+# CRUISE_SEL: literal mode and option selectors, not physical cruise/HMI naming.
+check(hashlib.sha256(b[0x16FF9C:0x17017E]).hexdigest() == "323f8be050ff163acafcc2efbd5593e40555a9bed5d585fee864269486b4afea",
+      "CRUISE_SEL: complete native selector, enable guard and rolling-cap body unchanged")
+check(words(0x16D45A, "02011700729c0680ae8b676066d1420b"),
+      "CRUISE_SEL: native caller target170000-64 and mode-byte AE8B transfer")
+_cruise_maps = [(0x6B358,0x4AD1A,0x4A27A,0x4A29A),(0x6B344,0x4AB1A,0x4A23A,0x4A25A),
+                (0x6B308,0x4A51A,0x4A17A,0x4A19A),(0x6B2F4,0x4A31A,0x4A13A,0x4A15A),
+                (0x6B330,0x4A91A,0x4A1FA,0x4A21A),(0x6B31C,0x4A71A,0x4A1BA,0x4A1DA)]
+check(all(b[d] == 16 and b[d+8] == 16 and u32(d+4) == y and u32(d+12) == x and u32(d+16) == data
+          for d,data,y,x in _cruise_maps), "CRUISE_SEL: six native 16x16 uint16 map/axis identities")
+_cruise_curves = [0x6B3A8,0x6B384,0x6B390,0x6B36C,0x6B39C,0x6B378]
+check(all(b[d] == 8 and u32(d+4) == 0x4A2BA+16*i and u32(d+8) == 0x4AF1A+16*i
+          for i,d in enumerate(_cruise_curves))
+      and all(u16(a) == 65535 for a in range(0x4AF1A,0x4AF7A,2))
+      and all(u16(0x4A2BA+16*i+2*j) == 5120*j for i in range(6) for j in range(8)),
+      "CRUISE_SEL: six all-FFFF companion curves and raw eight-node axes; preserve stock")
+check(u16(0x4A136) == 32768 and u16(0x4A138) == 26,
+      "CRUISE_SEL: native cap override32768 and per-invocation step26 remain stock, no physical unit claim")
+check(b[0x4AD1A:0x4AF1A] == b[0x4A91A:0x4AB1A],
+      "CRUISE_SEL: default/plain and mode2/plain data equal; native descriptor assertions distinguish identities")
+
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)
