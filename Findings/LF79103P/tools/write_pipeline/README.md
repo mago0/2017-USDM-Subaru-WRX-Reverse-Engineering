@@ -345,6 +345,18 @@ markers, FA20Sum16 and code-region identity. The separate L1 unmodified write/re
 must also pass before an edited-image write. Keep all other flash-safety and no-brick gates.
 Preparation of an image does not authorize a write; the stock ROM stays read-only.
 
+### Detailed source review and bench qualification
+
+[OBDX_PRO_QUALIFICATION.md](OBDX_PRO_QUALIFICATION.md) compares the exact transport, driver licensing,
+flash blocks, onboard kernel and checksum implementation with LF79103P, and defines owner-operated bench
+read qualification followed by an unmodified stock write/readback. No hardware steps have been performed.
+Native OBDX DVI support is absent from the reviewed FastECU transport; the existing candidate is its Windows
+J2534 DLL path. A separately licensed FOSS DVI library is not an integrated FastECU flashing transport.
+
+The shared read connection sends a RequestDownload probe, and the reader refuses onboard-kernel recovery state.
+Do not assume the Read button is passive or use its error message as recovery instructions. Before any erase,
+require an independently qualified recovery route on a matching spare; the daily-driver ECU is not a test fixture.
+
 ### Unclosed write-path blockers
 
 - The exact OBDX Pro model, driver version/architecture and installed firmware have not been established here.
