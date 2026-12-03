@@ -196,11 +196,44 @@ and `FFF82009`, key/auth globals, ROM edits and call stubs were not supplied.
 See `CAMPAIGN.md` §4.1 RCAN mailbox-pointer profiles and the permanent
 `data/rcan_mailbox_profiles_*` comparisons for the bounded proof.
 
-The thunk's caller argument, current `FFF82009` value and active pointer
-are not established here. Nor does table membership assign `FFF8917D` or
+The initial pure-selector pass did not establish the caller argument;
+§4.2.2 now derives its factory ROM choice. Actual `FFF82009` and the active
+pointer remain unproven. Nor does table membership assign `FFF8917D` or
 `FFF89186` to a frame, identify physical bus wiring, decode VDC/electrical
 load/fan payload semantics, or authorize register reads. Those boundaries
 remain open; stock tables and question statuses are unchanged.
+
+### 4.2.2 Caller provenance and factory predicate
+
+`FUN_001D2F8C` reads ROM byte `3EFAB` through literal `1D3004`. In priority
+order, bit3 selects argument0; otherwise bit4 selects1; otherwise bit2
+selects2; otherwise argument3 is passed. The fallback reads bit7 but does
+not branch on it. Stock `53` hex therefore selects profile1 **if this
+entry runs**. This is not a guessed vehicle-mode name or a live key state.
+The unmapped byte is now keep-stock in `data/undocumented_calibration.csv`.
+
+The target at literal `1D300C` is `1D328C`. That routine installs byte0
+and longword4 of 32 eight-byte records from the selected ROM source into
+`FFF9BFE8`, calls `1EDE2C`, then reaches `1D2454` / `1D27A4`. The four
+record sources are `1F7A18/1F7F18/1F7C18/1F7D18` for arguments0/1/2/3.
+The helper has a guarded CAN-MMIO pattern-test path, not a harmless barrier.
+No initializer, table copier or CAN self-test body was executed.
+
+The added emulator snapshot executes only five read-only predicate
+instructions and stops at `1D2F9A`, before the first initialization
+instruction; all branch-block entry points are stop guards. It records
+zero writes, RAM inputs, I/O reads and stubs. Other ROM patterns are
+STATIC ONLY; no ROM patch or `FFF82009` / key/auth forcing was used.
+The combined spec now has 271 cases / 813 assertions, and five graphs
+plus the thunk give 600 full-instruction comparisons with zero mismatch.
+The initial §4.2.1 counts describe the earlier pure-selector packet; its
+artifacts are now expanded with this caller evidence.
+
+Actual entry/task execution, `FFF82009` and the installed pointer/mailbox
+state still need independently authorized runtime evidence. Factory ROM
+selection does not prove the car currently uses that branch or identify
+VDC buffer/frame associations. `CAMPAIGN.md` §7.3 records the remaining
+observation requirements without authorizing their collection.
 
 ### 4.3 Mailbox use in application code
 
@@ -268,7 +301,7 @@ reason for the duplication (OS/library build, bootloader copy, or later-build re
    whether B/C are initialised by code reached through pointers, or unused on this part, is **open**.
 3. **Runtime mailbox-profile and buffer association remain open.** A writer and four stock ROM tables behind
    `FFF9BFD4` are now proven (§4.2.1). Profiles1/3 contain the five candidate vehicle-network IDs at known
-   mailboxes. The actual selector/pointer on the car and its association with receive buffers remain unproven.
+   mailboxes. The factory caller choice is derived in §4.2.2; actual entry/selector/pointer state on the car and receive-buffer association remain unproven.
 4. **Meaning of `0xFFF82009`** (selects ROM vs RAM mailbox table) and of the RAM status bit `0xFFF9BF9C` bit7.
 5. **LAFM0 values `0x0007`/`0x0002`** — mask semantics with MCR15 = 1 (ID reorder) not decoded.
 6. **ISR bodies** `0x1FD3F0`, `0x1D26E0`, `0x1FD458`, `0x1D276E` and the RM0/MBE defaults.

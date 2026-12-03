@@ -703,5 +703,14 @@ check(all(u32(a+8*i) == ident and b[a+8*i+4:a+8*i+8] == bytes([0,1,8,0])
               for a in [0x1F7318,0x1F7518] for i in range(32)),
       "RCAN profiles: candidate vehicle IDs at MB4/6/8/12/17 in profiles1/3 only; no live buffer association claim")
 
+# Profile-caller choice is ROM-derived; actual entry/activation remains a runtime boundary.
+check(u32(0x1D3004) == 0x3EFAB and b[0x3EFAB] == 0x53 and u32(0x1D3008) == 0xFFF9C0E8
+      and u32(0x1D300C) == 0x1D328C, "RCAN caller: stock ROM53 predicate source, RAM mode flags and config target")
+check(hashlib.sha256(b[0x1D2F8C:0x1D3004]).hexdigest() == "46cf080dfe0f39b8f5f5f02db450e121d57b7343e17a0ffe81470763da45fdb8",
+      "RCAN caller: bit3/bit4/bit2 priority and profile3 fallback; factory profile1, alternatives static-only")
+check(hashlib.sha256(b[0x1D328C:0x1D33C6]).hexdigest() == "7a7e0c33fd72ce0b64e7bf6afb78e531001b2f3c1c6c320438e79bb17f45dd00"
+      and hashlib.sha256(b[0x1EDE2C:0x1EDF30]).hexdigest() == "571e3de5440833dc2ca9ea72ac7b4f6983bf695c0a7de04953f6d8e7d5772f60",
+      "RCAN caller: record installer and guarded MMIO self-test decoded only, never executed")
+
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)
