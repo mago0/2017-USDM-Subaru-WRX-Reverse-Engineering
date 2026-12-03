@@ -159,8 +159,9 @@ assumes the status bitmap uses the same layout as the Enabled bitmap: *inferred*
 | `FFF892DA` bit3 | `0x8F8FE` | union of the existing injector-group source inputs; retains while evaluator stays active | main/model limp-cap selection in `FUN_000D3920` / `FUN_0018BF70`, through real callers | STATIC + EMULATOR (§5.1); no global lifetime or actuator guarantee |
 | `FFF892DA` bit2 | never | - | selector (limit `0x107D4`) | STATIC + EMULATOR |
 
-The limp throttle caps (`0x1078C`, `0x107AC`) and the rail-pressure fail-safe targets (`0x49DB4`, `0x49DB2`) are
-**DEFS** only: their consumers have not been traced to a flag. Mapping them needs the descriptor resolver (S0).
+The limp throttle caps (`0x1078C`, `0x107AC`) have verified selector/raw-ceiling contracts in
+[§5.1](#51-stock-mainmodel-limp-cap-curves). The rail-pressure fail-safe targets (`0x49DB4`, `0x49DB2`) remain
+**DEFS** only here; their consumers have not been traced to a flag.
 
 ### 5.1 Stock main/model limp-cap curves
 
