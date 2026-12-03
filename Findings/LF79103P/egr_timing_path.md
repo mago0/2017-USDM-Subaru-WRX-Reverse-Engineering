@@ -8,6 +8,8 @@ The earlier UNPROVEN verdict in this document is superseded by the two-disassemb
 
 Target image SHA-256 is `815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab`. The SH-2A image is big-endian, base 0. The stock ROM file remains unchanged.
 
+**Remaining evidence (UNDECIDABLE-STATIC):** [Parked `FFF99846.1`; BASETIMING / CAM physical regime](CAMPAIGN.md#gate-basetiming-cam).
+
 ## 1. Switch-to-selector chain
 
 | Step | Evidence |
@@ -39,7 +41,10 @@ The other two descriptors, `0x65BC8` and `0x65BDC`, belong to the separate pedal
 - **Diagnostic bypass:** model p27, stack argument n22, is `FFF99846` bit1. When set, it bypasses all permit gates, including EGR Enable. `basetiming_d60.spec` observes permit 1 with the enable clear at both model and task level. No setter was found in the recorded searches; it was not written in the boot/key-on/crank/run emulation. That negative search does not prove it can never be set.
 - **Task execution:** `FUN_00108B98` is gated by `FFF8938A` bit7 and `FFF892DB` bit6. Writers were found at `0x1E25A8` and in `FUN_0008B9C4` and siblings. Their operating conditions are not established here. If the producer does not run, its stored outputs can remain stale.
 - **Gate selector, not second enable:** `0x37C0B` bit6 selects an extra load condition in `FUN_0010A02C`. With the bit set, `FFF8ABB6` must be <= 250 fresh or <= 255 while `FFF85226` is set. Clearing the selector removes only this condition; it does not disable EGR or remove fault inhibits. `egr_gate_selector.spec` has 57 assertions.
+- **Speed anchor:** raw speed comparisons remain confirmed; independent vehicle-speed mapping remains UNDECIDABLE-STATIC under [§7.3 gate](CAMPAIGN.md#gate-egrvss).
 - **Other permit conditions:** speed, fault flags and the remaining gates are mapped in `CAMPAIGN.md` §4.1 WS3 dependencies. `FFF8ADD2` bit6 is a separate EGR-permitted flag, not the selector's EGR-active input.
+
+**Remaining evidence (UNDECIDABLE-STATIC):** [Parked `FFF99846.1`; BASETIMING / CAM physical regime](CAMPAIGN.md#gate-basetiming-cam); [EGRVSS D-17 speed mapping](CAMPAIGN.md#gate-egrvss).
 
 ## 4. Reproducible evidence
 
@@ -74,3 +79,5 @@ The [stock limp-cap contracts](FAILSAFE_STATE_MACHINE.md#51-stock-mainmodel-limp
 The [rail-target A/B contracts](FAILSAFE_STATE_MACHINE.md#52-stock-fail-safe-rail-target-selector) are another separate selector boundary: `FFF892DA` bits1/2 select the raw `0x49DB4` / `0x49DB2` target at `FFF8C062`, not an EGR-enable setting. The selected values replace the normal target; they are not a proven universal ceiling. Global B activation and absolute pressure/physical response remain unproven. The [handling matrix](FAILSAFE_STATE_MACHINE.md#62-physically-deleted-egr---protection-handling-analysis) keeps these predicates distinct from the EGR and limp-cap flags.
 
 Keep the documented EGR cells and unrelated fuel, pressure, throttle, cam and key-authentication protections at stock. `data/failsafe_protected_cells.csv` records the protected cells. A CONFIRMED code path does not authorize a calibration edit or flash, and this analysis does not validate or reproduce any existing third-party tune.
+
+**Remaining evidence (UNDECIDABLE-STATIC):** [EGRPROTECT actual delete-case state](CAMPAIGN.md#gate-egrprotect); [EGRREQ U-03 remaining anchors](CAMPAIGN.md#gate-egrreq); [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe). Actual calibration/status, absolute EGR flow and unrelated protection response require their distinct anchors; one flag trace does not settle all three. The EGRREQ flow anchor needs an intact-EGR reference vehicle or bench, not physical absence in this system.
