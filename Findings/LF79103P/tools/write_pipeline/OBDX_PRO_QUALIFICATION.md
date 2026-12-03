@@ -19,17 +19,21 @@ branch `transport/obdx-dvi`, under `serial_port/obdx_dvi/`, not this image-prepa
 permits fast-forward-only pushes to that fork; no force-push, upstream PR or contacting upstream is authorized.
 Preserve FastECU's GPL-3.0 license and the dependency's MIT/Apache-2.0 notices.
 
-[Implementation revision `4b96c68`](https://github.com/mago0/FastECU/tree/4b96c6827053680c2e0c7600bb29314f9fbeb8be/serial_port/obdx_dvi)
-contains the pinned Rust codec/C ABI, a mocked native byte-stream core and a model-independent classical-CAN
-ISO-TP segmentation/reassembly layer. Tests pass: 6 Rust cases, 18 native-adapter scenarios, 32 ISO-TP scenarios
-and all 11 existing offline regression scripts. The raw-CAN interface is not bound to a live VX backend;
-Qt serial/GUI wiring is absent, native DVI payloads above seven bytes are still refused, and flash capability
-remains false. Adapter queue admission must not be mistaken for completed CAN transmission when binding it.
+[Implementation revision `5e84e9f`](https://github.com/mago0/FastECU/tree/5e84e9f8d0b35e05fa0af90dd70903637c9ffb5d/serial_port/obdx_dvi)
+contains the pinned Rust codec/C ABI, mocked native byte-stream core, model-independent classical-CAN
+ISO-TP layer and guarded Qt transport selection/serial plumbing. Tests pass: 6 Rust cases, 18 native-adapter,
+32 ISO-TP and 22 real-Qt mocked scenarios, plus all 11 existing offline regression scripts. The complete Linux
+Qt application compiles/links; it was not run or installed. Windows/native packaging remain unverified.
+Production native open is refused before serial I/O, all ECU-operation dispatch is refused before module
+initialization, and test-only memory/raw-CAN injection APIs are absent from the shipping facade. Mocked
+positive routes permit only addressed mode 09 CID/CVN reads. No live raw-CAN backend is bound; native DVI
+payloads above seven bytes remain refused and flash capability is false. Adapter queue admission must not
+be mistaken for completed CAN transmission when binding a qualified backend.
 
 No diagnostic session/polling engine is started. Offline mocks do not qualify real VX transmit behavior or
 authorize a connection. Image verification, stock SHA-256, FA20Sum16/markers, code-region checks and the
 canonical/no-brick/round-trip gates remain here, unchanged. The
-[transport README](https://github.com/mago0/FastECU/blob/4b96c6827053680c2e0c7600bb29314f9fbeb8be/serial_port/obdx_dvi/README.md)
+[transport README](https://github.com/mago0/FastECU/blob/5e84e9f8d0b35e05fa0af90dd70903637c9ffb5d/serial_port/obdx_dvi/README.md)
 records implementation scope and remaining blockers; no hardware write is cleared by its existence.
 
 ## Public-source findings
@@ -178,6 +182,126 @@ preserving power. Do not experiment with intentional interruptions on the daily-
   the onboard kernel is active: the reviewed reader refuses that state. Do not substitute an unavailable cable.
 - With no prequalified recovery route, there is no safe authorization for the first erase. Stop before step 3;
   the unresolved recovery requirement cannot be fixed by declaring the checksum correct.
+
+## VX transmit-semantics checks: bench-only, NOT RUN
+
+These are **proposed owner-operated checks**, not results or authorization to connect anything. All are
+unperformed. The shipping native selection refuses a real device open and all ECU-operation dispatch;
+there is no runtime override. These checks require separate owner approval and a separately reviewed,
+instrumented read-only bench driver. Do not remove guards, use the generic serial alias, or start the
+existing flash module to perform them. Its Read initialization is not passive.
+
+### A. Prerequisites and observation points
+
+1. Use only the matching spare ECU, with the exact donor identity and power/ground/CAN wiring checked against
+   the factory sources in the [bench wiring guide](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/blob/919b34e/Findings/LF79103P/tools/write_pipeline/ECU_BENCH_WIRING.md).
+   Resolve supply limits, fusing, termination and recovery prerequisites from the ordered plan above first.
+   A donor AK38x label is not proof of LF79103P software. No daily-driver ECU or vehicle network may be attached.
+2. Record the VX firmware, host/build revision and native serial framing settings from verified documentation.
+   Capture raw host-to-adapter and adapter-to-host bytes with monotonic timestamps. Keep raw logs private;
+   redact identifiers before committing evidence. No VIN or adapter serial-number query is needed here.
+3. Add an independent, listen-only CAN observer with adequate timing resolution. This is an observation tool,
+   not a fallback programming cable or a second active tester. USB logs alone cannot prove what appeared on CAN.
+   Identify the observer's timing uncertainty before using its data to judge separation times.
+4. Log three distinct events: host serial write acceptance, DVI transmit acknowledgement, and physical CAN
+   frame completion. `CanLink::send(Ok)` requires the last event, not merely admission to an adapter queue.
+   If frame completion cannot be observed/correlated, this part stays unqualified.
+
+### B. Adapter-only checks, with ECU CAN physically disconnected
+
+Power/configuration operations in this phase are future bench actions by the owner, not steps performed here.
+Keep the ECU CAN pair disconnected while establishing adapter mode and stopping any persisted periodic traffic.
+
+1. Establish the native byte-stream mode using the VX-applicable developer specification and compare it with
+   the pinned library's initialization. Do not assume the device starts in ELM text mode or already in DVI.
+   Do not guess baud, mode-change strings, hardware model codes or CAN autoformatting controls.
+2. Inspect the non-ECU information requests generated by the pinned codec:
+
+   | Information request | Library DVI bytes, including checksum | Required evidence |
+   |---|---|---|
+   | Hardware version | `22 01 00 DC` | One correctly framed information reply; retain raw bytes and decoded version |
+   | Firmware version | `22 01 01 DB` | Firmware revision tied to this qualification record |
+   | Model | `22 01 02 DA` | Returned model code reconciled with VX documentation and the physical label |
+
+   These are encodings to verify, not proof that this firmware accepts them. Validate declared length,
+   checksum and reply command/subcommand. Unknown model codes, malformed/duplicate replies or stale echoes
+   are a stop, not a reason to infer success from a printable string.
+3. Review and explicitly establish timestamp-disabled receive mode, classical 500 kbit/s high-speed CAN,
+   11-bit identifiers, no periodic slots and no automatic ECU-identification/polling/reconnect traffic.
+   Use only documented settings and verify acknowledgements/readback where supported. A mock ACK schema
+   is not evidence of the VX firmware's schema. Our current decoder does not support timestamp-enabled RX.
+4. Establish whether the firmware provides raw CAN, automatic protocol-control-information (PCI) insertion,
+   automatic ISO 15765-2 transport (ISO-TP), receive reassembly or automatic flow control. Record the exact
+   controls and raw reply schemas; leave communication disabled until this is understood. Do not infer any
+   of these from a DVI large serial envelope or a successful adapter-information request.
+
+**Pass condition:** byte framing, model/firmware, mode/settings and absence of unsolicited traffic are evidenced.
+This does not qualify ECU communication, outgoing ISO-TP or a write. Any ambiguity remains a blocker.
+
+### C. Read-only first on the spare ECU
+
+Only after phase B and the wiring/power review pass may the owner separately authorize this phase. No engine,
+key registration, programming-session change, security access, clear/reset or flash routine is part of it.
+
+1. Connect the spare's verified CAN network with the passive observer. Issue only the addressed application
+   queries `09 04` (calibration ID) and `09 06` (calibration verification number), one at a time, to `0x7E0`;
+   expect ECU replies on `0x7E8`. No other ECU service is allowed. Start with a single query; then repeat each
+   at least three times with no overlapping request. Do not treat repetition as a statistical no-brick proof.
+2. Correlate each application request with both byte-stream and physical CAN captures. For a single-frame
+   request, confirm one correct ISO-TP PCI: CAN data begin `02 09 04` or `02 09 06`, not an extra inserted
+   length byte. Record the actual data length and padding. Do not send guessed raw/autoformatted variants
+   to the ECU to see which one works; resolve uncertain formatting on the isolated simulator in phase D.
+3. Decode complete response payloads: expected positive prefixes are `49 04` / `49 06`. Preserve the item count,
+   length and padding. For verified stock LF79103P, compare the returned calibration ID with `LF79103P` and
+   the source-derived CVN expectation `AD4918CF`. A different donor ROM or response is an unresolved finding,
+   not authority to edit it or waive verification. The mock's short CID fixture is not a hardware length specification.
+4. For a multi-frame response, verify its First Frame (FF) declared length and every Consecutive Frame (CF)
+   sequence/count against the complete payload. Confirm exactly the intended tester Flow Control (FC) frames
+   on `0x7E0`, without duplicate adapter-generated flow control. Record whether DVI delivers raw CAN frames,
+   already-reassembled data, or PCI-stripped data. A raw `CanLink` must receive the unmodified CAN data with PCI.
+5. Compare adapter ACK timing with observed CAN completion for every query. Confirm no background requests,
+   hidden retransmission, device reset or session keep-alive. If the VX ACK only confirms queue acceptance,
+   do not map it to successful bus transmission. Establish a documented completion mechanism first.
+6. Stop for malformed data, unexpected identifiers/services, negative response, missing/duplicate packets,
+   uncertain framing/timing, supply/current anomaly or link loss. Preserve logs; do not enter a programming
+   session, try seed/key access, clear faults, issue TesterPresent or run a write as a diagnostic workaround.
+
+**Pass condition:** reproducible read-only CID/CVN exchanges, exact native/CAN framing and observable ACK semantics.
+Mode 09 reads are **not** a full stock image read, checksum/code-region proof, stock write/readback round-trip
+or proof of recovery. They do not close the canonical stock gate or authorize a modified flash.
+
+### D. Outgoing multi-frame semantics: isolated simulator, not ECU services
+
+Do not pad a nominally read-only ECU request into a long message to test segmentation. Before this phase,
+physically disconnect the ECU; use an isolated CAN peer/simulator with FOSS tooling and controlled responses.
+No erase/download/transfer/reset/security service may be sent to the ECU. No intentional power cut or USB
+interruption is proposed on the spare ECU, and none on the daily driver.
+
+| Simulator check | Required physical-bus and native-byte evidence |
+|---|---|
+| Raw versus autoformatted transmit | The selected backend emits exactly the supplied PCI/CAN data; no extra length insertion, stripping, undocumented splitting or additional FC. Otherwise it does not satisfy the raw-CAN interface. |
+| 260-byte synthetic PDU | FF length `0x104`, six initial payload bytes, then 37 CFs with sequence wrap and correct final payload/padding. Compare all 260 bytes end-to-end, not only an adapter ACK. |
+| FC block sizes zero, one and two | Zero permits the remaining CFs without another FC; nonzero sizes stop at the requested boundary until the next ContinueToSend. No extra CF leaks past a blocked boundary. |
+| Separation time | Test 0 ms, 5 ms and encoding `F3` (300 microseconds). Verify actual CF timing with measurement uncertainty sufficient to judge the bound; USB callback spacing is not CAN timing. |
+| Wait and Overflow | Wait does not extend the total deadline; the local eight-Wait limit is enforced. Overflow sends no further CFs. |
+| Missing/bad FC, wrong sequence/ID, truncated data | Bounded timeout or explicit protocol error, unchanged caller output, poisoned context and no automatic request retry/reset/fallback. |
+| Queue backpressure/arbitration delay | Confirm whether the DVI ACK precedes actual bus completion under controlled simulator load. A fixed sleep or a quiet-bus-only success is not a replacement for completion evidence. |
+| Disconnect/partial serial output | Simulator-only fault handling preserves error/ownership state and stops; no blind replay of a partial DVI packet or partially sent ISO-TP message. |
+
+A protocol data unit (PDU) larger than seven bytes passing a serial API is not proof that the corresponding
+CAN message was transmitted correctly. Do not remove the current native DVI seven-byte guard or enable flash
+capability based on simulator results alone. Driver/session integration, exact ECU erase boundaries, stock
+read/write/readback, no-brick/recovery requirements and separate owner authorization remain mandatory.
+
+### E. Qualification record and release boundary
+
+For each row/phase, record **NOT RUN / PASS / FAIL**, the exact software/firmware matrix, redacted capture
+references, expected versus observed bytes, timing uncertainty and the reason for each result. Do not infer
+unrun phases from unit tests, a compiled application, a cable's advertised J2534 support or a successful read.
+Keep all phases **NOT RUN** until the owner actually performs them. Any failure leaves the native path disabled.
+
+Protocol reference: The Linux Kernel Organization. (n.d.). *ISO 15765-2 (ISO-TP)*.
+https://docs.kernel.org/networking/iso15765-2.html
 
 ## Current blockers and completion boundary
 
