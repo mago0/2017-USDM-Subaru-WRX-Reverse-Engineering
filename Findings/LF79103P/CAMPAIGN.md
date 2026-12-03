@@ -1,6 +1,6 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-03 (EGRREQ effective /255 normalization CONFIRMED and remaining physical identities UNDECIDABLE-STATIC; EGRGATE, EGRREQ / U-03 path and EGRVSS / D-17 two-tool + emulator CONFIRMED; FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; DAM / D-61, MONITOR, CAT / D-20, TIPIN / D-35 latent role and DASHPOT / D-57,D-58 CONFIRMED; PEDALLIM / U-01 component contracts proven, full wording UNDECIDABLE-STATIC; SCALE255 per-table split remains UNDECIDABLE-STATIC; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
+> **Status as of 2026-12-03 (EGRREQ effective /255 normalization CONFIRMED and remaining physical identities UNDECIDABLE-STATIC; EGRGATE, EGRREQ / U-03 path and EGRVSS / D-17 two-tool + emulator CONFIRMED; FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; DAM / D-61, MONITOR, CAT / D-20, TIPIN / D-35 latent role and DASHPOT / D-57,D-58 CONFIRMED; PEDALLIM / U-01 component contracts proven, full wording UNDECIDABLE-STATIC; SCALE255 per-table split remains UNDECIDABLE-STATIC; GKWH absolute scale remains UNDECIDABLE-STATIC; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
 > (FUEL_ROLE aggregator → injector-pulse link found; fuel-cut sources and the engine-state machine; S0 request rows; before
 > that WS3 dependencies, integrity checks, writer hunts, SCALE255/CAM; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
@@ -117,14 +117,16 @@
   /255 to a particular table remains **UNDECIDABLE-STATIC** in the inspected consumers. An aggregate pulse measurement
   alone cannot resolve a factor-label exchange; it needs independent per-factor unity provenance.
   18 stock-only cases / 54 assertions, 1,519 reachable two-tool instructions, 0 mismatches; §4.1 records the bounded attempt.
-- **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
-  via a request-driven or interrupt-path writer — owned by the harness worker;
-  remaining static clusters (the unstarted S1/S2 set).
-- **Gating for a first flash:** BASETIMING, FAILSAFE, SCALE255 and CAM meet the plan's two-disassembler +
-  `verify_findings.py` standard; the other clusters do not yet. Per `FLASH_DANGER_RANKING.md` §5, Tier 1 and Tier 2
-  tables are not to be edited until their clusters are CONFIRMED to that standard; the stock round-trip (L0/L1) comes
-  first. SCALE255's structural result now holds in both tools, and `FLASH_DANGER_RANKING.md` notes that its rank can be
-  lowered (the /255-vs-/256 attribution stays open).
+- **Landed - GKWH final absolute-scale check:** no independent anchor fixes the map's x/32 = g/kWh interpretation
+  within the inspected descriptor/helper/consumer boundary. Quantity/gear-advice role retained; absolute scale stays
+  **UNDECIDABLE-STATIC**. Fresh 21 assertions; 993 reachable decoded records, 0 unclassified mismatches and five explicit
+  floating-mode differences (not raw agreement); §4.1 records the boundary and settling evidence.
+- **Requested harness queue completed:** DAM, MONITOR, CAT, TIPIN, DASHPOT, PEDALLIM, SCALE255 split and GKWH absolute
+  scale now have recorded results or explicit static limits. This does not close other unstarted S1/S2 items or the
+  separate `FFF8ABFD` bit3 latch question. This slice leaves `FFF99846` bit1 parked live-only, without forcing or chasing it.
+- **First-flash gates are unchanged:** this is not a car-readiness declaration. Tier 1 / Tier 2 edits still require
+  exact-cluster confirmation and all keep-stock protections; unresolved unit/limit claims do not qualify. The L0/L1
+  stock round-trip and hardware authorization remain separate requirements. Software evidence cannot replace them.
 
 ## 2. Documents
 
@@ -157,6 +159,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-03 | This GKWH result commit (`LF79103P: validation - GKWH absolute scale remains UNDECIDABLE-STATIC`) | Finite descriptor/helper/consumer attempt finds raw cell encoding and proportional margins, not a mass/energy unit anchor. Fresh 21 stock assertions; 993 reachable decoded records, 0 unclassified mismatches plus 5 explicit mode differences; 5 scoped checks. Matching metadata, unit-bearing software or independently calibrated fuel-rate/power data needed. |
 | 2026-12-03 | This normalization result commit (`LF79103P: validation - SCALE255 split remains UNDECIDABLE-STATIC`) | Finite caller/producer/reference/branch check finds no independent per-factor unity anchor; exact saturating blend endpoint and composite float constants verified; 54 stock-only assertions, 1,519 comparisons, 4 byte checks. Aggregate injector output alone cannot assign commuting normalization labels. |
 | 2026-12-02 | This PEDALLIM result commit (`LF79103P: validation - PEDALLIM components proven, wording UNDECIDABLE-STATIC`) | Actual mask-80 and mask-08 readers separated; bit-7 request gate, mode-19 numeric cap and factory-neutral boost chain proven; full unnamed-three-limit wording remains underidentified; 1,887 assertions, 6,107 comparisons, 8 checks; switch and undefined scalars keep-stock |
 | 2026-12-02 | This DASHPOT result commit (`LF79103P: validation - DASHPOT / D-57,D-58 CONFIRMED`) | Falling-edge capture of bounded feedback plus residual, calibrated signed release, /255 limits against a held reference, source/sink ordering and air-request continuity controls; 104 assertions, 4,900 two-tool instructions, 8 byte checks; undefined absolute capture bounds keep-stock |
@@ -259,7 +262,7 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `PEDAL` | 1 | D-62 | S1 | **CONFIRMED** | High | Both pedal sensors go through `0x62AA6` (sensor 1 via axis `0x62AC6`, sensor 2 via the identical copy `0x62AE6`); sensor 1's result × `FE6`/255, min `C1CE`, is `FFF88DEE`, the pedal (X) input of the 8 Requested Torque maps (Monitor maps: `FFF89372`, same formula). Sensor 2 is used only when sensor 1 is faulted (capped at 15 %). Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/pedal_d62.spec` (37). §4.1, commit `9c1f88e` |
 | `MONITOR` | 6 | D-63, D-64, G-15..G-18 | S3 | **CONFIRMED** (independent models, mismatch/P0606 and fail-safe request) | High | §4.1 MONITOR; `emu/specs/monitor.spec` (103 assertions), `data/monitor_crosscheck.tsv` (11,819 comparisons, 0 mismatches), 8 byte assertions; Tier 2 retained |
 | `VDC` | 1 | D-65 | S2 | **UNDECIDABLE-STATIC** (which CAN frame) | Medium (structure) | Input is a torque gap: request − estimate (`FFF8BA9C`, torque model `FUN_0011E444`) + 10000, floor −200 N·m. On the lookup path the request is rebuilt from a received-frame byte (`FFF8917D` × 16, or `FFF89186` × 20), not from word `FFF88C46` and not `FFF8B470` as the plan expected. The frame buffers' CAN ID is not mapped (`rcan_registers.md` open item). Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/vdc_d65.spec` (12). §4.1, commit `990a7f5` |
-| `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (quantity) / **UNDECIDABLE-STATIC** (scale) | High (quantity) / Low (scale) | `FUN_00125288` reads the map at the current gear and at the gears above / below **at the same power** (P = torque × rpm / 9549.3 kW) and advises the gear with the smallest value (margins from undefined cal `0x3F906` / `0x3F908`): a consumption per unit energy, as g/kWh is. The code never fixes the absolute scale (all comparisons are proportional); stock / 32 = 240.7–821.5, a plausible BSFC range. Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/gkwh_d66.spec` (21). §4.1, commit `5ef80fa` |
+| `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (accepted quantity/gear-advice role) / **UNDECIDABLE-STATIC** (absolute unit) | Prior quantity confidence retained; absolute unit unanchored | §4.1 final GKWH attempt; 2 stock cases / 21 assertions, 993 reachable records with 5 explicit KNOWN-SZ differences (0 unclassified mismatches), 5 scoped byte checks. No independent absolute C-unit anchor in the inspected descriptor/helper/consumer boundary; exported downstream consumers not exhausted. |
 | `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **CONFIRMED** (selection, units, upper bound on cruise speed) / **UNDECIDABLE-STATIC** (effect when exceeded) | High / Low | `FUN_00173170` picks one of the six by units bit `FFF8AE71` bit0 (km/h when 0), option `FFF81274` bit4 and alternate `FFF8B119` bit2, indexed by meter code `FFF8AE56` → `FFF8C0B2`; three cruise monitors test cruise vehicle speed `FFF8C0B6` > `C0B2`. All tables are km/h; the mph-meter table holds whole-mph limits. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/cruise_max_d67_d72.spec` (23). §4.1, commit `c8d66d6` |
 | `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
 | `REVCUT` | 1 | G-01 | S1 | **NOT STARTED** | — |  |
@@ -271,6 +274,44 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### GKWH / D-66 - final absolute-scale attempt: UNDECIDABLE-STATIC (inspected boundary) - 2026-12-03
+- The accepted quantity/gear-advice result is retained. This finite attempt inspected the three S0 descriptor records,
+  their resolved references/indirect-reference inventory, complete consumer `FUN_00125288` and lookup `FUN_001B5264`.
+  Descriptors `0x6996C`, `0x69998`, `0x699AC` are identical 20-byte records, all pointing at the **same** 20x20 u16 map
+  `0x3FE0A`, not three independent unit references. Resolved lookup calls are `0x125652`, `0x1257EE`, `0x125886`.
+- The lookup clamps raw inputs and interpolates raw u16 cells using axis-span weights; no mass, time, energy or /32
+  physical conversion enters it. Consumer values are stored at `FFF85844`, `FFF8584E`, `FFF8584C`. Margins from signed
+  calibrations `0x3F908` = 3 and `0x3F906` = -30 divide the current value by dimensionless 200 before comparison.
+  These margins retain C's own unknown encoding; the literal 200 is not an absolute mass/energy reference.
+- `9549.3` is the torque/rpm-to-power conversion, not a consumption conversion. The nearby `32.767498` constant encodes
+  **power** into `FFF85846`; it does not divide C by 32. C is mirrored into `FFF85828`, `FFF85830`, `FFF85832` and exported
+  raw through output pointers. Power is exported separately; no independently measured fuel-mass term is formed here.
+- Let `C_phys = alpha * C_raw`. Relabeling the unknown physical unit applies the same alpha to each C value, its margins
+  and encoding bounds, without changing raw data, execution, float order or advice. Integer truncation/saturation can
+  matter if ROM numbers are numerically rescaled; that is **not** the unit-relabeling argument. Neither picks alpha here.
+  Stock words 7703..26289 divided by 32 give 240.71875..821.53125; plausible shape/range is not physical-unit proof.
+- Fresh unmodified `emu/specs/gkwh_d66.spec`: **2 cases / 21 assertions**, no call stubs, ROM overrides or auth/key writes.
+  Both inspected functions pass mandatory delay-slot screens. Independent recursive walks agree on addresses/lengths:
+  **993 reachable records** across the consumer and helper (`data/gkwh_scale_flow_agreement.csv`, `data/gkwh_scale_crosscheck.tsv`,
+  `data/gkwh_scale_crosscheck_ranges.txt`). Comparison has **0 unclassified mismatches and 5 explicit KNOWN-SZ differences**,
+  at `0x1256E8`, `0x125760`, `0x125784`, `0x125804`, `0x125822`. These differ in floating-register/transfer-size operands and
+  effective displacement under the Floating-point Status/Control Register (FPSCR) SZ context; this is **not raw decoder
+  agreement**. Details are preserved in `data/gkwh_scale_mode_differences.txt`; no mode-tool fix or live-caller proof is claimed.
+- Five byte checks pass. Descriptor dimensions/copies, power math and dimensionless margins are pinned; the candidate
+  /32-range check is explicitly plausibility only. The near-32 power-encoding check is not a C-unit anchor. Stock image,
+  unit metadata and `functions.csv` are unchanged.
+- Boundary: no absolute anchor was found in this descriptor/helper/consumer slice. S0's three resolved references are
+  not an exhaustive indirect-access proof. Downstream exported-value consumers and the live caller were not exhausted;
+  a noanalysis-project reference query was invalid negative evidence and is not used to claim their absence.
+- Verdict: **UNDECIDABLE-STATIC for x/32 = g/kWh within that boundary**, not a claim that no anchor could exist elsewhere.
+  Settling evidence must connect this exact encoding to units: authoritative matching calibration metadata; a consumer
+  with all factors traced to an independently unit-bearing mass/energy quantity; or trustworthy paired fuel mass rate
+  (g/h), shaft power (kW), operating point and interpolated C_raw, giving `alpha = fuel_mass_rate / (power * C_raw)`.
+  Multiple points are needed to separate a constant scale from model mismatch. Ordinary injector/fuel estimates are
+  not independent anchors unless their own mass calibration is established. These are evidence requirements, not a car
+  test protocol. No switch edit, fault provocation, flash or additional unbounded search is proposed.
+
 
 #### SCALE255 / D-23,D-24 - final per-table normalization attempt: UNDECIDABLE-STATIC (inspected consumers) - 2026-12-03
 - The existing structural refutation of three independent /255 stages is retained. Primary `FUN_000D8054` and

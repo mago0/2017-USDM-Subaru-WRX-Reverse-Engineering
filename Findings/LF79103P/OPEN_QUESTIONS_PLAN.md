@@ -98,7 +98,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-63 Throttle Opening Map Reference Torque (Monitor)** (0x04fcc2) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **D-64 Full-Load Reference Brake Torque (Monitor)** (0x053df0) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **D-65 VDC Torque Request Correction** (0x03e58c) — UNDECIDABLE-STATIC (torque-gap input confirmed; CAN frame not mapped) (CAMPAIGN.md §4 VDC): see cluster `VDC` below.
-- **D-66 Gear Advice Consumption Map** (0x03fe0a) — CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH): see cluster `GKWH` below.
+- **D-66 Gear Advice Consumption Map** (0x03fe0a) — CONFIRMED (accepted quantity/gear-advice role) / UNDECIDABLE-STATIC (absolute scale; no unit anchor in bounded descriptor/helper/consumer check) (CAMPAIGN.md §4 GKWH): see cluster `GKWH` below.
 - **D-67 Cruise Maximum Speed (km/h Meter)** (0x04bddc) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-68 Cruise Maximum Speed (km/h Meter, Meter Cruise Option)** (0x04be5c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-69 Cruise Maximum Speed (km/h Meter, Meter Cruise Option, Alternate)** (0x04be1c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
@@ -215,7 +215,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-66 | Gear Advice Consumption Map (0x03fe0a) | "Scaling units: "g/kWh (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:45793 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67561` | CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH) |
+| D-66 | Gear Advice Consumption Map (0x03fe0a) | "Scaling units: "g/kWh (inferred)"" | `definitions/romraider/FA20DIT_RomRaider.xml:45793 (LF79100P block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67561` | CONFIRMED (accepted quantity/gear-advice role) / UNDECIDABLE-STATIC (absolute scale; no unit anchor in bounded descriptor/helper/consumer check) (CAMPAIGN.md §4 GKWH) |
 
 #### `ATCVT` — phase S1, 1 item(s)
 

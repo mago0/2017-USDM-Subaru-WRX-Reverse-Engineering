@@ -89,6 +89,10 @@ immobilizer-like key-authentication fuel cut (flag `FFF8ABFD` bit3 in RAM, logic
 
 ## 4. Not ranked here (provisional)
 
+**GKWH / D-66 absolute scale:** the accepted gear-advice/quantity result does not establish x/32 = g/kWh. The bounded
+consumer/helper check remains UNDECIDABLE-STATIC; five explicit decoder-mode differences are not raw agreement.
+Keep the unit label inferred and unchanged. No unit-metadata edit or car test is authorized by the range/shape argument.
+
 The remaining plan clusters were judged lower-danger for a first flash and are left unranked: CAM (8: 1x/2x cam
 blends), AXISSRC, CRUISE_MAX/SEL/TAP, DFC_AC, AC, ALT, VDC/VDCFLAG, GKWH, ATCVT,
 IDLELEARN, CAN370, CAN280. CAM and the state-machine item DASHPOT are in the static-cluster

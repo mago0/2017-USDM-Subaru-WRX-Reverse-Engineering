@@ -64,7 +64,7 @@ D-62,CONFIRMED,CAMPAIGN.md §4 PEDAL
 D-63,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
 D-64,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
 D-65,UNDECIDABLE-STATIC (torque-gap input confirmed; CAN frame not mapped),CAMPAIGN.md §4 VDC
-D-66,CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale),CAMPAIGN.md §4 GKWH
+D-66,CONFIRMED (accepted quantity/gear-advice role) / UNDECIDABLE-STATIC (absolute scale; no unit anchor in bounded descriptor/helper/consumer check),CAMPAIGN.md §4 GKWH
 D-67,"CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded)",CAMPAIGN.md §4 CRUISE_MAX
 D-68,"CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded)",CAMPAIGN.md §4 CRUISE_MAX
 D-69,"CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded)",CAMPAIGN.md §4 CRUISE_MAX
