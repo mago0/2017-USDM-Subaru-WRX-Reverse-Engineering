@@ -1,15 +1,23 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 (FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
+> **Status as of 2026-12-02 (EGRGATE, EGRREQ / U-03 path and EGRVSS / D-17 two-tool + emulator CONFIRMED; FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; DAM / D-61, MONITOR, CAT / D-20, TIPIN / D-35 latent role and DASHPOT / D-57,D-58 CONFIRMED; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
 > (FUEL_ROLE aggregator → injector-pulse link found; fuel-cut sources and the engine-state machine; S0 request rows; before
 > that WS3 dependencies, integrity checks, writer hunts, SCALE255/CAM; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
-> **Static-cluster validation: IN PROGRESS.** **BASETIMING, FAILSAFE, SCALE255 and CAM now meet the plan's standard, and so does the EGRREQ setter**
+> **Static-cluster validation: IN PROGRESS.** **BASETIMING, FAILSAFE, SCALE255, CAM, EGRVSS, EGRREQ and EGRGATE meet the plan's standard for their stated claims**
 > (Ghidra SLEIGH + Capstone cross-decode with 0 mismatches, `verify_findings.py` assertions with 0 failures, plus emulator
-> evidence specs); FUEL_ROLE is two-tool for the parts traced. All other rows are still **single tool (Capstone)**. Work is split into four workstreams (§7.2). **This file is updated after every significant
+> evidence specs); FUEL_ROLE is two-tool for the parts traced. See §4 for the evidence and remaining limits of each cluster. Work is split into four workstreams (§7.2). **This file is updated after every significant
 > validation result** (see §9); an out-of-date header or table row is a bug.
 
 ## 1. Current state
+
+- **Landed - EGR protection-doc reconciliation:** `egr_timing_path.md` and the BASETIMING danger row now state the confirmed conditional chain, diagnostic bypass, task freshness and independent pedal-released branch; no risk tier or keep-stock rule relaxed.
+
+- **Landed - EGRGATE (`0x37C0B` bit6):** selects an extra inclusive load condition, 250 fresh / 255 held (`FFF85226`); not a second enable. Two-tool + emulator, 57 assertions; keep stock.
+
+- **Landed - EGRREQ / U-03:** request and multiplier-consumer paths meet the two-tool + emulator standard; 50 consumer/downstream and 20 setter assertions. Stock table remains unchanged; per-factor normalization and some input identities remain open.
+
+- **Landed - EGRVSS / D-17:** minimum/hysteresis now meet the two-tool + emulator standard; six boundary cases, 18 assertions; keep-stock unchanged.
 
 - **Target:** 2017 USDM WRX 6MT, ROM calibration ID **LF79103P**, Renesas **SH72543R** (SH7254R group, SH-2A-FPU,
   big-endian), 2 MiB flash at base 0, 128 KiB RAM `0xFFF80000`–`0xFFF9FFFF`, 3× RCAN-TL1. Stock image SHA-256
@@ -85,9 +93,23 @@
   gate plus an undefined calibration bit select it (§4.1).
 - **Landed — VDC / D-65 (`990a7f5`):** the correction's input is a torque gap from a CAN-received request byte and the engine
   torque estimate; which CAN frame carries the request is open (needs the RCAN buffer-to-ID map) (§4.1).
+- **Landed - DAM / D-61:** the FLKC-cell gain enters the signed state-8 DAM update with physical gain
+  `raw * 90 / 16777216` per step count; 40 emulator cases / 160 assertions, two-tool decode and byte assertions (§4.1).
+- **Landed - MONITOR / D-63, D-64, G-15..G-18:** the independent model comparisons, persistence/arming gates,
+  P0606 diagnostic dispatch and current-fault/fail-safe request are reproduced end-to-end (33 emulator cases / 103 assertions;
+  11,819 two-tool comparisons, 0 mismatches). Keep paired tables and the newly identified monitor thresholds stock (§4.1).
+- **Landed - CAT / D-20:** readiness-time lookup, old-count threshold, flag `FFF8AE18` bit5 and its mode/delay/spark/fuel
+  event consumers are confirmed (30 emulator cases / 100 assertions, 3,035 recursively reachable two-tool instructions,
+  0 mismatches). Role and raw counts are proven; no claim of an immediate physical heat output (§4.1).
+- **Landed - TIPIN / D-35:** positive opening/model-flow change predicates and latent RPM scaling are confirmed;
+  the identified stock arm path cannot newly arm from reset (`0x3D156` = `0xFF` makes its unsigned compare impossible).
+  288 emulator cases / 897 assertions, 1,877 reachable two-tool instructions, 0 mismatches; scope and reset proof in §4.1.
+- **Landed - DASHPOT / D-57,D-58:** falling feedback-enable edge captures prior bounded feedback plus residual,
+  then calibrated release and signed /255 bounds act relative to that captured reference. Not a pure-integral claim.
+  30 cases / 104 assertions, 4,900 reachable two-tool instructions, 0 mismatches; source/sink and freeze limits in §4.1.
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
   via a request-driven or interrupt-path writer — owned by the harness worker;
-  remaining static clusters (CAT, TIPIN, DASHPOT, DAM, MONITOR, PEDALLIM, and the unstarted S1/S2 set).
+  remaining static clusters (PEDALLIM, and the unstarted S1/S2 set).
 - **Gating for a first flash:** BASETIMING, FAILSAFE, SCALE255 and CAM meet the plan's two-disassembler +
   `verify_findings.py` standard; the other clusters do not yet. Per `FLASH_DANGER_RANKING.md` §5, Tier 1 and Tier 2
   tables are not to be edited until their clusters are CONFIRMED to that standard; the stock round-trip (L0/L1) comes
@@ -125,6 +147,15 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | This DASHPOT result commit (`LF79103P: validation - DASHPOT / D-57,D-58 CONFIRMED`) | Falling-edge capture of bounded feedback plus residual, calibrated signed release, /255 limits against a held reference, source/sink ordering and air-request continuity controls; 104 assertions, 4,900 two-tool instructions, 8 byte checks; undefined absolute capture bounds keep-stock |
+| 2026-12-02 | This TIPIN result commit (`LF79103P: validation - TIPIN / D-35 latent role CONFIRMED`) | Opening/model-flow change predicates, x/128 RPM gain and output hold proven; identified stock new-arm path blocked by unsigned compare against FFFFFFFF; real-reset proof and all 256 context bytes tested; 897 assertions, 1,877 two-tool instructions, 8 byte checks; undefined calibration keep-stock |
+| 2026-12-02 | This CAT result commit (`LF79103P: validation - CAT / D-20 CONFIRMED`) | Readiness timer -> bit5 -> mode/delay/spark/fuel event consumers; 100 emulator assertions, two recursive walks agree on 3,035 instructions, 0 decode mismatches, 6 byte checks; literal-pool exclusion recorded; CAT ranked Tier 3 |
+| 2026-12-02 | This MONITOR result commit (`LF79103P: validation - MONITOR CONFIRMED`) | Six monitor copies and four main/model comparison channels; mismatch to P0606 current status and shared fail-safe request; 103 emulator assertions, 11,819 two-tool comparisons, 8 byte checks; monitor thresholds added to undocumented keep-stock calibration |
+| 2026-12-02 | (this commit) | Reconciled EGR timing/protection docs and BASETIMING risk row with conditional proof; fresh 4,363-instruction Ghidra/Capstone comparison, 0 mismatches; nine emulator specs green; keep-stock unchanged |
+| 2026-12-02 | `ed512c5` | EGRGATE `0x37C0B` bit6 CONFIRMED: load-gate boundaries and hysteresis, enable-off and diagnostic bypass (`egr_gate_selector.spec`, 57 assertions); 1,135 two-tool comparisons, 0 mismatches; 5 byte checks; keep-stock unchanged |
+| 2026-12-02 | `337a0ac` | EGRREQ / U-03 request + consumer path CONFIRMED: 1,751 instructions, 0 mismatches; 50 new consumer/downstream + 20 existing setter assertions; 7 consumer byte checks; keep-stock table range recorded |
+| 2026-12-02 | `8e74893` | EGRVSS / D-17 meets evidence standard: speed 0/1/2 with fresh/held latch, `egrvss_d17.spec` (18 assertions); Ghidra + Capstone 1,135 instructions, 0 mismatches; 5 byte checks; keep-stock unchanged |
+| 2026-12-02 | This DAM result commit (`LF79103P: validation - DAM / D-61 CONFIRMED`) | Cell-indexed signed DAM step gain and unit confirmed; 40 emulator cases / 160 assertions, 1,329 two-tool comparisons with 0 mismatches, 8 byte assertions; plan overlay; Tier 1 risk retained |
 | 2026-12-02 | `990a7f5` | §4 / §4.1: VDC / D-65 **UNDECIDABLE-STATIC**: input is a torque gap (CAN-received byte request − torque estimate `FFF8BA9C`), but the frame's CAN ID is not mapped; plan's expected `FFF8B470` path is not on the chain; `emu/specs/vdc_d65.spec` (12), 4 `verify_findings.py` assertions; plan overlay |
 | 2026-12-02 | `d3594d8` | §4 / §4.1: ATCVT / G-19 **REFUTED** as coded off on manual cars (runtime gate; undefined cal `0x2ADE5` bit1 enables it on this ROM), frequency **UNDECIDABLE-STATIC**; `emu/specs/atcvt_g19.spec` (18), 3 `verify_findings.py` assertions; `0x2ADE5` undocumented; plan overlay |
 | 2026-12-02 | `c8d66d6` | §4 / §4.1: CRUISE_MAX / D-67..D-72 selection, units and upper-bound role **CONFIRMED**, effect when exceeded **UNDECIDABLE-STATIC**; `emu/specs/cruise_max_d67_d72.spec` (23), 5 `verify_findings.py` assertions; plan status overlay |
@@ -196,23 +227,24 @@ BASETIMING, CAM (cam blends), and the S3 state-machine group** (FAILSAFE, MONITO
 DASHPOT) — were dispatched 2026-12-01. **Rounds 1–2 (Capstone only) have landed** in the table below and in §4.1;
 rows are labeled **single tool (Capstone), Ghidra cross-check pending** unless noted. **Exception (2026-12-02):** BASETIMING and
 FAILSAFE now carry a Ghidra SLEIGH + Capstone cross-decode (0 mismatches), `verify_findings.py` assertions (0 failures) and
-emulator evidence specs, so they meet the standard. The second disassembler is Ghidra SLEIGH (radare2 rejected, see §1). MONITOR, PEDALLIM,
-DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as dispatched.
+emulator evidence specs, so they meet the standard. The second disassembler is Ghidra SLEIGH (radare2 rejected, see §1). PEDALLIM,
+TIPIN now has two-tool + emulator evidence for its latent role and stock arm barrier. DAM, MONITOR and CAT meet the two-tool + emulator standard (§4.1).
 
 | Cluster | Items | IDs | Phase | Status | Confidence | Evidence / notes |
 |---|---|---|---|---|---|---|
 | `CAM` | 8 | D-09 … D-16 | S2 | **CONFIRMED** (blends, 1×/2× flag and its writer); latch inputs open | High | §4.1 entry "CAM / D-09 … D-16" (commits `f802e80`, `9c60bbe`); `emu/specs/cam_blends_d09_d16.spec`, `emu/specs/cam_1x2x_flag.spec`. History: A/B and TGV blends are linear u16/65535 weights (`FUN_00164518` / `FUN_00168370`, TGV weight `FFF8BA80`). 1×/2× is a **discrete** flag `FFF8AE6E` bit7 (tested at `0x1623AC`), not a blend. Flag writer / pedal threshold still open (only readers found; handed to harness). Slew-limit consts `0x4431E`–`0x44338` are cam-rate limits. **Two-tool + emulator (2026-12-02):** parent really starts at `0x16203C` (missing upstream; added to `functions.csv`); cross-decode `161fc8-163378`, `164518-164dec`, `168370-1688ac` (3,623 instructions, 0 mismatches, 20 KNOWN-SZ); `emu/specs/cam_blends_d09_d16.spec` 20 assertions: bit7 is a `movrt` boolean that switches intake and exhaust outputs; A/B weight linear u16/65535 (exact endpoints and quarter points); `FFF8BA80` is the intake `param_9` weight, which decodes as a **/65536** blend (complement forced to `0xFFFF` at w = 0), not /65535. **Flag writer FOUND:** `FUN_00120034` `bst.b #7,@(7,r10)` at `0x120C46` from latch `FUN_0012A5EC` (`emu/specs/cam_1x2x_flag.spec`, 27 assertions; §4.1). 6 `verify_findings.py` CAM assertions. Meets the standard for blends, flag and writer; physical identity of the latch inputs open. |
-| `EGRVSS` | 1 | D-17 | S1 | **CONFIRMED** | High (compare) / Medium (speed mapping) | Compare is in `FUN_0010A02C` @`0x10A30A`–`0x10A336` (not `FUN_0010922C` as the plan guessed): vehicle-speed byte `FFF99835` (SSM slot 0x10) `cmp/ge` vs `0x035286` (2 km/h stock); hysteresis byte `0x035287` (value 1, undefined) lowers the threshold when `FFF8522C` is set. **Single tool (Capstone), Ghidra cross-check pending.** Does not yet meet the two-disassembler + `verify_findings.py` standard. |
-| `CAT` | 1 | D-20 | S3 | **IN PROGRESS** | — |  |
+| `EGRVSS` | 1 | D-17 | S1 | **CONFIRMED** | High (compare) / Medium (speed mapping) | Compare is in `FUN_0010A02C` @`0x10A30A`–`0x10A336` (not `FUN_0010922C` as the plan guessed): vehicle-speed byte `FFF99835` (SSM slot 0x10) `cmp/ge` vs `0x035286` (2 km/h stock); hysteresis byte `0x035287` (value 1, undefined) lowers the threshold when `FFF8522C` is set. **Two-tool + emulator:** Ghidra/Capstone 1,135 instructions, 0 mismatches (`10a02c-10a4d4`, `108b98-10918c`); `egrvss_d17.spec` 18 assertions cover speed 0/1/2 with fresh/held latch; 5 `verify_findings.py` checks. Stock thresholds are 2 km/h fresh, 1 km/h held; bypass and other permit gates still apply. Keep stock. |
+| `EGRGATE` | 1 | `0x37C0B` bit6 (undefined in defs) | S1 | **CONFIRMED** (gate selector) | High | Caller passes bit6 as p3 into `FUN_0010A02C`; test at `0x10A388`. Set requires `FFF8ABB6` <= 250 fresh / 255 held (`FFF85226`, calibrations `0x3511C` = 250 and `0x34930` = 5); clear ignores only this condition. EGR Enable and all other permit inhibits remain required unless diagnostic bypass is set. Two-tool 1,135 instructions, 0 mismatches; `egr_gate_selector.spec` 57 assertions; 5 new byte checks. Keep stock; not a second enable. |
+| `CAT` | 1 | D-20 | S3 | **CONFIRMED** (readiness-time role and resolved flag consumers) | High | §4.1 CAT; `emu/specs/cat_d20.spec` (100 assertions), `data/cat_flow_agreement.csv` and `data/cat_crosscheck.tsv` (3,035 reachable instructions, 0 disagreements), 6 byte checks; raw counts, not a wall-clock claim |
 | `SCALE255` | 2 | D-23, D-24 | S1 | **REFUTED** / **UNDECIDABLE-STATIC** | High (structure) / Low (which table) | "All three cranking multipliers are ×1.0 at raw 255" is **REFUTED**. `FUN_000D8054` / `FUN_000D7ABC` divide RPM-mult × start-type coolant-mult by **255·256** (consts `0x2E808080` @`0xD84DC`, `0x2B808080` @`0xD7F6C`). Neutral inputs give ≈0.992–0.996 (&lt;1%). Open/closed blend tops out at 254. Which table is /255 vs /256 is **UNDECIDABLE-STATIC** (commutative multiply; needs a live injector-pulse measurement). **Two-tool + emulator (2026-12-02):** cross-decode of the logical extents `d7abc-d8040`, `d8054-d8590` (1,151 instructions, 0 mismatches; `functions.csv` splits `FUN_000D8054` at `0xD828C`). The decompiled product has **six** factors (primary; seven incl. a constant 256 in the secondary) under a single 255 in the scale, so the REFUTED verdict holds in both tools. The blended tables are `0x12A52` (TGV Closed, desc `0x65F1C`, weight 65536 − w) and `0x12AE2` (TGV Open, desc `0x65F30`, weight w); `emu/specs/scale255_d23_d24.spec` 14 assertions (tops out at 254 for every w; linear with a patched cell). 3 `verify_findings.py` assertions. Which byte is /255 stays UNDECIDABLE-STATIC. |
 | `FUEL_ROLE` | 1 | D-34 | S1 | **CONFIRMED** (path); warm-up Y axis identified (engine load) | Medium (aggregator) | `FUN_000D40B4` is an **additive** max-then-sum aggregator (not a multiplier); r7 = warm-up enrichment `FFF8B69C` (call `0xD605C`). Chain: `DFCFC` / `E2398` → `E01EC` / `E1B74` / `E1504` / `E1618` → per-cylinder `D63A4` / `D6F6C` (`FFF8C760`–`FFF8C76C`). **Final hop FOUND (2026-12-02):** `FUN_000D6F6C` → `FUN_000E24FC` → `FFF8C720` → `FUN_000E2DEC` (×1.25, split share) → `FFF8C750` → `FUN_000D63A4`/`FUN_000E3B48` → `FFF8C770` (u32, store in the slot of `bra` `0xE3C3A`) = clamp(`C750` − 1, `0x232`, `0xFFFF`); logger `FFF8C772` is its low half. Aggregator total is u16 `FFF8B5D0` (store `0xD43B2`) and moves by exactly the warm-up delta. **Link FOUND (2026-12-02, `5014121`):** `B5D0` → `FUN_000E2398` (× float `C71C` / 256 × 1.25) → `B6DE` → `FUN_000E2408` (× `BA58` >> 8) → `B6E6` → `FUN_000E24FC` → `C720` when the engine state `FFF893FB` == 3 and mode `FFF8AE1B` == 1 (`emu/specs/fuel_role_link.spec`, 20 assertions; 1,162 instructions, 0 mismatches). Warm-up Y axis (2026-12-02): runtime byte `FFF8ABB6` (defs axis `0x12B72` "Engine Load", 0-140), X = `FFF88DD4` (defs "Coolant Temp"), TGV weight `FFF8BA80` blends the TGV Closed/Open tables (`emu/specs/warmup_axes.spec`). `BA58` is always `0x100` in stock (×1.0; `FUN_00118B2C`); `C71C` is a float from `FUN_000E245C` over `FFF8B3EC`, `FFF8B956`, `FFF8ACCD`, `FFF8AC3C`, `FFF814A6`, `FFF8AC0A`. **Y axis identified (2026-12-02, `6e1f2f8`):** `FFF8ABB6` = engine load `FFF8B3E6` >> 8, the Base Timing load input; load % = 100 × air per rev / (2.0 L / 2 × 1.293 g/L) from the air-mass model output `FFF8C910` and rpm (`FUN_000C76B8` / `FUN_000C7760`; `warmup_axes.spec` 17 assertions, 4 `verify_findings.py` assertions); matches the definitions' "Engine Load" (x %, or x × 0.012929 g/rev). **Unit of `FFF8C910` established (2026-12-02, `1bbb98a`):** air mass in g/min × 1280 from the speed-density model `FUN_0012C10C` (VE × rpm × 2.0 L / 2 × P / (R T), R = `0x333CC` + 50 = 287, `warmup_axes.spec` 23 assertions); so `FFF8ABB6` = g/rev ÷ 1.293 × 100. Physical unit of `C71C` still open. Two-tool cross-decode of the traced functions (0 mismatches, 9 KNOWN-SZ); `emu/specs/fuel_role_d34.spec` 17 assertions. |
-| `TIPIN` | 1 | D-35 | S3 | **IN PROGRESS** | — |  |
+| `TIPIN` | 1 | D-35 | S3 | **CONFIRMED** (latent positive-change trigger and RPM scaling); identified stock new-arm path disabled | High | §4.1 TIPIN; `emu/specs/tipin_d35.spec` (897 assertions), 1,877 reachable two-tool instructions, 8 byte checks; not a claim that a stock pulse is active |
 | `AXISSRC` | 1 | D-56 | S1 | **CONFIRMED** | High | D-56 (`0x2E4C4`, desc `0x689A0`) and its sibling `0x2D824` (desc `0x68964`) are read at `0x1017B8` / `0x1017C6` with identical inputs: X = `FFF88DD6`, a coolant value latched by `FUN_0008C814` in the live-coolant unit (x/409.6 − 40 °C; 70 °C on sensor fault), Y = start type `FFF8AC9B`. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/axissrc_d56.spec` (14). §4.1, commit `da33645` |
-| `DASHPOT` | 2 | D-57, D-58 | S3 | **IN PROGRESS** | — |  |
-| `BASETIMING` | 1 | D-60 | S2 | **CONFIRMED** (forcing) | Medium-High | Clearing EGR Enable (`0x37C0A` bit5) **does** force the EGR-off base-timing set. Chain: cal bit is arg4 into `FUN_0010A02C`; zero at `0x10A3BE` forces "EGR permitted" = 0 → `FFF8ADCF` bit0 → enable of detector `FUN_0010A4D4` (call `0x10913A`) → `bst` into `FFF8ADD1` bit7 @`0x109150` → base-timing caller `0xD29F0` reads it @`0xD2A36` and passes it to selector `0xD1924`. Active = permit AND target rate (`FFF8ADD9`) ≥ `0x350C1`/2, hysteresis `0x350C0`, state `FFF85230`. Selector itself is a discrete 6-way lookup, not an EGR-rate blend (round 1). **Three caveats:** (1) `0x37C0B` bit6 (stock `0x45`, so set) — corrected 2026-12-02: **not** a second enable; it only adds the gate `FFF8ABB6` ≤ `0xFA`, so clearing it makes permit easier (`emu/specs/egr_permit.spec`); (2) `FFF99846` bit1, if set, jumps the model to permitted=1 at `0x10A33E` and **bypasses the EGR Enable switch** (writer unknown, likely a diag/test flag); (3) task `FUN_00108B98` is gated by `FFF8938A` bit7 + `FFF892DB` bit6 (writers not found). **Two-tool + emulator (2026-12-02):** Ghidra/Capstone cross-decode of `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40` (4,363 instructions, 0 mismatches); `emu/specs/basetiming_d60.spec` 34 assertions pass (incl. the `FFF99846` bit1 bypass); 11 `verify_findings.py` assertions. Meets the standard. Caveat (3) gate writers found (`FFF8938A` bit7 at `0x1E25A8`; `FFF892DB` bit6 in `FUN_0008B9C4` and siblings); caveat (2) `FFF99846` bit1 setter not found after decompiler, address-argument and dynamic write hunts (§4.1); caveat (1) corrected: `0x37C0B` bit6 is a gate selector, not an enable. |
-| `DAM` | 1 | D-61 | S3 | **IN PROGRESS** | — |  |
+| `DASHPOT` | 2 | D-57, D-58 | S3 | **CONFIRMED** (bounded feedback carry-over and signed /255 fractional limits) | High | §4.1 DASHPOT; `emu/specs/dashpot_d57_d58.spec` (104 assertions), 4,900 reachable two-tool instructions, 8 byte checks; not a pure-integral or universal-continuity claim |
+| `BASETIMING` | 1 | D-60 | S2 | **CONFIRMED** (conditional forcing) | Medium-High | Enable clear (`0x37C0A` bit5) forces permit zero only with bypass `FFF99846` bit1 clear. After task `FUN_00108B98` updates `FFF8ADCF` bit0 and detector `FUN_0010A4D4` updates `FFF8ADD1` bit7, the normal branch of selector `FUN_000D1924` chooses EGR-off maps. Diagnostic bypass can force permit 1; skipped producer execution leaves stale outputs; the pedal-released branch independently chooses its maps. Task-gate writers are known (`FFF8938A` bit7 at `0x1E25A8`, `FFF892DB` bit6 in `FUN_0008B9C4` and siblings), but operating conditions remain unanalysed. `0x37C0B` bit6 selects a load gate, not a second enable. Fresh two-tool comparison: 4,363 instructions, 0 mismatches; `basetiming_d60.spec` 34 assertions and `selftest_egr_active.spec` 15; 11 existing BASETIMING byte checks. See `egr_timing_path.md`; no live validation or calibration/flash authorization. |
+| `DAM` | 1 | D-61 | S3 | **CONFIRMED** (cell-indexed step gain, signed update and unit) | High | §4.1 DAM result; `emu/specs/dam_d61.spec` (160 assertions), `data/dam_crosscheck.tsv` (1,329 comparisons, 0 mismatches), 8 byte assertions; commit recorded in §3 |
 | `PEDAL` | 1 | D-62 | S1 | **CONFIRMED** | High | Both pedal sensors go through `0x62AA6` (sensor 1 via axis `0x62AC6`, sensor 2 via the identical copy `0x62AE6`); sensor 1's result × `FE6`/255, min `C1CE`, is `FFF88DEE`, the pedal (X) input of the 8 Requested Torque maps (Monitor maps: `FFF89372`, same formula). Sensor 2 is used only when sensor 1 is faulted (capped at 15 %). Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/pedal_d62.spec` (37). §4.1, commit `9c1f88e` |
-| `MONITOR` | 6 | D-63, D-64, G-15, G-16, G-17, G-18 | S3 | **IN PROGRESS** | — |  |
+| `MONITOR` | 6 | D-63, D-64, G-15..G-18 | S3 | **CONFIRMED** (independent models, mismatch/P0606 and fail-safe request) | High | §4.1 MONITOR; `emu/specs/monitor.spec` (103 assertions), `data/monitor_crosscheck.tsv` (11,819 comparisons, 0 mismatches), 8 byte assertions; Tier 2 retained |
 | `VDC` | 1 | D-65 | S2 | **UNDECIDABLE-STATIC** (which CAN frame) | Medium (structure) | Input is a torque gap: request − estimate (`FFF8BA9C`, torque model `FUN_0011E444`) + 10000, floor −200 N·m. On the lookup path the request is rebuilt from a received-frame byte (`FFF8917D` × 16, or `FFF89186` × 20), not from word `FFF88C46` and not `FFF8B470` as the plan expected. The frame buffers' CAN ID is not mapped (`rcan_registers.md` open item). Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/vdc_d65.spec` (12). §4.1, commit `990a7f5` |
 | `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (quantity) / **UNDECIDABLE-STATIC** (scale) | High (quantity) / Low (scale) | `FUN_00125288` reads the map at the current gear and at the gears above / below **at the same power** (P = torque × rpm / 9549.3 kW) and advises the gear with the smallest value (margins from undefined cal `0x3F906` / `0x3F908`): a consumption per unit energy, as g/kWh is. The code never fixes the absolute scale (all comparisons are proportional); stock / 32 = 240.7–821.5, a plausible BSFC range. Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/gkwh_d66.spec` (21). §4.1, commit `5ef80fa` |
 | `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **CONFIRMED** (selection, units, upper bound on cruise speed) / **UNDECIDABLE-STATIC** (effect when exceeded) | High / Low | `FUN_00173170` picks one of the six by units bit `FFF8AE71` bit0 (km/h when 0), option `FFF81274` bit4 and alternate `FFF8B119` bit2, indexed by meter code `FFF8AE56` → `FFF8C0B2`; three cruise monitors test cruise vehicle speed `FFF8C0B6` > `C0B2`. All tables are km/h; the mph-meter table holds whole-mph limits. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/cruise_max_d67_d72.spec` (23). §4.1, commit `c8d66d6` |
@@ -222,10 +254,242 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `DFC_AC` | 12 | G-03 … G-14 | S2 | **NOT STARTED** | — |  |
 | `ATCVT` | 1 | G-19 | S1 | **REFUTED** (no transmission-coding gate) / **UNDECIDABLE-STATIC** (how often it applies on the car) | Medium | The only reader `FUN_00102430` uses `0x2D33B` when `FFF8ADA4` bit4 (previous cycle) is set; bit4 = idle-state bit0 OR (NOT latch bit2 AND undefined cal `0x2ADE5` bit1), and that cal bit is set on this 6MT ROM, so the path is reachable on the manual calibration. Two-tool cross-decode (0 mismatches), 3 `verify_findings.py` assertions, `emu/specs/atcvt_g19.spec` (18). §4.1, commit `d3594d8` |
 | `PEDALLIM` | 1 | U-01 | S3 | **IN PROGRESS** | — |  |
-| `EGRREQ` | 1 | U-03 | S3 | **IN PROGRESS** | Medium (table use) / open (setter) | `0x035156` (desc `0x68F00`) used only in `FUN_00109ADC` @`0x109AEA`; the larger of it and a derived byte is written to `FFF85212`. The "request" is `FFF8B05E` bit5 (clear @`0x14688C`). **Setter FOUND (2026-12-02):** `bst.b #5` at `0x146C04` in `FUN_001469C0` from `FUN_00146F50`, the AND of six conditions (window on `FFF88DCC` vs lookup `0x6A7C4`; `FFF88FE8`; `FFF8D56C` < `0x2801`; `FFF8ABB6` inside band `0x6A7DC`..`0x6A7D0` (stock 40..217); `FFF88DD4` > `0x7FFF` with `FFF8AE59`/`FFF8ABC1`; `FFF8B924` > 499), each with its own hysteresis. Two-tool for the setter path (970 instructions, 0 mismatches); `emu/specs/egrreq_u03.spec` 20 assertions; 3 `verify_findings.py` assertions. Table-use part (`FUN_00109ADC`) still single tool. Physical identity of the inputs open. |
+| `EGRREQ` | 1 | U-03 | S3 | **CONFIRMED** (request and multiplier path) | High (code path); physical inputs partly open | Descriptor `0x68F00`, 16x16 bytes at `0x35156`, axes `0x35276` (X, `FFF8ABB6`) / `0x35256` (Y, `FFF8D56C`). Caller mode 0 requires both `FFF8B05E` bits 6/5 and `FFF8B924` >= 500 to select max(lookup, max(previous - 64, 0)); otherwise holds previous, or resets to 255 below 500. Output `FFF8ADDB` multiplies downstream target factors. Stock table has 244 cells at 255 and 12 lower cells (114-203). Setter at `0x146C04`, six-condition AND in `FUN_00146F50`; existing knockout spec passes. Two-tool: 1,751 instructions, 0 mismatches; `egrreq_multiplier_u03.spec` 50 assertions + `egrreq_u03.spec` 20; 7 new consumer checks. Exact normalization per multiplied byte and some physical inputs stay unresolved; keep stock. |
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### DASHPOT / D-57,D-58 - idle-feedback carry-over limits `0x2C962` / `0x2C958`: CONFIRMED (High) - 2026-12-02
+- `FUN_000FB584`, called by idle parent `FUN_000FE91C` at `0x100238`, captures on a falling `FFF8ADA0` bit4 while
+  engine state is 3. The parent passes prior-cycle bounded feedback `FFF8B7F8`, RPM change `FFF8D576` and throttle
+  above idle `FFF88DCC`. Capture adds that feedback to the old residual, saturates signed overflow and clamps through
+  direct scalar words `0x2C90C` / `0x2C90E` (-2375 / 4751). Private current/reference are `FFF84E80` / `FFF84E82`;
+  carry output is `FFF8B7EC`. No falling edge means no new capture; a repeated capture adds the surviving residual.
+- The captured term is **bounded combined feedback**, not a proven pure integral: `FUN_000FB954` composes feedback
+  terms and `FUN_000FB744` bounds the result. With its calculation enabled, `FUN_000FB744` zeros `FFF8B7F8` when
+  the same bit4 enable clears. If the separate calculation-enable input is false, it instead preserves its prior
+  correction; the frozen-update test covers this boundary rather than promising unconditional clearing.
+- On following calls, release tables `0x2C910` / `0x2C928` (descriptors `0x68558` / `0x68564`) move positive/negative
+  carry toward zero using RPM change. At zero RPM change, positive 1000 becomes 993 then 986; negative -1000 becomes
+  -981 then -962. A zero calibrated release can hold the carry; sufficiently large release reaches zero without changing sign.
+- Positive D-58 / negative D-57 descriptors `0x68570` / `0x6857C` use throttle-above-idle axis `0x2C96C` and data
+  `0x2C958` / `0x2C962`. Each signed bound is **captured reference * u8 gain /255**, truncating toward zero (explicit
+  `divs` by `0xFF` at `0xFB5EC` / `0xFB616`), not /256 and not a repeatedly compounded fraction of the residual.
+  Stock gains at raw axis 0/5242/10485/15728 are positive 255/127/76/25 and negative 255/127/0/0. Reference +/-1000
+  at 5242 bounds carry at +/-498; a second release is +491/-479 while the reference stays +/-1000. Zero negative
+  bound can clear the negative carry on a release call. Thus gradual release is demonstrated, not guaranteed in every cell.
+- `FUN_00100D50` adds signed carry to `2*base + current bounded feedback`, before the existing gain, floor and cap.
+  The parent calls carry capture before refreshing the bounded feedback, then supplies both to this sink. In the
+  unit-gain, uncapped bench control: base term 2000 + feedback 1000 + carry 0 gives 3000; after modeled idle exit,
+  feedback 0 + captured carry 1000 still gives 3000; the first release carry 993 gives 2993. These are conditional
+  component controls, not a guarantee of continuity across all controller modes or a measured car response.
+- Evidence: `emu/specs/dashpot_d57_d58.spec`, **30 cases / 104 assertions**, no function-call stubs or emulated ROM
+  overrides. Capture signs/no-edge controls, repeated capture, absolute bounds, engine-state clearing, release sign/
+  zero/fast cases, exact fractional limits, held-reference behavior, source update/freeze and sink floor/addition are covered.
+  Independent Ghidra and Capstone recursive graphs agree for eight functions; **4,900 reachable instructions, 0 decode
+  mismatches** (`data/dashpot_flow_agreement.csv`, `data/dashpot_crosscheck.tsv`, ranges in `data/dashpot_crosscheck_ranges.txt`).
+  Eight `verify_findings.py` checks pass; mandatory delay-slot screens pass all eight functions with no run hitting a hard gate.
+- Verdict: **CONFIRMED (High)** for feedback carry-over on enable exit, calibrated release, signed fractional bounds and
+  addition to the air request. "Dashpot-like" is supported without claiming a pure integral, fixed physical cadence or
+  universal continuity. The undefined absolute capture bounds are now keep-stock in `data/undocumented_calibration.csv`.
+  Both tables are Tier 3 idle/driveability risk; this is not permission for a car edit or a modified flash.
+
+
+#### TIPIN / D-35 - extra-pulse RPM multiplier `0x3CEB6`: latent role CONFIRMED (High), identified stock new-arm path disabled - 2026-12-02
+- `FUN_00105450` reads descriptor `0x68BFC` at `0x1054A2` with engine-speed byte `FFF8D42C`. The u8 gain multiplies
+  the raw candidate and shifts right 7: **x/128**, as defined. With identical positive-change inputs, stock gains
+  64, 20, 12 produce raw candidates 182, 56, 34. The parent `FUN_001060E0` writes the result at `FFF8B8E0`.
+- Opening-change predicate: `FUN_00077EDC` computes `D447 = min(255, u16(FFF8D444) >> 2)` and
+  `FFF8D452 = clamp_u8(128 + current D447 - two-producer-calls-old D447)`. `FFF8D444` also supplies the verified
+  Throttle Area from Throttle Position map. Initialization `0x7824A` sets the change byte to 128. Thus >128 means
+  positive opening change; neither sample cadence nor degrees/second is asserted.
+- Model-flow predicate: `FUN_000C8248` uses throttle-area / flow-curve descriptors `0x64F6C` / `0x64F78` and RPM to
+  build proxy `FFF8B3F8`. Its resolved tail helper `0xC818C` subtracts the four-producer-calls-old sample, saturates
+  and adds `0x8000`, then filters through `0x6EA4` using `u8(0x3D472) << 8` (stock `0xFF00`) into `FFF8B3F6` / `FFF8CC14`.
+  A model-flow change is not itself proof of a trigger: RPM alone can change this proxy at fixed opening.
+- Actual arm gate `FUN_00106D40` requires opening change > byte `0x3CEE6` (128), model-flow change > word
+  `0x3CEE8` (`0x87D0`, i.e. +2000 above the offset), and an additional context compare against byte `0x3D156`.
+  At `0x106DD0`, stock `0xFF` is loaded by signed `mov.b` as `0xFFFFFFFF`; `cmp/hi r2,r7` at `0x106DD6` requires
+  unsigned r7 > `0xFFFFFFFF`, impossible. The delay-slot assignment of 1 is overwritten by the old latch on the
+  untaken path. Therefore this gate can preserve or clear `FFF8514B`, but **cannot change 0 to 1 on this stock image**.
+- Reset is not assumed: the startup copy `FUN_0008A4BC` takes ROM `0x1F09F8` to RAM `0xFFF84000` using end descriptor `0xFFF88982`;
+  private latch `FFF8514B` comes from ROM byte `0x1F1B43` = 0. A real reset from `0xE8` with that private latch initially
+  1 reaches OS idle `0x1E1950` with it clear (write at `0x8A4CA`). Module initializer `FUN_001057A8` clears `FFF8ABFA`
+  bit7, held model-change `FFF8B8DE` and output `FFF8B8E0`. All 256 context-byte inputs, with maximum positive opening /
+  model-change inputs and the other tested gate conditions eligible, leave a zero latch zero. A deliberately primed
+  latch can persist, so this is an identified-path/reset invariant, not a guarantee about arbitrary RAM writes.
+- Trigger scan coverage: 7,772 of 7,774 catalogued functions decompiled; only `FUN_00106D40` mentioned the private arm
+  latch in the successful output. The two failed functions and unknown-pointer writers are not claimed exhausted.
+  The scoped finding is the blocked new-arm branch above, not a universal assertion that no RAM writer can prime it.
+- `FUN_001053D4` captures `FFF8B3F6` into `FFF8B8DE` only on a rising `FFF8ABFA` bit7, otherwise holding it.
+  The latent pulse computation additionally requires engine state 3, mode 4 and RPM word below `0xFF00`; negative or
+  zero held model change gives a zero candidate. Coolant /64, the secondary opening-change gain /128 and event gain /128
+  also apply. For the same event token `FFF88C1E`, the output holds max(candidate, previous); zero RPM gain alone does
+  not clear an already held pulse. A token change or loss of eligibility permits clearing. Positive leaf tests do
+  **not** establish that the ordinary stock arm path runs.
+- Evidence: `emu/specs/tipin_d35.spec`, **288 cases / 897 assertions**, no function-call stubs or emulated ROM overrides;
+  the reset case uses the existing minimal peripheral model. Tests cover opening-change sign/clamps/init, model-flow
+  direction, sample hold, RPM gain /128, cold/eligibility knockouts, token hold/release, real-reset clearing, exhaustive
+  context-byte arm barrier and explicitly primed-latch persistence. Ghidra and Capstone recursive walks agree for
+  30 compared functions; **1,877 reachable instructions, 0 decode mismatches** (`data/tipin_flow_agreement.csv`,
+  `data/tipin_crosscheck.tsv`, ranges in `data/tipin_crosscheck_ranges.txt`). Eight `verify_findings.py` checks pass;
+  mandatory delay-slot screens pass the new emulated functions/helpers, and no run reaches the hard gate.
+- Verdict: **CONFIRMED (High)** for the latent positive-change predicates, RPM-gain role and identified stock arm barrier.
+  This supports the "tip-in" inference at the code level without claiming an active stock pulse or an injector event
+  on a car. Six undefined gain/axis/filter/threshold ranges are recorded keep-stock in `data/undocumented_calibration.csv`.
+  TIPIN is Tier 3 latent driveability risk; do not treat this as permission to enable the blocked arm path.
+
+
+#### CAT / D-20 - readiness time `0x31D1A` and flag consumers: CONFIRMED (High) - 2026-12-02
+- `FUN_00118E1C` looks up the 8x8 u16 time map through descriptor `0x69628` at `0x118F08`.
+  Y (`r5`) is signed speed change `FFF8D576`; X (`r6`) is signed/clamped current RPM `FFF8D56C` minus idle target
+  `FFF8B8B2`. At (change,difference) = (0,0), (102,205), (-256,-154), the thresholds are 150, 80, 500 raw calls.
+- The lookup is compared with the **old** count `FFF85578`; the count is then incremented with saturation or reset.
+  Counting requires current mode `FFF8AE1F` = 4, condition `FFF88FF4` bit5 set, `FFF8ABE4` = 0, `FFF8ABDE` bit0 clear,
+  and speed change above the invalid sentinel -32768. The final readiness flag has additional engine/sensor/start gates;
+  a counting timer alone is not sufficient. The caller fixes parameter 11 to 1, so the raw pedal parameter is not an
+  independent final gate on this path; its upstream idle condition is a separate input.
+- Parent `FUN_001176EC` publishes readiness at `FFF8AE18` bit5. The resolved direct bit5 consumers are:
+  1. `FUN_001180D0`: capture a mode-transition delay on its rising edge; `FUN_00118164`: count readiness at `FFF85554`
+     and, when the captured delay is met, permit mode 4 -> 1. The other mode/state gates still apply.
+  2. `FUN_000D20CC`: capture the spark-side delay; `FUN_000D1510`: after that delay, start the spark-compensation event,
+     capturing its Start Value / Initial Hold / Decay Step maps (`0x65AB0`, `0x65AD8`, `0x65B00` and alternate descriptors).
+  3. `FUN_000E0574`: capture the fuel-side delay; `FUN_000E05F8`: after that delay, start the fuel-compensation event,
+     capturing its start/hold/step parameters. These are consumer events, not a claim that an extra injector pulse or
+     a particular rail-pressure command follows immediately.
+  The parent, ignition task `FUN_000D29F0`, and fueling task `FUN_000D49D0` supply the same bit5 to those consumers.
+- Emulation: `emu/specs/cat_d20.spec`, **30 cases / 100 assertions**, no stubs or emulated ROM overrides.
+  Tests cover all three map thresholds just below/at the boundary, timer increment/reset conditions, final-gate
+  knockouts, mode 4 -> 1 before/at its delay, spark/fuel event flags with readiness low/high, and all three delay
+  latches (low, rising, held). Zero-RPM delay-latch probes isolate edge capture versus hold; they do not validate
+  the normal-RPM delay conversion. The tested ready signal is a prerequisite, not an unconditional heating command.
+- Independent recursive walks on Ghidra SLEIGH and Capstone agree on all instruction addresses and lengths for
+  the 12 compared functions (`data/cat_flow_agreement.csv`); **3,035 reachable instructions, 0 decode mismatches**
+  (`data/cat_crosscheck.tsv`, ranges in `data/cat_crosscheck_ranges.txt`). The parent has inline literal pools:
+  the initial linear sweep disagreed at `0x1179D6`, which is the low half of RAM literal `FFF8AD2E`, not a branch.
+  The unconditional branch at `0x1179CE` skips `0x1179D2`..`0x1179EF`; neither recursive decoder reaches any of its
+  15 halfwords (`data/cat_pool_exclusion.csv`). Actual code boundaries, including the call at `0x117956`, are compared.
+  Six `verify_findings.py` checks pin the map, boundary cells, input arithmetic, timer order, flag binding and pool.
+  The mandatory delay-slot screens pass all emulated functions and lookup helpers; no run hits the hard gate.
+- Verdict: **CONFIRMED (High)** for readiness-time role and the resolved flag consumers. This establishes the
+  previously inferred "after that" behavior as mode progression and delayed spark/fuel events. Numeric mode 1
+  is not independently identified here as a specific combustion strategy, and 0.01 s per count remains the
+  definitions' unit rather than a re-derived task cadence. Neither affects the demonstrated raw-count dependencies.
+  CAT is ranked Tier 3 (startup/driveability); this result does not authorize a calibration edit or a flash.
+
+
+#### MONITOR / D-63, D-64, G-15..G-18 - independent models and P0606 path: CONFIRMED (High) - 2026-12-02
+- All six stock monitor cell arrays equal their main-path counterparts: D-63 `0x4FCC2` / `0x23FB6`, D-64 `0x53DF0` /
+  `0x2B4D4`, G-15 `0x4F878` / `0x23B6C`, G-16 `0x4F414` / `0x23708`, G-17 `0x52E8A` / `0x2858E`, G-18 `0x532AA` /
+  `0x289AE`. S0 records one direct lookup site per monitor descriptor; these sites are in the independent model path.
+- `FUN_0018F974` reads D-63 (descriptor `0x6C1EC`) to normalize requested torque, then reads the four G-15..G-18
+  descriptors `0x6C1C4`, `0x6C14C`, `0x6C1D8`, `0x6C160` alongside the cruise counterparts. It blends them by TGV
+  and EGR weights and writes modeled throttle; caller `FUN_0018F0F8` converts it through the monitor model to
+  `FFF8C2A0`. `FUN_0018B4BC`, called by `FUN_0018BB10`, uses D-64 (`0x6B9B0`) to model brake torque at `FFF8C20C`.
+- Comparator `FUN_00189FD8`, called by `FUN_0018A2C8`, checks four pairs:
+  `FFF8B578` / `FFF8C20C`, `FFF8B4E8` / `FFF8C2A0`, `FFF8B5CE` / `FFF8C230`, `FFF8B576` / `FFF8C20A`.
+  On a changed token `FFF8B28A`, absolute difference >= 4 sets that channel's mismatch flag. Each flagged channel
+  increments a saturating count on every call; a count already >= 20 emits status 1..4 (first failing channel wins).
+  Thus with a zero initial counter the failure is reported on call 21, not call 20. Three raw counts are tolerated.
+  An unchanged token for an old count >= 20 gives status 5; auxiliary condition `FFF8B294` bit0 gives status 6;
+  healthy status is `0x80`. These are raw call counts, not an established wall-clock duration.
+- Arming is **active-low** `FFF88F08` bit0 (`FUN_0018A414`); readiness `FFF9DD61` must be in 77..255.
+  The wrapper maps non-healthy status to `FFF8B280` bit0 and, when armed, `FFF8B27F` bit0.
+  `FUN_0018AC20` / `FUN_0018ACE4` OR that with the other monitor groups into `FFF8B288` bit0.
+  `FUN_0018AD90` separately retains the diagnostic aggregate in `FFF87514` / `FFF8B287` bit7 across later clear inputs.
+- Named diagnostic proof: `FUN_000B13F8` makes `FFF8B288` bit0 sufficient to set `FFF8A6F0` bit3 and ready `FFF8A701`.
+  Dispatcher `FUN_000A175C` indexes 24-byte descriptors at `0x6D724`; index 702 (`0x2BE`) selects `0x718F4`:
+  source `FFF8A6F0`, mask 8, previous source `FFF8A623`, ready `FFF8A701`, previous ready `FFF8A69B`.
+  Enable bitmap byte = `0x4CA70 + 702/8` = `0x4CAC7`, mask `0x40`; dictionary word `0x74480 + 2*702` = `0x0606`.
+  The real periodic task passes 702 at `0x1E2890` (argument set at `0x1E288C`, target literal `0x1E29B4`).
+- End-to-end emulation: change only the main/model torque pair by +4 with old mismatch count 20, token advanced,
+  monitor armed and ready. Run the real wrapper, aggregate, diagnostic mirror, dispatcher and event consumer
+  `FUN_000A1FF0`, including `FUN_0017F08C`, then the protection evaluator `FUN_0008E7EA`.
+  This sets current P0606 (`FFF813B7` bit6), `FFF8935C` bit7 and shared fail-safe request `FFF893A0` bit0.
+  The matched-input control sets none of those bits. No current fault bit is pre-seeded, and no call is stubbed.
+  The synthetic dispatcher call supplies the argument separately checked at the real scheduler site.
+- Protective boundary: the demonstrated action is the shared fail-safe request, whose cam-flag consumer is already
+  proven in `emu/specs/failsafe_bit0_path.spec`. This is not evidence of an immediate universal throttle close or fuel cut.
+  The calibration is still Tier 2, and the persistent diagnostic aggregate is not claimed to clear only on key-off.
+- Evidence: `emu/specs/monitor.spec`, **33 cases / 103 assertions** (six descriptor identities, both stock model endpoints,
+  four-channel tolerance/persistence, arming/readiness knockouts, persistent aggregate, actual scheduler argument and
+  mismatch-versus-match DTC chain); `data/monitor_crosscheck.tsv`, **11,819 comparisons / 0 mismatches**;
+  eight `verify_findings.py` assertions. Reproduce the decoder comparison with `tools/cross_decode.py
+  data/monitor_crosscheck.tsv $(cat data/monitor_crosscheck_ranges.txt)` from this findings directory (under devbox,
+  with `ROM` set to the stock image). Mandatory delay-slot screens pass the model/comparator/diagnostic functions;
+  the short scheduler slice has a register move, not a PC-relative load, in its call delay slot. No run hits the hard gate.
+- Direct monitor calibration is not in the definitions: `0x4DFA0` = 20 (persistence), `0x4DFA2`..`0x4DFA9` = four u16
+  thresholds of 4, and `0x4DFB2`..`0x4DFB3` = 77/255 (readiness). They are recorded in `data/undocumented_calibration.csv`
+  and remain keep-stock. **Verdict: CONFIRMED (High)** for the monitor/mismatch/diagnostic/fail-safe-request chain;
+  matching the copies remains necessary, not proof that an arbitrary paired edit is safe.
+#### BASETIMING / D-60 - protection-document reconciliation - 2026-12-02
+- Earlier `egr_timing_path.md` and danger-ranking text still called the forcing chain UNPROVEN. They now reflect the existing conditional proof, without treating physical EGR absence as proof of firmware state.
+- Enable clear forces permit zero only with `FFF99846` bit1 clear. Once the producer task and detector update, EGR-active is zero and the normal EGR-sensitive selector branch uses EGR-off maps. The independent pedal-released branch remains applicable. Task-gate writers were found, but their operating conditions were not established here.
+- Fresh two-disassembler check: Ghidra SLEIGH + Capstone, `108b98-109adc`, `10a02c-10a52a`, `d1924-d2c40`, 4,363 instructions, 0 mismatches. Fresh emulator runs: `basetiming_d60.spec` 34 assertions, `selftest_egr_active.spec` 15, `egr_permit.spec` 48; all pass. The EGRVSS, EGRREQ, EGRGATE, reset and bit0 protection-path regressions also pass.
+- P0400/P0403 cell states, shared bit0 cam-path evidence and unrelated protections remain unchanged. The keep-stock tables now include the documented EGR multiplier, speed and selected-load thresholds. Risk rank 2 is retained. Existing `write_pipeline.danger_tiers --write` regeneration carries the new keep-stock cells into 259 danger-tier rows and 36 protected spans; guards only become stricter. The write-pipeline suite passes 48/48; S0 fast CI passes with all 1,539 tables VERIFIED and no bytecode left behind. CONFIRMED code behavior is not live tune validation or permission to edit/flash.
+
+
+#### EGRGATE / `0x37C0B` bit6 - CONFIRMED (gate selector) - 2026-12-02
+- Hypothesis: bit6 selects whether the EGR permit requires an extra load condition; it is not a second EGR enable.
+- Evidence: caller `0x108D7A` reads bit6 into p3; `FUN_0010A02C` saves it at stack offset 3 and tests it at `0x10A388`. Set requires the load comparator, clear skips that condition. The comparator takes unsigned caller `FFF8ABB6`; fresh upper bound is `0x3511C` = 250 (inclusive). State `FFF85226` raises it by `0x34930` = 5 while held, to 255. The comparator state is updated even when selector is clear. EGR Enable `0x37C0A` bit5 is a separate requirement; `FFF99846` bit1 still bypasses all permit gates.
+- Two-disassembler check: Ghidra SLEIGH + Capstone, `10a02c-10a4d4` and `108b98-10918c`, 1,135 instructions, 0 mismatches (same stock ranges as EGRVSS). Five new `verify_findings.py` checks pin caller, selector branch, calibrations, comparator and state store.
+- Emulator: `emu/specs/egr_gate_selector.spec`, 19 cases / 57 assertions: selector 0/1 x fresh/held x load 249/250/251/255; two enable-off cases; diagnostic bypass with selector set, enable clear and failing load. Output and `FFF85226` are checked separately.
+- Confidence: High for the selector and stock load thresholds. Clearing the selector can only remove this load requirement; it does not disable EGR. The established load interpretation comes from D-34; no new live measurement here. Keep bit6 and both threshold bytes stock. No ROM changes or flashing.
+
+
+#### EGRREQ / U-03 - CONFIRMED (request and multiplier path) - 2026-12-02
+- Hypothesis: request conditions select the reduction map at `0x35156`, whose result enters the EGR target calculation.
+- Evidence: descriptor `0x68F00` is 16x16 uint8, X `0x35276` (caller `FFF8ABB6`, established load), Y `0x35256` (`FFF8D56C`, physical unit not established here). `FUN_00109ADC` looks it up at `0x109AF4`; 244 stock cells are 255; 12 cells in zero-based rows 2-4 / columns 3-6 are lower (114-203). Stock caller mode is 0: when both `FFF8B05E` bits 6 and 5 are true and `FFF8B924` >= `0x35154` (500), output is max(table, max(previous - `0x352B2` (64), 0)). Below 500 it resets to 255; with either request input clear above threshold it holds previous. State/output `FFF85212`, previous `FFF85214`; caller passes selected byte to `FFF8ADDB`.
+- Downstream: `FUN_00109298` multiplies that byte with two other bytes before clipping; `FUN_001097DC` also consumes it. With the other two factors fixed at 100, byte 255/128/0 yields output 39/19/0 in the former. This proves reduction behavior, not which factor owns each normalization divisor.
+- Request setter: `FUN_001469C0` stores `FFF8B05E` bit5 at `0x146C04` from the six-condition AND in `FUN_00146F50`; existing `egrreq_u03.spec` (20 assertions) covers passing inputs and each knockout. Bit6 is an additional caller condition, not proven equivalent to bit5.
+- Two-disassembler check: Ghidra SLEIGH + Capstone: `109adc-109c24`, `108b98-109298`, `109298-1093d0`, `1097dc-109944`, `1469c0-146c4c`, `146f50-147198`; 1,751 instructions, 0 mismatches. Seven new `verify_findings.py` checks cover descriptor, stock cells, lookup, threshold/slew, state, caller requests and downstream multiply (three prior setter checks retained).
+- Emulator: `egrreq_multiplier_u03.spec` 14 cases / 50 assertions: three real stock-table axis points, request knockout/hold/reset behavior, five real stock-cell cases to test slew/floor without editing ROM, three downstream reduction values. All lookup cases execute the real stock table; no stubs or modified calibration.
+- Confidence: High for the request and caller-mode multiplier path. Remaining limits: physical identity of several setter inputs and `FFF8D56C`, absolute per-factor normalization, and alternate caller mode are not resolved by these tests. Keep table `0x35156-0x35255` stock; no modified image or flash.
+
+
+#### EGRVSS / D-17 - CONFIRMED (two-tool + emulator) - 2026-12-02
+- Hypothesis: `0x35286` is the inclusive vehicle-speed minimum; `0x35287` lowers it while the speed comparator was true.
+- Evidence: caller `0x108E30` loads unsigned `FFF99835`, pushed at `0x108E38`; model `FUN_0010A02C` reads `FFF8522C` at `0x10A302` and calibration `0x35286` at `0x10A30A`. Fresh threshold is 2; held threshold is max(2 - 1, 0). Comparison `cmp/ge` at `0x10A336` produces the speed result, stored to `FFF8522C` at `0x10A4CA`, even if another permit gate fails.
+- Two-disassembler check: Ghidra SLEIGH + Capstone, `10a02c-10a4d4` and `108b98-10918c`: 1,135 instructions, 0 mismatches. Five `verify_findings.py` assertions check stock bytes and the caller/comparator/latch chain.
+- Emulator: `emu/specs/egrvss_d17.spec`, six cases / 18 assertions, speed 0/1/2 for fresh and held latch. New permit turns on at 2 km/h, remains at 1, turns off at 0 when all other gates pass and bypass is clear.
+- Confidence: High for stock comparison and hysteresis; physical speed scaling follows the existing SSM mapping, not an independent live measurement.
+- Limits: this is one permit condition, not unconditional EGR operation; diagnostic bypass `FFF99846` bit1 and task gating still apply. Keep both calibration bytes stock; no ROM edit or flash.
+
+
+#### DAM / D-61 - DAM Step Gain (FLKC Cell) `0x22B36`: CONFIRMED (High) - 2026-12-02
+- Claim: the table enters the DAM update arithmetic, indexed by the fine-learning cell. It does: descriptor `0x68498`
+  has 35 u16 cells and u8 axis `0x22B12` = 0..34. `FUN_000F3044` computes `FFF8AD4B` as 5 times the RPM band plus
+  the load band, using speed `FFF8D56C`, load `FFF8B3E6` and hysteresis latches.
+- Updater `FUN_000F8458`, lookup at `0xF847A`: in state `FFF8AD6A` = 8, compute signed16 of
+  `(u16(gain[cell]) * s8(FFF8AD55) * 90) >> 16`, publish it at `FFF8B790` and retain it at `FFF84CF0`.
+  Add it to `FFF84CF2`, clamped to 0..`0x100`, and mirror the committed DAM at `FFF8B794`.
+  The shift truncates negative products downward (e.g. gain 812, step -14 gives -16, not -15).
+- `FUN_000F3CFC` supplies the signed step from the fine-learning state `FFF8AD4A`: states 5/6 give +6/+3;
+  states 8/9/10 give -23/-24/-14 on stock calibration (`0x22758`..`0x2275C`). `FUN_000F2E50` selects those states
+  using learned correction `FFF8B782`, the DAM-dependent correction limits and learning-condition flags.
+  The multiplier is this signed step count, not the numeric contents of a learned timing cell.
+- `FUN_000F85E4` selects update state 8 when its fine-learning eligibility path is open. State 3/4 instead adds
+  `FFF8123D * 16`; state 6/7 subtracts it. Those paths do not use this gain. A zero gain holds state-8 DAM;
+  it does not disable other DAM-learning paths.
+- Commit gates: r4 nonzero holds the old DAM (caller passes `FFF88DBD` bit0). With r4 zero, startup state
+  `FFF8AD5B` in 1..3 substitutes `0x2277A << 4` (stock 176); `FFF8AD58` = 10 substitutes `0x2F0E0 << 4` (stock 0).
+  On the first call (`FFF84CF4` = 0), the saved byte `FFF8123E << 4` overrides the candidate, then the initialized
+  flag is set. `FUN_000F85BC` publishes the coarse byte `FFF8123E` = DAM >> 4 (0x100 -> 0x10).
+  `FUN_000F3320` (r5 = 0) multiplies timing advance `FFF8AD64` by this coarse byte and divides by 16;
+  emulator inputs 0/8/16 give 0/half/full advance. This establishes internal DAM units of 1/256 and table gain
+  `raw * 90 / (65536 * 256)` = `raw * 90 / 16777216` DAM per step count, matching the definition.
+- Evidence: `emu/specs/dam_d61.spec`, 40 cases / 160 assertions, no stubs or emulated ROM overrides. Gain 812
+  and +6/-14 move raw DAM 128 to 134/112; gain 1966 and +6/-14 move it to 144/90. Tests also cover zero gain,
+  zero step, both clamps, hold, first-call restore, startup/reset overrides, both non-gain update directions,
+  signed step generation, RPM/load cell selection and coarse-byte publication.
+- Ghidra SLEIGH + Capstone: **1,329 comparisons, 0 mismatches**, reproducible from `data/dam_crosscheck.tsv`:
+  `F2E50-F3044 F3044-F32E0 F3320-F33C8 F3CFC-F3D9C F4E98-F5194 F8458-F85BC F85BC-F85E4 F85E4-F86F8 1AF89C-1AF908`
+  (hex ranges, end exclusive; run `tools/cross_decode.py` under devbox). The mandatory delay-slot screen passes
+  all seven emulated functions, including the real lookup `0x1AF89C`; no run reaches the delay-slot hard gate.
+  Eight `verify_findings.py` assertions pin the descriptor, index store, signed arithmetic, clamp, guards and mirrors.
+- Verdict: **CONFIRMED (High)** for the gain's role, sign and unit. Tier 1 risk is retained: a larger gain accelerates
+  both advance and retard learning; the proof does not authorize a gain edit, a DAM floor, or a flash.
+
 
 #### VDC / D-65 — VDC Torque Request Correction `0x3E58C`: torque-gap input confirmed, CAN source UNDECIDABLE-STATIC — 2026-12-02, commit `990a7f5`
 - Claim (VDC meaning inferred): correction by the gap between the stability-control (VDC) torque request and actual engine
@@ -668,7 +932,7 @@ ECU's own boot check (`0x000C54`) matches them. Minor doc inconsistency noticed:
 - **Build:** (1) a small, scriptable CLI/library: load stock bin → apply an explicit **edit list** (table name/address + new
   values, engineering units ↔ raw via the def scale) → write output. (2) **Byte whitelist + diff report**: the output may differ from
   stock *only* inside the declared table byte ranges plus the correction word `0x1FFFFE`; anything else aborts (this is the guard
-  RomRaider lacks). (3) Checksum recompute + marker re-assertion (`0x5555`, `0xAAAA`, `0x006C`=`0x6010`, size 2,097,152) with a
+  RomRaider lacks). (3) Checksum recompute + marker re-assertion (`0x5555`, `0xAAAA`, `0x006C`=`0x6010`, size 2,097,160) with a
   hard fail, never an auto-edit of markers. (4) Round-trip test: no-edit pipeline output must be **byte-identical** to stock;
   one-bit edit changes exactly the cal byte + correction word. (5) **Independent checksum check:** re-derive the rule from the ROM's
   own boot check (`0x000C54`, and the FFF99819 bit-1 consumers) in Capstone + Ghidra, so the checksum is verified against the

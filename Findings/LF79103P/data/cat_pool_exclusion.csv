@@ -1,0 +1,2 @@
+start,end_exclusive,containing_function,classification,ghidra_reached_halfwords,capstone_reached_halfwords,evidence
+0x1179D2,0x1179F0,0x1176EC,POOL,0,0,"bra 0x1179F0 at 0x1179CE with register-only delay slot; all 15 halfwords unreachable in both recursive walks; literal 0x1179D4 = FFF8AD2E read by PC-relative loads at 0x1176F0 and 0x11779C"

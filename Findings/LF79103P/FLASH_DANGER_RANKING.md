@@ -31,16 +31,16 @@ calibration on the running engine. Plan item IDs (`D-nn`, `G-nn`, `U-nn`) refer 
 | # | Cluster (plan items) | If wrong | Type | Plan status |
 |---|---|---|---|---|
 | 1 | **SCALE255** (D-23, D-24: *Cranking Fuel RPM Multiplier*, TGV Closed / Open, `0x012A52`, `0x012AE2`) | "255 = ×1.0" is an unproven scale convention. If the arithmetic is really `>>8` (255 = 0.996) or another reference, every edit to a table that follows the same convention lands at the wrong fuel/air multiplier by a fixed factor; the same convention recurs in other tables (e.g. U-03 EGR multiplier). A mis-scaled fuel multiplier is the cheapest way to build a lean or flooded condition. | STATIC (S1) | OPEN — **rank can be lowered** (2026-12-02): two-tool decode + emulator show one 255 in the product scale and a blend that tops out at 254, so 255 ≈ ×0.992–0.996 (error &lt; 1%); which byte is /255 is still open (CAMPAIGN.md §4.1, SCALE255) |
-| 2 | **BASETIMING** (D-60: the four *Base Timing* maps, EGR Active/Off × TGV Open/Closed, `0x01000C`–`0x01042C`) | Selector logic is traced (`FUN_000D1924`, `egr_timing_path.md`) but "clearing EGR Enable forces the EGR-off maps" is **UNPROVEN**. On an EGR-delete car, if the selector stays on the EGR-Active maps (or flips with a flag Matt does not control), timing authored for one regime is applied in the other: wrong advance → knock / pre-ignition on a turbo DI engine. | STATIC (S2), then LIVE-optional confirmation | **PARTIAL** (selector + descriptors byte-verified; writer-of-`0xFFF8ADD1`-bit7 reachability open) |
+| 2 | **BASETIMING** (D-60: the four *Base Timing* maps, EGR Active/Off × TGV Open/Closed, `0x01000C`–`0x01042C`) | **CONFIRMED, conditional:** enable clear makes permit and the updated EGR-active flag zero when `FFF99846` bit1 is clear and the producer task runs. The normal selector branch then uses EGR-off maps; the separate pedal-released branch still applies. Bypass or stale state can select a different regime. Incorrect advance remains a knock / pre-ignition risk; physical EGR absence does not establish firmware flag state. See `egr_timing_path.md` and CAMPAIGN §4.1. | STATIC (S2) + EMULATOR; LIVE state confirmation not performed | **CONFIRMED** (conditional code path: two-tool 4,363 instructions, 0 mismatches; `basetiming_d60.spec` 34 assertions). Risk rank retained; no edit or flash authorization. |
 | 3 | **FUEL_ROLE** (D-34: *Warm-Up Enrichment (TGV Open)*, `0x0131A2`) | Role/axis is inferred (coolant axis, fuel-factor "largest of five enrichment sources"). If the table is actually on another axis or feeds a different term, edits move fuel in the wrong regime. The plan item resolves the *warm-up-enrichment* role specifically; the broader question "which table is commanded fuel vs a trim" is the same S1 descriptor-to-fuel-factor trace applied to every fuel table Matt wants to edit. | STATIC (S1) | Path **CONFIRMED** (additive term into the injector pulse); axes identified: X coolant `FFF88DD4`, Y engine load `FFF8ABB6` (Base Timing load `FFF8B3E6` >> 8, %; `CAMPAIGN.md` §4.1) |
-| 4 | **DAM** (D-61: *DAM Step Gain (FLKC Cell)*, `0x022B36`) | Unproven that this enters the DAM update arithmetic and in which direction. DAM (dynamic advance multiplier) is the main learned knock-protection state; mis-reading its gain or editing it (or timing that assumes a DAM floor) can leave knock protection slower or weaker than assumed. | STATIC (S3), emulator confirmation (D1); **never provoke knock on the car** | OPEN |
+| 4 | **DAM** (D-61: *DAM Step Gain (FLKC Cell)*, `0x022B36`) | Cell-indexed signed state-8 gain confirmed: raw * 90 / 16777216 DAM per step count, increasing DAM for positive steps and decreasing it for negative steps; other update states bypass this gain. Editing it (or timing that assumes a DAM floor) can still weaken knock protection; Tier 1 risk retained. | STATIC (S3), emulator confirmation (D1); **never provoke knock on the car** | **CONFIRMED** (`CAMPAIGN.md` §4.1 DAM; two-tool + 160 emulator assertions) |
 
 ## 2. Tier 2 — defeats a safety net or limp mode; all STATIC
 
 | # | Cluster (plan items) | If wrong | Type | Plan status |
 |---|---|---|---|---|
 | 5 | **FAILSAFE** (U-06: *DTC [Fail-Safe] switches (all codes)*; shared flag `0xFFF893A0` in `can_diag.md` §3; mechanism in `FAILSAFE_STATE_MACHINE.md`) | The fail-safe rev limit (`0x107D0` / `0x107D2`, 6100 rpm) is driven by the P0087/P0088 and P062D/P2146 groups, not by `0xFFF893A0`. `0xFFF893A0` bit0 (any current DTC with its Fail-Safe cell set) leads to cam flags (`FFF8919E` bit0 → `FFF8AE69` bit3); its physical meaning (likely a cam fault mode) is *inferred*. Bit1 consumers have no stock effect. Clearing a Fail-Safe or Enabled switch of a fuel-system DTC, or editing a fail-safe limit table, can silently remove a protection, not just a CEL. | STATIC (S3) + emulator; **no LIVE fault injection** | **PARTIAL**: rev-limit inputs and the `0xFFF893A0` bit0/bit1 paths meet the evidence standard (`CAMPAIGN.md` §4 FAILSAFE, §4.1 WS3 dependencies); physical meaning of the bit0 cam-flag path open |
-| 6 | **MONITOR** (D-63, D-64, G-15, G-16, G-17, G-18: throttle/torque *monitor copies*) | Each monitor copy must match its main table or the monitor sees a plausibility mismatch. Editing only the main table can trip a fault/limp; conversely a monitor left stock while the main path is changed means the safety function checks against old data. Either way the torque safety monitor's behaviour is not what the edit assumed. | STATIC (S3), emulator (D1); **LIVE not allowed** (safety function) | OPEN |
+| 6 | **MONITOR** (D-63, D-64, G-15, G-16, G-17, G-18: throttle/torque *monitor copies*) | The stock copies match their main tables. Independent main/model comparisons with raw-count tolerances and persistence can set P0606 and the shared fail-safe request; arming/readiness gates apply. Editing only one path can cause a model disagreement, while matching both paths does not prove an arbitrary edit safe. Monitor thresholds remain keep-stock; Tier 2 risk retained. | STATIC (S3), emulator (D1); **LIVE not allowed** (safety function) | **CONFIRMED** (`CAMPAIGN.md` §4.1 MONITOR; P0606/current fault and fail-safe request reproduced) |
 | 7 | **PEDALLIM** (U-01: *Pedal Limits Disable*, `0x0625C3`) | "Skips the pedal-speed limiter plus two other pedal limits whose purpose is not decoded". Enabling it removes limits nobody has identified; the pedal request is then never cut back by them. | STATIC (S3) | OPEN |
 
 ### 2.1 Protection-carrying cells: keep stock
@@ -58,6 +58,7 @@ change needs its own CONFIRMED cluster and an owner decision first.
 | Enabled + Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146); defs (others) |
 | All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `0xFFF893A0` bit0 (cam-flag path) | STATIC + EMULATOR |
 | P0400 / P0403 cells (`0x4CA82` / `0x63302` mask `0x10`; `0x4CAC8` / `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, gate selector `0x37C0B` bit6 | 1/1, 0/1, 1, 1 | Emissions monitors and EGR permit | STATIC + EMULATOR |
+| EGR reduction map `0x35156`-`0x35255`, speed minimum/hysteresis `0x35286` / `0x35287`, selected load upper bound/hysteresis `0x3511C` / `0x34930` | reduction 114-255; speed 2 / 1; load 250 / 5 | Request-gated EGR target and permit controls | STATIC + EMULATOR (CAMPAIGN EGRREQ / EGRVSS / EGRGATE) |
 
 Also keep stock, but not a table row (no calibration cell identified, so `write_pipeline` cannot select it): the
 immobilizer-like key-authentication fuel cut (flag `FFF8ABFD` bit3 in RAM, logic in `FUN_000E4EA8` / `FUN_0009D418`;
@@ -70,10 +71,13 @@ immobilizer-like key-authentication fuel cut (flag `FFF8ABFD` bit3 in RAM, logic
 | Cluster (plan items) | If wrong | Plan status |
 |---|---|---|
 | **REVCUT** (G-01: *Rev Limit Full Cut Reset RPM*, `0x02431A`) | Which direction lengthens the cut per bounce is a guide inference; wrong direction → limiter feel/overrev margin different from intended. | OPEN |
+| **DASHPOT** (D-57 / D-58: *Idle Feedback Carry-Over Limit*, `0x02C962` / `0x02C958`) | Bounds on a held prior feedback carry-over (x/255), released by RPM-change tables and added to the air request. Changes alter off-idle air retention/release; not a proven pure-integral term or a continuity guarantee in all modes. | **CONFIRMED** (`CAMPAIGN.md` §4.1 DASHPOT; 104 emulator assertions); Tier 3 idle/driveability risk |
+| **TIPIN** (D-35: *Tip-In Extra Pulse RPM Multiplier*, `0x03CEB6`) | Latent extra-pulse candidate scales by RPM gain /128 and can be held by event token. The identified stock arm cannot newly set from reset because an additional unsigned context compare is impossible; this is not a guarantee for arbitrary RAM/other calibration changes. Keep the undefined arm thresholds stock. | **CONFIRMED** (`CAMPAIGN.md` §4.1 TIPIN; 897 emulator assertions); Tier 3 latent driveability risk, not an active-stock-pulse claim |
+| **CAT** (D-20: *Catalyst Heating Readiness Idle Stability Time*, `0x031D1A`) | Controls readiness for mode progression and delayed spark/fuel compensation events; changing it changes startup behavior rather than merely a passive readiness label. Other gates remain active. | **CONFIRMED** (`CAMPAIGN.md` §4.1 CAT; 100 emulator assertions); Tier 3 startup/driveability, no direct physical heat-output claim |
 | **FILM** (G-02: *Transient Fuel Film Target*, `0x03D0A6`) | Role now confirmed: a rise adds the difference to each cylinder's fuel, kept ×0.985 per injection (decay tables `0x3CFBB`, `0x3D00B`, `0x3CFFB`, undefined in the definitions); a fall never removes fuel in stock (lower limit `0x3D070`). Editing the target changes tip-in fuel size. | **CONFIRMED** (`CAMPAIGN.md` §4.1, STATIC + EMULATOR) |
 | **PEDAL** (D-62: *Accelerator Pedal Scaling*, `0x062AA6`) | Shapes pedal before Requested Torque maps (role inferred); editing also changes the second pedal channel → throttle response / pedal plausibility. | **CONFIRMED** (`CAMPAIGN.md` §4.1): shapes both pedal sensors; sensor 1's result is the Requested Torque pedal input; keep axis `0x62AE6` equal to `0x62AC6` |
-| **EGRREQ** (U-03: *EGR Target Rate Reduction Multiplier*, `0x035156`) | "When the request is active is not known"; shares the EGR-rate code with EGRVSS. | OPEN (groundwork: EGR-rate model located) |
-| **EGRVSS** (D-17: *EGR Enable Vehicle Speed Minimum*, `0x035286`) | Speed-signal role inferred; EGR-permitted logic (`FUN_0010922C`) already traced; sits next to the EGR-delete / timing question. | OPEN (groundwork: EGR-permitted function located) |
+| **EGRREQ** (U-03: *EGR Target Rate Reduction Multiplier*, `0x035156`) | Request setter and caller-mode multiplier path meet the evidence standard. Both `FFF8B05E` bits 5/6 and `FFF8B924` >= 500 gate the table; other states hold/reset it. Stock cells include 12 values below 255; smaller lookup results reduce downstream output subject to slew. Exact per-factor normalization and some input identities remain unresolved. Keep stock. | CONFIRMED (path: 1,751 two-tool comparisons, 50 consumer + 20 setter assertions; CAMPAIGN §4.1) |
+| **EGRVSS** (D-17: *EGR Enable Vehicle Speed Minimum*, `0x035286`) | Inclusive minimum 2 km/h, held threshold 1 km/h using hysteresis `0x35287`; comparator state `FFF8522C` in `FUN_0010A02C`. Other permit gates and diagnostic bypass still apply. Keep both bytes stock. | CONFIRMED (two-tool + emulator: six boundary cases / 18 assertions; 5 byte checks; CAMPAIGN §4.1) |
 
 **DYNAMIC (needs live logging; read-only SSM is enough — see `LIVE_LOGGING_PROTOCOLS.md`):**
 
@@ -86,8 +90,8 @@ immobilizer-like key-authentication fuel cut (flag `FFF8ABFD` bit3 in RAM, logic
 ## 4. Not ranked here (provisional)
 
 The remaining plan clusters were judged lower-danger for a first flash and are left unranked: CAM (8: 1x/2x cam
-blends), TIPIN, CAT, DASHPOT, AXISSRC, CRUISE_MAX/SEL/TAP, DFC_AC, AC, ALT, VDC/VDCFLAG, GKWH, ATCVT,
-IDLELEARN, CAN370, CAN280. CAM and the state-machine items TIPIN / DASHPOT / CAT are in the static-cluster
+blends), AXISSRC, CRUISE_MAX/SEL/TAP, DFC_AC, AC, ALT, VDC/VDCFLAG, GKWH, ATCVT,
+IDLELEARN, CAN370, CAN280. CAM and the state-machine item DASHPOT are in the static-cluster
 validation set and will be re-ranked in `CAMPAIGN.md` as they resolve.
 
 Note (ATCVT / G-19, `CAMPAIGN.md` §4.1): *Idle Speed Target (In Drive, AT/CVT)* `0x2D33B` is **not** coded off on this
@@ -95,6 +99,14 @@ manual ROM; a runtime idle gate (enabled by the undefined flag byte `0x2ADE5`) c
 it are inert on the 6MT car; keep it stock unless idle behaviour is being tuned and logged.
 
 ## 5. How to read this against the 99% flash-safety bar
+
+**Cable and write-path gate (owner decision 2026-12-02):** OBDX Pro is the canonical cable for both reads and
+writes. Tactrix OpenPort is discontinued and unavailable, not a fallback. A J2534/CAN interface alone does not
+prove that a tool can safely write this ECU. The pinned FastECU source implements SH72543R writes, but the
+LF79103P + OBDX Pro combination and driver licensing remain unverified; see the
+[write-path evidence and blockers](tools/write_pipeline/README.md#obdx-pro-read-and-write-path).
+Free/open-source tooling, FA20Sum16 and marker checks, the expected stock SHA-256, the code-region diff,
+and the stock round-trip/no-brick gates remain mandatory. No modified write is cleared by this documentation.
 
 1. **Do not edit any Tier 1 or Tier 2 table until its cluster is CONFIRMED** (with evidence reproduced in two
    disassemblers and encoded in `tools/verify_findings.py`, per the plan's evidence standard). Edits to a

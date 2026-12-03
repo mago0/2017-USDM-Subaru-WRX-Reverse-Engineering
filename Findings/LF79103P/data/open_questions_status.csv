@@ -15,10 +15,10 @@ D-13,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAI
 D-14,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
 D-15,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
 D-16,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
-D-17,CONFIRMED,CAMPAIGN.md §4 EGRVSS
+D-17,CONFIRMED,CAMPAIGN.md §4.1 EGRVSS two-tool + emulator
 D-18,NOT STARTED,CAMPAIGN.md §5 TGV
 D-19,NOT STARTED,CAMPAIGN.md §5 TGV
-D-20,IN PROGRESS,CAMPAIGN.md §4 CAT
+D-20,CONFIRMED (readiness time and resolved flag consumers),CAMPAIGN.md §4 CAT
 D-21,NOT STARTED,CAMPAIGN.md §5 START
 D-22,NOT STARTED,CAMPAIGN.md §5 START
 D-23,REFUTED / UNDECIDABLE-STATIC,CAMPAIGN.md §4 SCALE255
@@ -33,7 +33,7 @@ D-31,NOT STARTED,CAMPAIGN.md §5 START
 D-32,NOT STARTED,CAMPAIGN.md §5 START
 D-33,NOT STARTED,CAMPAIGN.md §5 START
 D-34,CONFIRMED (path); warm-up Y axis identified (engine load),CAMPAIGN.md §4 FUEL_ROLE
-D-35,IN PROGRESS,CAMPAIGN.md §4 TIPIN
+D-35,CONFIRMED (latent positive-change trigger and RPM scaling; identified stock new-arm path disabled),CAMPAIGN.md §4 TIPIN
 D-36,NOT STARTED,CAMPAIGN.md §5 AC
 D-37,NOT STARTED,CAMPAIGN.md §5 AC
 D-38,NOT STARTED,CAMPAIGN.md §5 AC
@@ -55,14 +55,14 @@ D-53,NOT STARTED,CAMPAIGN.md §5 ALT
 D-54,NOT STARTED,CAMPAIGN.md §5 ALT
 D-55,NOT STARTED,CAMPAIGN.md §5 START
 D-56,CONFIRMED,CAMPAIGN.md §4 AXISSRC
-D-57,IN PROGRESS,CAMPAIGN.md §4 DASHPOT
-D-58,IN PROGRESS,CAMPAIGN.md §4 DASHPOT
+D-57,"CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits)",CAMPAIGN.md §4 DASHPOT
+D-58,"CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits)",CAMPAIGN.md §4 DASHPOT
 D-59,NOT STARTED,CAMPAIGN.md §5 IDLELEARN
 D-60,CONFIRMED (forcing),CAMPAIGN.md §4 BASETIMING
-D-61,IN PROGRESS,CAMPAIGN.md §4 DAM
+D-61,CONFIRMED (cell-indexed signed step gain and unit),CAMPAIGN.md §4 DAM
 D-62,CONFIRMED,CAMPAIGN.md §4 PEDAL
-D-63,IN PROGRESS,CAMPAIGN.md §4 MONITOR
-D-64,IN PROGRESS,CAMPAIGN.md §4 MONITOR
+D-63,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
+D-64,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
 D-65,UNDECIDABLE-STATIC (torque-gap input confirmed; CAN frame not mapped),CAMPAIGN.md §4 VDC
 D-66,CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale),CAMPAIGN.md §4 GKWH
 D-67,"CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded)",CAMPAIGN.md §4 CRUISE_MAX
@@ -94,14 +94,14 @@ G-11,NOT STARTED,CAMPAIGN.md §4 DFC_AC
 G-12,NOT STARTED,CAMPAIGN.md §4 DFC_AC
 G-13,NOT STARTED,CAMPAIGN.md §4 DFC_AC
 G-14,NOT STARTED,CAMPAIGN.md §4 DFC_AC
-G-15,IN PROGRESS,CAMPAIGN.md §4 MONITOR
-G-16,IN PROGRESS,CAMPAIGN.md §4 MONITOR
-G-17,IN PROGRESS,CAMPAIGN.md §4 MONITOR
-G-18,IN PROGRESS,CAMPAIGN.md §4 MONITOR
+G-15,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
+G-16,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
+G-17,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
+G-18,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
 G-19,REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car),CAMPAIGN.md §4 ATCVT
 U-01,IN PROGRESS,CAMPAIGN.md §4 PEDALLIM
 U-02,NOT STARTED,CAMPAIGN.md §5 VDCFLAG
-U-03,IN PROGRESS,CAMPAIGN.md §4 EGRREQ
+U-03,CONFIRMED,CAMPAIGN.md §4.1 EGRREQ request and multiplier path
 U-04,NOT STARTED,CAMPAIGN.md §5 CAN370
 U-05,NOT STARTED,CAMPAIGN.md §5 CAN280
 U-06,REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead),CAMPAIGN.md §4 FAILSAFE

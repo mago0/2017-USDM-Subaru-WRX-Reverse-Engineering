@@ -306,6 +306,57 @@ loads it (`end` is inclusive; a `reader` of "see 0x..." inherits that entry's re
   `reader` column. Needs the S0 resolver; 12 defined tables get the note today (transient-film family,
   Injector Scaling). Approximate where `functions.csv` misses an entry.
 
+## OBDX Pro read-and-write path
+
+**Owner decision, 2026-12-02:** OBDX Pro is the canonical cable for both ECU reads and writes.
+Tactrix OpenPort is discontinued and unavailable, not a fallback. This library prepares and verifies images;
+it does not communicate with the cable or flash the ECU.
+
+### Source-verified write capability
+
+[FastECU revision `4f360935b19f68cdb905c311e6d5535785f42cdf`](https://github.com/miikasyvanen/FastECU/tree/4f360935b19f68cdb905c311e6d5535785f42cdf)
+contains an actual write path, not just a read path:
+
+- [Protocol configuration](https://github.com/miikasyvanen/FastECU/blob/4f360935b19f68cdb905c311e6d5535785f42cdf/config/protocols.cfg#L805-L819):
+  `sub_ecu_hitachi_sh72543r_can`, SH72543R, OBD2, ISO 15765 transport, read=yes,
+  write=yes, test_write=no. Do not confuse this with the Denso SH72543 diesel protocol.
+- [Write implementation](https://github.com/miikasyvanen/FastECU/blob/4f360935b19f68cdb905c311e6d5535785f42cdf/modules/ecu/flash_ecu_subaru_hitachi_sh72543r_can.cpp#L656-L758):
+  exact memory-model size check before erase, payload encryption, erase and block transfer.
+  The connection uses 500 kbit/s CAN, 11-bit identifiers `0x7E0` / `0x7E8`.
+  The [memory model](https://github.com/miikasyvanen/FastECU/blob/4f360935b19f68cdb905c311e6d5535785f42cdf/kernelmemorymodels.h#L244-L247)
+  is 2 MiB. Source implementation is not proof of a successful LF79103P write.
+- [J2534 transport](https://github.com/miikasyvanen/FastECU/blob/4f360935b19f68cdb905c311e6d5535785f42cdf/serial_port/serial_port_actions_direct.cpp):
+  Windows driver discovery and PassThruOpen support. A compatible registered J2534 driver is still required.
+  No OBDX-specific integration or LF79103P + OBDX Pro validation was found in this revision.
+- [License](https://github.com/miikasyvanen/FastECU/blob/4f360935b19f68cdb905c311e6d5535785f42cdf/LICENSE):
+  GNU General Public License version 3; this does not license the cable driver.
+
+### Handoff and safety boundary
+
+The write route to qualify is pipeline output plus its diff reports -> FastECU SH72543R write implementation
+-> compatible OBDX Pro J2534 driver -> OBDX Pro -> ECU. This is a candidate route, not a cleared flash path.
+No automatic flash invocation is provided, and FastECU's disabled test-write mode is not a safe dry-run option.
+
+Before any modified write, follow the
+[canonical unmarry/read/verify/write sequence](../../FLASH_DANGER_RANKING.md#5-how-to-read-this-against-the-99-flash-safety-bar).
+Verify the ECU read locally against expected stock: exactly 2,097,152 bytes, SHA-256
+`815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab`,
+markers, FA20Sum16 and code-region identity. The separate L1 unmodified write/readback round-trip
+must also pass before an edited-image write. Keep all other flash-safety and no-brick gates.
+Preparation of an image does not authorize a write; the stock ROM stays read-only.
+
+### Unclosed write-path blockers
+
+- The exact OBDX Pro model, driver version/architecture and installed firmware have not been established here.
+  [OBDX Pro Manager](https://obdxpro.com/introducing-the-obdx-pro-manager/) distributes J2534 drivers for
+  Windows 10/11; that page does not establish an open-source driver license. Under the FOSS-only rule,
+  do not install or use a driver until its license/source are verified. Any exception requires an owner decision.
+- The [vendor J2534 directory](https://obdxpro.com/j2534-software/) lists FastECU but does not establish
+  tested OBDX Pro compatibility. Driver enumeration is not proof of read, erase, transfer or recovery behavior.
+- No LF79103P + OBDX Pro stock read, write/readback or interrupted-write recovery evidence was obtained.
+  The live stock round-trip remains owner-operated and unperformed here. No-brick safety is not established
+  by a compiled write function or a checksum proof alone.
+
 ## Open items
 
 - **EGR permit gate selector `0x37C0B` bit 6** (listed in §2.1 and `failsafe_protected_cells.csv`) has no
