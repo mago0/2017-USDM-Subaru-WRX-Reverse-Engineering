@@ -195,7 +195,7 @@ Related EGR controls (not DTCs), from `CAMPAIGN.md` §4.1 BASETIMING:
 | Item | Address | Stock | What is known | Evidence |
 |---|---|---|---|---|
 | EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 | Clearing it forces EGR permit = 0 and so the EGR-off base-timing set. Caveats: a diagnostic bypass flag `FFF99846` bit1 (no writer found; not written in emulated boot, key-on, crank or run, `efd7581`) and task gating | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) |
-| Gate selector (undefined in defs; earlier called a "second EGR enable", corrected) | `0x37C0B` bit6 | 1 (byte `0x45`) | Not an enable. When set it only adds the condition `FFF8ABB6` <= `0xFA` to the permit, so clearing it makes permit easier, not harder | STATIC + EMULATOR (`egr_permit.spec`; CAMPAIGN §4.1 "WS3 dependencies") |
+| Gate selector (undefined in defs; earlier called a "second EGR enable", corrected) | `0x37C0B` bit6 | 1 (byte `0x45`) | Not an enable. When set it requires `FFF8ABB6` <= 250 fresh / 255 held (`FFF85226`); clearing it ignores only that condition, not EGR Enable or fault inhibits | STATIC + EMULATOR (`egr_gate_selector.spec`, 57 assertions; CAMPAIGN §4.1 EGRGATE) |
 | EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Inclusive speed gate inside `FUN_0010A02C`: 2 km/h fresh, 1 km/h while `FFF8522C` is set; keep both bytes stock | STATIC + EMULATOR (`egrvss_d17.spec`, 18 assertions; CAMPAIGN EGRVSS) |
 
 The full EGR-enable permit is mapped by the harness thread (CAMPAIGN §4.1 "WS3 dependencies", `egr_permit.spec`, 48

@@ -178,6 +178,17 @@ check(words(0x31D0, "0501200004006000b1d30009660d05005aa536508b0d"),
 check(u16(0x1FFFE0) == 0x5AA5 and u16(0x1FFFE2) == 0x5AA5 and u32(0xA4DB4) == 0x1FFFE0 and u32(0xA4DB8) == 0x1FFFE2,
       "CHECKSUM: background check FUN_000A4C0C loads expected-sum words 0x1FFFE0/0x1FFFE2 (both 0x5AA5)")
 
+# EGR gate selector 0x37C0B bit6 (emu/specs/egr_gate_selector.spec)
+check(words(0x108CEA, "0e307c0a") and words(0x108D7A, "84e1c840"),
+      "EGR gate selector: caller reads 0x37C0B bit6 from 0x37C0A + 1")
+check(words(0x10A388, "84f3") and words(0x10A38C, "8d02"),
+      "EGR gate selector: clear selector bypasses the load condition at 0x10A388")
+check(b[0x3511C] == 250 and b[0x34930] == 5 and u32(0x10A328) == 0x34922 and u32(0x10A32C) == 0x3511C,
+      "EGR gate selector: stock load upper bound 250; held hysteresis 5")
+check(words(0x10A1E4, "01805226") and words(0x10A210, "32e18000") and words(0x10A216, "36270639"),
+      "EGR gate selector: FFF85226 selects held threshold; unsigned load cmp/gt then movrt is inclusive")
+check(words(0x10A4B2, "60638082"),
+      "EGR gate selector: load comparator r6 stored to FFF85226")
 # EGRVSS / D-17 (emu/specs/egrvss_d17.spec)
 check(b[0x35286:0x35288] == bytes([2, 1]), "EGRVSS: stock minimum 0x35286 = 2, hysteresis 0x35287 = 1")
 check(words(0x108E30, "02909835") and words(0x108E34, "3e218000") and words(0x108E38, "2fe6"),
