@@ -97,6 +97,14 @@ esac
         'data/start_type_producer_static_flow_agreement.csv',
         'emu/specs/start_type_producer_static.spec',
         'tools/write_pipeline/ECU_BENCH_WIRING.md',
+        'data/dfc_ac_s2_crosscheck.tsv',
+        'data/dfc_ac_s2_crosscheck_ranges.txt',
+        'data/dfc_ac_s2_flow_agreement.csv',
+        'emu/specs/dfc_ac_s2.spec',
+        'data/cruise_sel_s2_crosscheck.tsv',
+        'data/cruise_sel_s2_crosscheck_ranges.txt',
+        'data/cruise_sel_s2_flow_agreement.csv',
+        'emu/specs/cruise_sel_s2.spec',
     ]
     for path in integration_paths:
         cases.extend([
@@ -107,7 +115,7 @@ esac
         ])
     cases.append(('mixed unapproved file', integration_paths + ['tools/write_pipeline/pipeline.py'], False, 'BASE', 'BASE'))
     cases.append(('bench guide and index links', ['tools/write_pipeline/ECU_BENCH_WIRING.md', 'tools/write_pipeline/README.md', 'tools/write_pipeline/OBDX_PRO_QUALIFICATION.md', 'CAMPAIGN.md'], True, 'BASE', 'BASE'))
-    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd', 'feb6fb2', 'ec92d1a', '5cee064', '0c68d81', '6af26b0', 'dfd9fbb', '09d7515', 'c9edc7d', '8471f08']:
+    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd', 'feb6fb2', 'ec92d1a', '5cee064', '0c68d81', '6af26b0', 'dfd9fbb', '09d7515', 'c9edc7d', '8471f08', '18661ee']:
         changed = subprocess.check_output(['git', 'diff', '--name-only', commit + '^', commit], text=True).splitlines()
         assert changed and all(p.startswith(prefix) for p in changed)
         cases.append(('actual commit ' + commit, [p.removeprefix(prefix) for p in changed], True, 'BASE', 'BASE'))
@@ -119,6 +127,8 @@ esac
         ('unapproved REVCUT artifact', ['data/revcut_reset_unapproved.csv'], False, 'BASE', 'BASE'),
         ('unapproved START artifact', ['data/start_type_consumers_unapproved.csv'], False, 'BASE', 'BASE'),
         ('unapproved START producer artifact', ['data/start_type_producer_static_unapproved.csv'], False, 'BASE', 'BASE'),
+        ('unapproved DFC artifact', ['data/dfc_ac_s2_unapproved.csv'], False, 'BASE', 'BASE'),
+        ('unapproved CRUISE artifact', ['data/cruise_sel_s2_unapproved.csv'], False, 'BASE', 'BASE'),
         ('unapproved protection CSV', ['data/other_cells.csv'], False, 'BASE', 'BASE'),
         ('unapproved test code', ['tools/unapproved.py'], False, 'BASE', 'BASE'),
         ('failsafe parent mismatch', ['data/keep_stock_cells.csv'], False, 'OTHER', 'BASE'),
