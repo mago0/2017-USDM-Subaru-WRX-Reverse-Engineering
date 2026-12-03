@@ -543,6 +543,29 @@ check(words(0x16D068, "32f1601b2251"),
 check(b[0x4A0CE] == 0 and u16(0x4A0D0) == 0 and u16(0x4A0D2) == 65535 and
       words(0x16D032, "30119002665d30678b08601088018b058512660332f1601ba01022613011900130638908601088028b0532f1601b8511"),
       "FAILSAFE RAIL_TARGETS: post-selector override mode0 keeps its floor/ceiling paths inactive; keep mode/bound words stock")
+# P0088 detector and named diagnostic paths (emu/specs/failsafe_p0088.spec).
+check(u16(0x62BB8) == 24590 and u16(0x62BCA) == 9836,
+      "FAILSAFE P0088: stock absolute/deviation scalars; physical units are not independently anchored")
+check(tuple(u16(a) for a in range(0x62BB0, 0x62BB8, 2)) == (300, 820, 150, 492) and
+      tuple(u16(a) for a in range(0x62BBA, 0x62BC8, 2)) == (4098, 1000, 200, 1000, 1000, 1000, 1000),
+      "FAILSAFE P0088: coupled gate/hysteresis/counter words stay stock; no wall-clock cadence inferred")
+check(u32(0x82F98) == 0x6E04 and u32(0x82FB4) == 0x62BBA and u32(0x82FB8) == 0x62BB8 and
+      words(0x82E40, "d255d65c6661d45c420b6441"),
+      "FAILSAFE P0088: high call supplies base, measured pressure and hysteresis; safe indirect word load in delay slot")
+check(u32(0x82FD4) == 0x62BCA and u32(0x82FD8) == 0xFFF8A2B8 and words(0x82EEE, "d6396261d639a0082621"),
+      "FAILSAFE P0088: native deviation word read reaches A2B8; mode3 and non-mode3 controls checked in emulator")
+check(u32(0x82CC8) == 0x62BB0 and u32(0x82F5C) == 0x62BB2 and u32(0x82F64) == 0x62BB4,
+      "FAILSAFE P0088: transition/stable-target qualification controls are native stock scalar reads")
+check(u32(0x7223C) == 0xFFF8A17E and b[0x72244] == 0x40 and u32(0x72248) == 0xFFF8A2BB and
+      u16(0x74AC2) == 0x0088 and b[0x4CAD4] & 2 == 2 and b[0x63354] & 2 == 2,
+      "FAILSAFE P0088: index801 binds source A17E.6, ready A2BB, code0088 and stock enabled/fail-safe bits")
+check(u32(0x8F9B8) == 0xFFF8A17E and u32(0x8F9BC) == 0xFFF8926A and
+      words(0x8F916, "351930648b06d626362930008b02d22532691000350930648b03d621361930008906351930648b06d61e360930008b02d21d32791000"),
+      "FAILSAFE P0088: enabled absolute-high mask04 sets 8926A.6; enabled deviation-high mask01 contributes to .7")
+check(words(0x89C, "4485047b"),
+      "FAILSAFE P0088: clipu.w r4 plus rtv/n r4 saturates counters rather than wrapping; MAX controls checked")
+check(u32(0x82FEC) == 0xFFF8A18A and words(0x82F16, "8b6b") and words(0x82FF0, "d78f"),
+      "FAILSAFE P0088: linear screen hit82FEE is a pointer halfword; real non-delayed bf82F16 targets code82FF0")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

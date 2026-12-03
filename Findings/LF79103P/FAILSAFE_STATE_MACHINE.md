@@ -43,7 +43,7 @@ All rows are **DEFS** unless the Evidence column says otherwise.
 |---|---|---|---|
 | Per-DTC *Enabled* cell | `0x4CA70` + offset, bit mask | per DTC | 1 = the code can set and report. 0 = it never sets (its monitor still runs). |
 | Per-DTC *Fail-Safe* cell | `0x632F0` + offset (= Enabled + `0x16880`) | per DTC; 119 of 228 defs-mapped DTC bits set | 1 = a failed test raises the fail-safe request. The defs say what that request limits is "not yet decoded". |
-| Fail-Safe Rev Limit (Rail Pressure Fault) | `0x107D0` | 31232 = 6100 rpm | DEFS describes cylinder-wide cut above this limit. Software selection requires `FFF8926A` bit7; P0088 threshold routing is pending proof (§3). |
+| Fail-Safe Rev Limit (Rail Pressure Fault) | `0x107D0` | 31232 = 6100 rpm | DEFS describes cylinder-wide cut above this limit. Software selection requires `FFF8926A` bit7. The tested P0088 deviation-high term supplies bit7; absolute high supplies bit6 instead (§§3/5.3). |
 | Fail-Safe Rev Limit (Injector Driver Fault) | `0x107D2` | 31232 = 6100 rpm | Same, while an injector-driver fault has put the fuel system in its low-pressure fail-safe. |
 | Fail-Safe Rev Limit (Unused Fault Flag) | `0x107D4` | 31232 = 6100 rpm | The known evaluator does not set `FFF892DA` bit2, but the selector and rail-target B consumer read it. **STATIC + EMULATOR (§3, §5.2); global stock activation unproven.** |
 | Fail-Safe Rev Limit Hysteresis | `0x107CC` | 512 = 100 rpm | How far rpm must fall below an active limit before fuel returns. |
@@ -52,8 +52,8 @@ All rows are **DEFS** unless the Evidence column says otherwise.
 | Throttle Limit (Injector Circuit Fault) | `0x107AC`, 16 cells by rpm | identical to `0x1078C` | Limp throttle cap while an injector or injector-driver fault (P1261-P1264, P2146, P062D) is set. |
 | Rail Pressure Fail-Safe Target A | `0x49DB4` | 574 = 50.8 psi | DEFS labels an injector-driver target. Software selects A by `FFF892DA` bit1; raw output and remaining physical limits are in [§5.2](#52-stock-fail-safe-rail-target-selector). |
 | Rail Pressure Fail-Safe Target B | `0x49DB2` | 574 = 50.8 psi | B is selected by `FFF892DA` bit2; both predicates select the unsigned minimum. A global stock activation path is unproven; see [§5.2](#52-stock-fail-safe-rail-target-selector). |
-| P0088 Rail Pressure High Limit | `0x62BB8` | 24590 = 2175.6 psi | P0088 trips above this value plus 2.5 MPa hysteresis for ~2 s and triggers fail-safe (DEFS). Its route to the rev-limit flags is pending harness proof; P0088 does not imply unconditional selection of `0x107D0`. |
-| P0088 Rail Pressure Deviation Limit | `0x62BCA` | 9836 = 870.2 psi | How far actual may exceed target (~10 s) before P0088 sets (DEFS). Threshold-to-flag routing is pending harness proof. |
+| P0088 Rail Pressure High Limit | `0x62BB8` | 24590 = 2175.6 psi | Raw armed trip >24590+4098, recovery <=24590; absolute-high term sets `FFF8926A` bit6 in the tested chain (§5.3). Nominal pressure/time labels remain DEFS; P0088 does not imply unconditional selection of `0x107D0`. |
+| P0088 Rail Pressure Deviation Limit | `0x62BCA` | 9836 = 870.2 psi | Raw measured-target >9836 in mode3 with both healthy comparator bits; the deviation-high term sets `FFF8926A` bit7 (§5.3). Nominal ~10 s and pressure units are not independently proven. |
 
 The throttle-cap axis is `0x2B894` (shared by both tables); read as uint16 × 0.1953125 it gives 400, 800 … 4800, 5600,
 6400, 7200, 8000 rpm (*inferred* scaling: the defs give the axis label "Engine Speed" only).
@@ -72,7 +72,7 @@ Source: `CAMPAIGN.md` §4 row FAILSAFE and §4.1 "FAILSAFE / U-06"; cross-decode
 |---|---|
 | The rev-limit selector is `0xD09BC`, called at `0xD322C` from the base-timing caller `0xD29F0`. | STATIC |
 | The selector is **not** driven by the shared flag `FFF893A0` (bit0, bit1 or any bit). Setting `FFF893A0` to `0x01`, `0x02` or `0xFF` changes no write of the caller. | STATIC + EMULATOR (`sel_893a0_*`) |
-| Input `FFF8926A` bit7 selects limit `0x107D0`. This proves the flag-to-selector contract, not that either P0088 threshold always asserts bit7. The absolute-high/deviation-high routing is pending integrated harness proof. | STATIC + EMULATOR for bit7 -> limit (`sel_8926a_bit7`); threshold routing PENDING |
+| Input `FFF8926A` bit7 selects limit `0x107D0`. The bit is set by evaluator `FUN_0008E7EA` from the P0087 / P0088 deviation group (`0x4CAD4` bits 0, 1) combined with `FFF8A17E` bits1/0. The absolute-high P0088 term instead sets `FFF8926A` bit6 in the tested chain (§5.3). | STATIC + EMULATOR (`sel_8926a_bit7`) |
 | Input `FFF892DA` bit1 selects limit `0x107D2`. The bit is set by the same evaluator from the P062D / P2146 group (`0x4CAD4` bit 2, `0x4CAD6` bit 6) combined with `FFF8A107` / `FFF8A292`. | STATIC + EMULATOR (`sel_892da_bit1`) |
 | Input `FFF892DA` bit2 selects limit `0x107D4`. The known evaluator sets bits 0, 1 and 3, not bit2, in the existing controls. This is not a global stock-inactivity proof; bit2 also selects rail target B ([§5.2](#52-stock-fail-safe-rail-target-selector)). | STATIC + EMULATOR (`sel_892da_bit2`, `ev_all_inputs_set`, `ev_bit2_preserved`, `ev_stock_dtc_live`) |
 | Applied limit = the minimum of the limits of the active faults, never lower than idle target + `0x107CE`. With no fault active the limit is `0xFFFF` (no limit). | STATIC + EMULATOR (`sel_base`: outputs `FFF8B55E` / `FFF8B560` = `0xFFFF`) |
@@ -80,7 +80,7 @@ Source: `CAMPAIGN.md` §4 row FAILSAFE and §4.1 "FAILSAFE / U-06"; cross-decode
 | The evaluator runs its flag logic only when `FFF99809` bit3 is set or the byte `FFF8B251` = `0xA5`; otherwise it clears its flag bytes. | STATIC (entry gate literal `0x8E914` / `0x8E918`); EMULATOR (spec header) |
 | The selector also reads `FFF891BC` bit2 and a local argument; their role is not documented here. | STATIC (input list only) |
 
-**P0088 qualification - pending threshold proof.** The confirmed selector assertion is bit7 -> `0x107D0`, not P0088 -> `0x107D0`. The absolute-high threshold `0x62BB8` and deviation-high threshold `0x62BCA` must be distinguished before attributing their flag routes. Keep both thresholds and the DTC protection cells stock.
+**P0088 qualification - raw threshold routes confirmed.** The selector assertion remains bit7 -> `0x107D0`, not P0088 -> `0x107D0`. Section 5.3 proves the stock-enabled absolute-high term `0x62BB8` -> bit6 and deviation-high term `0x62BCA` -> bit7 through matched named-P0088 chains. This is not proof that either branch lacks other later/indirect protections. Keep both thresholds and DTC protection cells stock; units, cadence and physical response remain outside the proof.
 
 ### 3.1 State diagram (parameter level)
 
@@ -93,7 +93,7 @@ stateDiagram-v2
     NoFault: No fail-safe limit\napplied limit = 0xFFFF
     Limited: Fail-safe limit active\nlimit = min(active of 0x107D0, 0x107D2, 0x107D4)\nfloor = idle target + 0x107CE
     Cut: rpm above limit\nfuel cut (DEFS)
-    NoFault --> Limited: FFF8926A.7 set (rail branch; P0088 routing pending)\nor FFF892DA.1 set (P062D/P2146 group)\n[no known evaluator source for FFF892DA.2]
+    NoFault --> Limited: FFF8926A.7 set (P0087/P0088 deviation group)\nor FFF892DA.1 set (P062D/P2146 group)\n[no known evaluator source for FFF892DA.2]
     Limited --> Cut: rpm > limit (DEFS)
     Cut --> Limited: rpm < limit - 0x107CC (100 rpm) (DEFS)
     Limited --> NoFault: all input flags clear\n(clear path not documented, see §8)
@@ -114,7 +114,7 @@ flowchart LR
     ST --> EV
     L1[live FFF8A17E] --> EV
     L2[live FFF8A107 / FFF8A292] --> EV
-    EV -->|bit7 predicate; P0088 routing pending| F926A7[FFF8926A bit7]
+    EV -->|stock-enabled deviation terms; see 5.3| F926A7[FFF8926A bit7]
     EV -->|P062D/P2146| F892DA1[FFF892DA bit1]
     EV -->|P1261-P1264| F892DA0[FFF892DA bit0]
     EV --> F892DA3[FFF892DA bit3]
@@ -207,6 +207,51 @@ Evidence in `CAMPAIGN.md` §4.1 and `emu/specs/failsafe_rail_targets.spec`: 70 s
 3,007 compared records over six selected graphs, zero mismatches or known-mode exceptions, six byte checks.
 Keep the pressure targets and all protection switches stock; no physical regulation or flash authorization follows.
 
+### 5.3 Stock P0088 high/deviation detector
+`FUN_00082B9E` reads measured word `FFF88C14` and target `FFF8C062`. With its component qualification
+conditions met, two distinct terms contribute to the same P0088 aggregate. All calibration remains stock.
+
+| Term | Raw condition and local lifetime |
+|---|---|
+| Absolute high `0x62BB8` =24590; hysteresis `0x62BBA` =4098 | Healthy hysteresis bit `FFF89017.2` holds through raw 28688; failure begins strictly above 28688. After failure, healthy resumes at or below 24590. The intermediate band depends on the preceding bit. Failure counter `FFF8A184`: prior >=200 sets `FFF8A17E.2` (mask04), then increments: 201 consecutive eligible failing calls from zero. Recovery `FFF8A186`: prior >=1000 clears that term and sets recovery mark `FFF89017.4`. |
+| Deviation high `0x62BCA` =9836 | Both low/high healthy bits (`FFF89017` mask06) must be set. Raw mode `FFF8B10E` =3 loads 9836 into `FFF8A2B8`; failure is strictly `measured - target >9836`, a signed 32-bit difference of unsigned words. Other modes load 65535: the failure predicate is disabled, but its recovery path is not frozen. Failure counter `FFF8A18C`: prior >=1000 sets `FFF8A17E.0` (mask01), then increments: 1001 calls from zero. Recovery `FFF8A18E`: prior >=1000 clears that term and sets `FFF89017.6`. |
+
+Counters saturate at 65535 through native `0x89C`. Healthy calls clear their failure counter; failing calls
+clear their recovery counter. Recovery from zero also requires 1001 eligible healthy calls. Aggregate
+`FFF8A17E.6` (mask40) sets if either high term is present; clearing requires both terms absent and both
+recovery marks. `FFF8A2BB` signals the aggregate decision. These are local software lifetimes, not a global
+key-off rule or a diagnostic-clear procedure.
+
+Qualification includes `FFF891F6.1`, zero `FFF89566`, clear `FFF9DD60.5`, expired `FFF8901A`, absolute target
+change <=820, prior stable-target count >=150 and run-counter condition `FFF88E06`. That threshold is 1000
+with latched qualification `FFF81077.0`, otherwise 10000. The local pressure/RPM qualification counter
+sets that latch only after prior count >=100. Ineligibility resets all eight failure/recovery counters and
+arms healthy bits mask06, **not** the latched fault terms. An inactive-then-eligible sequence verifies the
+hysteresis initialization. These inputs are component preconditions, not full-car or authentication proof.
+
+**Same diagnostic code, different protection routes.** Stock descriptor index801 at `0x7223C` binds
+source `FFF8A17E` mask40 and ready `FFF8A2BB`; dictionary `0x74AC2` contains `0x0088`. Matched high/deviation
+cases run the real detector, dispatcher `0xA175C`, consumer `0xA1FF0` and evaluator `0x8E7EA`. Only the
+dispatcher's index801 argument is supplied at its entry; no current DTC bit is seeded. Both produce current
+P0088 at `FFF813C4.1`; matched healthy controls produce neither that code nor the compared protection
+flags. With stock enable bits, **absolute high sets `FFF8926A.6`, whereas deviation high sets `.7`**.
+The known §3 rev-limit input is `.7`: the named code alone does not establish that input. No universal
+absence of later/indirect rev limiting or physical action is inferred for the absolute-high path.
+
+Evidence: `emu/specs/failsafe_p0088.spec`, **45 cases / 211 assertions**, all RETURNED with no hard gates;
+`data/failsafe_p0088_{crosscheck.tsv,crosscheck_ranges.txt,flow_agreement.csv}`: ten selected graphs,
+**3,562 two-tool records, zero disagreements/mismatches/known-mode exceptions**. The unchanged linear catalog screen reports one literal-pool false hit: `0x82FEE` is the lower half
+of pointer `0x82FEC` = `FFF8A18A`, not an instruction in either agreeing graph. Actual code `0x82FF0` is
+targeted by non-delayed `bf` at `0x82F16`. Nine other catalog screens and all 23 reached fragments are clean;
+no detector change, instruction exclusion or hard-gate bypass is used. Nine `verify_findings.py` byte checks.
+
+The raw sampled word, target, mode, counters and stock diagnostic binding are confirmed. Absolute pressure
+units, sensor transformation, mode3's physical meaning, real scheduler invocation/cadence, the definitions'
+approximately 2/10 seconds, complete car eligibility and actuator response are **not proven by this boundary**.
+Protection switches, thresholds, margins and timers remain keep-stock; `FFF99846` / `FFF8ABFD` are not supplied
+or forced. No hardware, live fault provocation, calibration patch, authentication stimulus, modified image
+or flashing is authorized.
+
 ## 6. Which DTCs drive which fail-safe limit
 
 "Drives" means: the DTC's cells are inputs to the flag that selects the limit. Cell addresses are Enabled =
@@ -215,7 +260,7 @@ DTC names and offsets are from the defs-derived table map.
 
 | Fail-safe limit or flag | DTCs | Enabled / Fail-Safe cells (mask) | Stock En / FS | Link evidence |
 |---|---|---|---|---|
-| Rev limit `0x107D0` via `FFF8926A` bit7 | P0087; P0088 branch routing pending | `0x4CAD4` / `0x63354` (`0x01`, `0x02`) | 1 / 1 each | STATIC + EMULATOR for bit7 -> limit (§3); P0088 threshold route PENDING |
+| Rev limit `0x107D0` via `FFF8926A` bit7 | P0087 / P0088 deviation group; P0088 deviation-high route proved in §5.3 | `0x4CAD4` / `0x63354` (`0x01`, `0x02`) | 1 / 1 each | STATIC + EMULATOR for bit7 -> limit (§3) and tested P0088 deviation-high -> bit7 (§5.3); absolute-high -> bit6 separately |
 | Rev limit `0x107D2` via `FFF892DA` bit1 | P062D, P2146 | `0x4CAD4` / `0x63354` (`0x04`); `0x4CAD6` / `0x63356` (`0x40`) | 1 / 1 each | STATIC + EMULATOR (§3) |
 | Rev limit `0x107D4` via `FFF892DA` bit2 | no known evaluator source; global activation unproven (§5.2) | - | - | STATIC + EMULATOR (§3) |
 | `FFF892DA` bit0 (readers not traced) | P1261, P1262, P1263, P1264 | `0x4CAD4` / `0x63354` (`0x08`-`0x40`) | 1 / 1 each | STATIC (setter `0x8F810`) |
@@ -301,12 +346,12 @@ fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_p
 
 | Cells | Stock | Protection it carries | Evidence | Rule |
 |---|---|---|---|---|
-| `0x107D0`, `0x107D2` | 6100 rpm | Rev limits for `FFF8926A` bit7 / `FFF892DA` bit1 predicates; P0088 routing pending | STATIC + EMULATOR | keep stock |
+| `0x107D0`, `0x107D2` | 6100 rpm | Rev limits for `FFF8926A` bit7 / `FFF892DA` bit1 predicates; P0088 deviation-high supplies bit7 in §5.3 | STATIC + EMULATOR | keep stock |
 | `0x107CC`, `0x107CE` | 100 rpm, 200 rpm | Hysteresis and floor of that limit | value STATIC; meaning DEFS | keep stock |
 | `0x107D4` | 6100 rpm | bit2-selected branch; global stock activation unproven | STATIC + EMULATOR for consumer/known-evaluator boundary | no reason to edit |
 | `0x1078C`, `0x107AC` | Nominal 95.3 % at the low end, 6.0 % at the high end | Main/model raw limp-cap selectors and ceilings | STATIC + EMULATOR (§5.1); physical response outside proof | keep stock |
 | `0x49DB4`, `0x49DB2` | 574 raw; nominal 50.8 psi per defs | Raw A/B rail-target selection | STATIC + EMULATOR (§5.2); physical units/response outside proof | keep stock |
-| `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | DEFS; threshold-to-flag routing PENDING | keep stock; re-check if target rail pressure is ever raised |
+| `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | STATIC + EMULATOR for raw conditions/counters/named-P0088 routes (§5.3); units/cadence remain unproven | keep stock; re-check if target rail pressure is ever raised |
 | Enabled and Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146 links); DEFS (others) | keep stock (both cells) |
 | P0400 / P0403 cells (`0x4CA82`, `0x63302` mask `0x10`; `0x4CAC8`, `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, `0x37C0B` bit6 | as §6.1 | Emissions monitors and EGR permit | STATIC | keep stock |
 | EGR reduction map `0x35156-0x35255`; speed minimum/hysteresis `0x35286` / `0x35287`; selected load upper bound/hysteresis `0x3511C` / `0x34930` | as §6.1; load 250 / 5 | Feed request-gated EGR target and permit conditions | STATIC + EMULATOR (CAMPAIGN EGRREQ / EGRVSS / EGRGATE) | keep stock |
