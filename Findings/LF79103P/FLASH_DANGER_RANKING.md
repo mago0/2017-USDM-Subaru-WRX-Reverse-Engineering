@@ -73,7 +73,7 @@ immobilizer-like key-authentication fuel cut (flag `FFF8ABFD` bit3 in RAM, logic
 | **FILM** (G-02: *Transient Fuel Film Target*, `0x03D0A6`) | Role now confirmed: a rise adds the difference to each cylinder's fuel, kept ×0.985 per injection (decay tables `0x3CFBB`, `0x3D00B`, `0x3CFFB`, undefined in the definitions); a fall never removes fuel in stock (lower limit `0x3D070`). Editing the target changes tip-in fuel size. | **CONFIRMED** (`CAMPAIGN.md` §4.1, STATIC + EMULATOR) |
 | **PEDAL** (D-62: *Accelerator Pedal Scaling*, `0x062AA6`) | Shapes pedal before Requested Torque maps (role inferred); editing also changes the second pedal channel → throttle response / pedal plausibility. | **CONFIRMED** (`CAMPAIGN.md` §4.1): shapes both pedal sensors; sensor 1's result is the Requested Torque pedal input; keep axis `0x62AE6` equal to `0x62AC6` |
 | **EGRREQ** (U-03: *EGR Target Rate Reduction Multiplier*, `0x035156`) | "When the request is active is not known"; shares the EGR-rate code with EGRVSS. | OPEN (groundwork: EGR-rate model located) |
-| **EGRVSS** (D-17: *EGR Enable Vehicle Speed Minimum*, `0x035286`) | Speed-signal role inferred; EGR-permitted logic (`FUN_0010922C`) already traced; sits next to the EGR-delete / timing question. | OPEN (groundwork: EGR-permitted function located) |
+| **EGRVSS** (D-17: *EGR Enable Vehicle Speed Minimum*, `0x035286`) | Inclusive minimum 2 km/h, held threshold 1 km/h using hysteresis `0x35287`; comparator state `FFF8522C` in `FUN_0010A02C`. Other permit gates and diagnostic bypass still apply. Keep both bytes stock. | CONFIRMED (two-tool + emulator: six boundary cases / 18 assertions; 5 byte checks; CAMPAIGN §4.1) |
 
 **DYNAMIC (needs live logging; read-only SSM is enough — see `LIVE_LOGGING_PROTOCOLS.md`):**
 

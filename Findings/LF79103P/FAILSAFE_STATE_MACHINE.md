@@ -196,7 +196,7 @@ Related EGR controls (not DTCs), from `CAMPAIGN.md` §4.1 BASETIMING:
 |---|---|---|---|---|
 | EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 | Clearing it forces EGR permit = 0 and so the EGR-off base-timing set. Caveats: a diagnostic bypass flag `FFF99846` bit1 (no writer found; not written in emulated boot, key-on, crank or run, `efd7581`) and task gating | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) |
 | Gate selector (undefined in defs; earlier called a "second EGR enable", corrected) | `0x37C0B` bit6 | 1 (byte `0x45`) | Not an enable. When set it only adds the condition `FFF8ABB6` <= `0xFA` to the permit, so clearing it makes permit easier, not harder | STATIC + EMULATOR (`egr_permit.spec`; CAMPAIGN §4.1 "WS3 dependencies") |
-| EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Speed gate inside `FUN_0010A02C` | STATIC, single tool (CAMPAIGN EGRVSS) |
+| EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Inclusive speed gate inside `FUN_0010A02C`: 2 km/h fresh, 1 km/h while `FFF8522C` is set; keep both bytes stock | STATIC + EMULATOR (`egrvss_d17.spec`, 18 assertions; CAMPAIGN EGRVSS) |
 
 The full EGR-enable permit is mapped by the harness thread (CAMPAIGN §4.1 "WS3 dependencies", `egr_permit.spec`, 48
 assertions) and is not repeated here. It includes fault-flag inhibits: `FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1 and `FFF88A3B` bit5 must be clear for EGR to be permitted. Which DTCs set those flags is open (§8). The EGRREQ setter of `FFF8B05E` bit5 is at `0x146C04` (CAMPAIGN, `b7da21f`).

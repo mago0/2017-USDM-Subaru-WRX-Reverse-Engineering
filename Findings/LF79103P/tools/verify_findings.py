@@ -161,6 +161,16 @@ check(words(0x31D0, "0501200004006000b1d30009660d05005aa536508b0d"),
 check(u16(0x1FFFE0) == 0x5AA5 and u16(0x1FFFE2) == 0x5AA5 and u32(0xA4DB4) == 0x1FFFE0 and u32(0xA4DB8) == 0x1FFFE2,
       "CHECKSUM: background check FUN_000A4C0C loads expected-sum words 0x1FFFE0/0x1FFFE2 (both 0x5AA5)")
 
+# EGRVSS / D-17 (emu/specs/egrvss_d17.spec)
+check(b[0x35286:0x35288] == bytes([2, 1]), "EGRVSS: stock minimum 0x35286 = 2, hysteresis 0x35287 = 1")
+check(words(0x108E30, "02909835") and words(0x108E34, "3e218000") and words(0x108E38, "2fe6"),
+      "EGRVSS: caller loads unsigned FFF99835 and pushes vehicle speed at 0x108E38")
+check(words(0x10A302, "0c80522c") and words(0x10A30A, "08305286"),
+      "EGRVSS: speed latch FFF8522C and calibration 0x35286 read in permit model")
+check(words(0x10A314, "3e02") and words(0x10A31E, "3e08") and words(0x10A330, "32818000") and words(0x10A336, "3e23"),
+      "EGRVSS: held threshold subtracts hysteresis with zero floor; fresh threshold is unsigned; speed cmp/ge")
+check(words(0x10A4A2, "08805224") and words(0x10A4C8, "60238088"),
+      "EGRVSS: comparator r2 stored to FFF8522C (FFF85224 + 8)")
 # EGR-enable permit and FFF893A0 bit0 path (emu/specs/egr_permit.spec, emu/specs/failsafe_bit0_path.spec)
 check(b[0x37C0B] & 0x40 != 0, "EGR permit: 0x37C0B bit6 set in stock (permit p3: adds FFF8ABB6 <= 0xFA; not a second enable)")
 check(words(0x12133A, "38092002"), "FAILSAFE bit0: 0x12133A bst.b #0,@(2,r8) stores FUN_00128DE4 output to FFF8919E bit0")
