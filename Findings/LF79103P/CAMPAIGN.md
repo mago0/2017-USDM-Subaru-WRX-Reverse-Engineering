@@ -304,6 +304,71 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
 
+#### START producer static trace - PARTIAL; creation branches not emulated - 2026-12-03
+
+The pointer-relative writers are `FUN_000E20FC` (primary selector `FFF8AC9A`)
+and `FUN_000E2020` (auxiliary/delay selector `FFF8AC9B`). Native caller
+`FUN_000D49D0` supplies the output pointer as argument 6: the callee-saved
+`r11 = FFF8ABC2` plus `0xD8` / `0xD9`. Calls are at `D508C` / `D5058`;
+byte stores through that pointer are at `E21BA` / `E20E6`. These are
+pointer-relative writes, not direct global assignments.
+
+**Static predicates, not physical scenarios.** In both calls, define the five
+boolean ABI inputs as A=`FFF893E3.4`, B=`FFF893E3.3`, C=`FFF88DB7.0`,
+D=`FFF81227.3`, E=`FFF81227.2`. The decoded primary rule is:
+
+| Predicate (first matching row) | Primary output |
+|---|---|
+| A or B | 3 |
+| C and not D and not E | 0 |
+| C and not D and E | 2 |
+| C and D and E | 1 |
+| Otherwise | Prior saved byte at `FFF845F0` |
+
+With stock byte `0x16496 = 0`, the auxiliary rule differs when A is true
+and B is false: it emits 4 rather than 3; otherwise it follows those
+predicates, retaining `FFF845ED` rather
+than `FFF845F0`. A retained byte is not range-checked here. These rules do
+not assign key-off, stall, first-start or special physical meanings to the
+input flags. The native counter/latch paths read byte `0x16496` (stock 0).
+Only the primary comparison branches reconverge on selector 3. In the
+auxiliary comparison path, unsigned old counter >= byte reaches selector 3
+(`E20B8` taken through `E20BE` / `E20C2`); otherwise it reaches selector 4
+(`E20BA`, delay slot `E20BC`). At stock 0 the comparison always passes;
+this does not remove the separate A-and-not-B override to 4. The byte is
+registered keep-stock; no nonstock value or physical time scale was tested.
+
+Static history context: `FUN_000D6C54` updates `FFF81227.3` via
+`FUN_000E52C8` and `.2` via `FUN_000E52F4`, with inputs including
+`FFF88DB8.1`, `FFF88DB7.0`, and `FFF8ABFE.6`. This identifies software
+bindings, **not** the contact/history meanings, task order, private-state
+reset lifetime, car reachability or physical scenario assignment.
+
+**Restricted emulator evidence:** `start_type_producer_static.spec` has
+12 cases / 72 assertions, all returned. Every current ABI input is zero;
+only ordinary saved selector bytes (0/1/2/3/4/255) and a scratch output
+sentinel are supplied. The cases prove pointer-output copy/retention and
+zero-input bookkeeping. Seeded saved selectors are **not nonzero creation
+proof**. Positive contact/history/request combinations, the whole caller,
+and authentication/key state were not exercised or supplied. Creation
+branches above remain **STATIC ONLY**, not emulator-confirmed lifecycle
+transitions.
+
+Five independent recursive graphs (`E20FC`, `E2020`, `E52C8`, `E52F4`,
+`D6C54`) agree on 403 reachable instruction records, with zero address,
+length or full-instruction mismatches and no KNOWN-SZ exceptions. All five
+catalog screens and five exact-fragment screens are clean. Permanent
+artifacts are `data/start_type_producer_static_{crosscheck.tsv,
+crosscheck_ranges.txt,flow_agreement.csv}`; six verifier bindings pin the
+native callers, stores, predicates, history helpers and comparison byte.
+
+**Status remains PARTIAL.** This locates the writer and decodes its raw
+creation predicates, but does not establish unforced nonzero lifecycle
+creation or the physical scenarios. All 12 START D2 statuses and generated
+plan files remain unchanged, **NOT STARTED**. No live protocol, ROM edit,
+key-state forcing or blanket RAM initialization was performed.
+
+
 #### REVCUT / fail-safe reset cross-reference review - docs only - 2026-12-03
 - Reviewed integrated [dfd9fbb](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/dfd9fbb5bd553a2ef83487b2d0bf77953a856045). `FAILSAFE_STATE_MACHINE.md` §3.3 and its §6.2 handling matrix now link the proven local reset contract and distinguish it from the fail-safe rev-limit selector. The danger overview links the same boundary; no new decoding, source change or calibration hypothesis is added.
 - Reset is raw RPM <=reset AND MAP <reset ceiling only when activation does not take priority. Stock entry=reset=34304 means equality activates; effective clearing requires RPM <=34303 and MAP <39603. MAP equality holds the latch. Native caller/output and competing-request bounds are retained.
@@ -1332,7 +1397,7 @@ Not part of the current static round. Protocols for START / OCV / TGV are writte
 |---|---|---|---|---|---|---|
 | `OCV` | 8 | D-01 … D-08 | DYNAMIC | D2 | **NOT STARTED** | Protocol written (§4). |
 | `TGV` | 2 | D-18, D-19 | DYNAMIC | D2 | **NOT STARTED** | Protocol written (§3). |
-| `START` | 12 | D-21 … D-55 | DYNAMIC | D2 | **NOT STARTED (D2)**; static pre-step **PARTIAL** | Primary consumer bindings proven: fuel/initial-idle selector `FFF8AC9A` versus separate `FFF8AC9B` delay/auxiliary input; 31 cases / 114 assertions, 1,661 two-tool records and eight byte checks (§4.1 START consumers). Nonzero producer, lifecycle scenarios and physical response remain unproven. No live protocol executed. |
+| `START` | 12 | D-21 … D-55 | DYNAMIC | D2 | **NOT STARTED (D2)**; static pre-step **PARTIAL** | Primary consumer bindings proven: fuel/initial-idle selector `FFF8AC9A` versus separate `FFF8AC9B` delay/auxiliary input; 31 cases / 114 assertions, 1,661 two-tool records and eight byte checks (§4.1 START consumers). Pointer-relative writers are now located statically; creation-branch execution, input/lifecycle meanings and physical response remain unproven (§4.1 START producer static trace). No live protocol executed. |
 | `AC` | 16 | D-36 … D-51 | DYNAMIC | D2 | **NOT STARTED** |  |
 | `ALT` | 4 | D-52, D-53, D-54, D-81 | DYNAMIC | D2 | **NOT STARTED** |  |
 | `IDLELEARN` | 1 | D-59 | DYNAMIC | D2 | **NOT STARTED** |  |
