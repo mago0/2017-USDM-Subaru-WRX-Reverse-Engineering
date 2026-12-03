@@ -43,7 +43,7 @@ All rows are **DEFS** unless the Evidence column says otherwise.
 |---|---|---|---|
 | Per-DTC *Enabled* cell | `0x4CA70` + offset, bit mask | per DTC | 1 = the code can set and report. 0 = it never sets (its monitor still runs). |
 | Per-DTC *Fail-Safe* cell | `0x632F0` + offset (= Enabled + `0x16880`) | per DTC; 119 of 228 defs-mapped DTC bits set | 1 = a failed test raises the fail-safe request. The defs say what that request limits is "not yet decoded". |
-| Fail-Safe Rev Limit (Rail Pressure Fault) | `0x107D0` | 31232 = 6100 rpm | Above it, fuel to all cylinders is cut while a rail-pressure fault is active. |
+| Fail-Safe Rev Limit (Rail Pressure Fault) | `0x107D0` | 31232 = 6100 rpm | DEFS describes cylinder-wide cut above this limit. Software selection requires `FFF8926A` bit7; P0088 threshold routing is pending proof (§3). |
 | Fail-Safe Rev Limit (Injector Driver Fault) | `0x107D2` | 31232 = 6100 rpm | Same, while an injector-driver fault has put the fuel system in its low-pressure fail-safe. |
 | Fail-Safe Rev Limit (Unused Fault Flag) | `0x107D4` | 31232 = 6100 rpm | Tied to a flag nothing sets; no effect in stock. **STATIC + EMULATOR agree (§3).** |
 | Fail-Safe Rev Limit Hysteresis | `0x107CC` | 512 = 100 rpm | How far rpm must fall below an active limit before fuel returns. |
@@ -52,8 +52,8 @@ All rows are **DEFS** unless the Evidence column says otherwise.
 | Throttle Limit (Injector Circuit Fault) | `0x107AC`, 16 cells by rpm | identical to `0x1078C` | Limp throttle cap while an injector or injector-driver fault (P1261-P1264, P2146, P062D) is set. |
 | Rail Pressure Fail-Safe Target A | `0x49DB4` | 574 = 50.8 psi | Rail pressure target while an injector-driver fault (P062D / P2146) is active. |
 | Rail Pressure Fail-Safe Target B | `0x49DB2` | 574 = 50.8 psi | Second target; the lower of A and B is used. Defs: nothing found that activates it. |
-| P0088 Rail Pressure High Limit | `0x62BB8` | 24590 = 2175.6 psi | P0088 trips above this value plus 2.5 MPa hysteresis for ~2 s and triggers fail-safe. |
-| P0088 Rail Pressure Deviation Limit | `0x62BCA` | 9836 = 870.2 psi | How far actual may exceed target (~10 s) before P0088 sets. |
+| P0088 Rail Pressure High Limit | `0x62BB8` | 24590 = 2175.6 psi | P0088 trips above this value plus 2.5 MPa hysteresis for ~2 s and triggers fail-safe (DEFS). Its route to the rev-limit flags is pending harness proof; P0088 does not imply unconditional selection of `0x107D0`. |
+| P0088 Rail Pressure Deviation Limit | `0x62BCA` | 9836 = 870.2 psi | How far actual may exceed target (~10 s) before P0088 sets (DEFS). Threshold-to-flag routing is pending harness proof. |
 
 The throttle-cap axis is `0x2B894` (shared by both tables); read as uint16 × 0.1953125 it gives 400, 800 … 4800, 5600,
 6400, 7200, 8000 rpm (*inferred* scaling: the defs give the axis label "Engine Speed" only).
@@ -72,13 +72,15 @@ Source: `CAMPAIGN.md` §4 row FAILSAFE and §4.1 "FAILSAFE / U-06"; cross-decode
 |---|---|
 | The rev-limit selector is `0xD09BC`, called at `0xD322C` from the base-timing caller `0xD29F0`. | STATIC |
 | The selector is **not** driven by the shared flag `FFF893A0` (bit0, bit1 or any bit). Setting `FFF893A0` to `0x01`, `0x02` or `0xFF` changes no write of the caller. | STATIC + EMULATOR (`sel_893a0_*`) |
-| Input `FFF8926A` bit7 selects limit `0x107D0`. The bit is set by evaluator `FUN_0008E7EA` from the P0087 / P0088 group (`0x4CAD4` bits 0, 1) combined with live flags at `FFF8A17E`. | STATIC + EMULATOR (`sel_8926a_bit7`) |
+| Input `FFF8926A` bit7 selects limit `0x107D0`. This proves the flag-to-selector contract, not that either P0088 threshold always asserts bit7. The absolute-high/deviation-high routing is pending integrated harness proof. | STATIC + EMULATOR for bit7 -> limit (`sel_8926a_bit7`); threshold routing PENDING |
 | Input `FFF892DA` bit1 selects limit `0x107D2`. The bit is set by the same evaluator from the P062D / P2146 group (`0x4CAD4` bit 2, `0x4CAD6` bit 6) combined with `FFF8A107` / `FFF8A292`. | STATIC + EMULATOR (`sel_892da_bit1`) |
 | Input `FFF892DA` bit2 selects limit `0x107D4`, but no code sets that bit, so `0x107D4` is dead in stock. The evaluator sets `FFF892DA` bits 0, 1 and 3 only, even with every input forced to `0xFF`. | STATIC + EMULATOR (`sel_892da_bit2`, `ev_all_inputs_set`, `ev_bit2_preserved`, `ev_stock_dtc_live`) |
 | Applied limit = the minimum of the limits of the active faults, never lower than idle target + `0x107CE`. With no fault active the limit is `0xFFFF` (no limit). | STATIC + EMULATOR (`sel_base`: outputs `FFF8B55E` / `FFF8B560` = `0xFFFF`) |
 | Hysteresis value `0x107CC` = 100 rpm. Its use as "fall below limit before fuel returns" is the defs' description. | value STATIC; meaning DEFS |
 | The evaluator runs its flag logic only when `FFF99809` bit3 is set or the byte `FFF8B251` = `0xA5`; otherwise it clears its flag bytes. | STATIC (entry gate literal `0x8E914` / `0x8E918`); EMULATOR (spec header) |
 | The selector also reads `FFF891BC` bit2 and a local argument; their role is not documented here. | STATIC (input list only) |
+
+**P0088 qualification - pending threshold proof.** The confirmed selector assertion is bit7 -> `0x107D0`, not P0088 -> `0x107D0`. The absolute-high threshold `0x62BB8` and deviation-high threshold `0x62BCA` must be distinguished before attributing their flag routes. Keep both thresholds and the DTC protection cells stock.
 
 ### 3.1 State diagram (parameter level)
 
@@ -91,7 +93,7 @@ stateDiagram-v2
     NoFault: No fail-safe limit\napplied limit = 0xFFFF
     Limited: Fail-safe limit active\nlimit = min(active of 0x107D0, 0x107D2, 0x107D4)\nfloor = idle target + 0x107CE
     Cut: rpm above limit\nfuel cut (DEFS)
-    NoFault --> Limited: FFF8926A.7 set (P0087/P0088 group)\nor FFF892DA.1 set (P062D/P2146 group)\n[FFF892DA.2 never set in stock]
+    NoFault --> Limited: FFF8926A.7 set (rail branch; P0088 routing pending)\nor FFF892DA.1 set (P062D/P2146 group)\n[FFF892DA.2 never set in stock]
     Limited --> Cut: rpm > limit (DEFS)
     Cut --> Limited: rpm < limit - 0x107CC (100 rpm) (DEFS)
     Limited --> NoFault: all input flags clear\n(clear path not documented, see §8)
@@ -112,7 +114,7 @@ flowchart LR
     ST --> EV
     L1[live FFF8A17E] --> EV
     L2[live FFF8A107 / FFF8A292] --> EV
-    EV -->|P0087/P0088| F926A7[FFF8926A bit7]
+    EV -->|bit7 predicate; P0088 routing pending| F926A7[FFF8926A bit7]
     EV -->|P062D/P2146| F892DA1[FFF892DA bit1]
     EV -->|P1261-P1264| F892DA0[FFF892DA bit0]
     EV --> F892DA3[FFF892DA bit3]
@@ -213,7 +215,7 @@ DTC names and offsets are from the defs-derived table map.
 
 | Fail-safe limit or flag | DTCs | Enabled / Fail-Safe cells (mask) | Stock En / FS | Link evidence |
 |---|---|---|---|---|
-| Rev limit `0x107D0` via `FFF8926A` bit7 | P0087, P0088 | `0x4CAD4` / `0x63354` (`0x01`, `0x02`) | 1 / 1 each | STATIC + EMULATOR (§3) |
+| Rev limit `0x107D0` via `FFF8926A` bit7 | P0087; P0088 branch routing pending | `0x4CAD4` / `0x63354` (`0x01`, `0x02`) | 1 / 1 each | STATIC + EMULATOR for bit7 -> limit (§3); P0088 threshold route PENDING |
 | Rev limit `0x107D2` via `FFF892DA` bit1 | P062D, P2146 | `0x4CAD4` / `0x63354` (`0x04`); `0x4CAD6` / `0x63356` (`0x40`) | 1 / 1 each | STATIC + EMULATOR (§3) |
 | Rev limit `0x107D4` via `FFF892DA` bit2 | none (bit never set) | - | - | STATIC + EMULATOR (§3) |
 | `FFF892DA` bit0 (readers not traced) | P1261, P1262, P1263, P1264 | `0x4CAD4` / `0x63354` (`0x08`-`0x40`) | 1 / 1 each | STATIC (setter `0x8F810`) |
@@ -295,12 +297,12 @@ fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_p
 
 | Cells | Stock | Protection it carries | Evidence | Rule |
 |---|---|---|---|---|
-| `0x107D0`, `0x107D2` | 6100 rpm | Fail-safe rev limit for rail-pressure and injector-driver faults | STATIC + EMULATOR | keep stock |
+| `0x107D0`, `0x107D2` | 6100 rpm | Rev limits for `FFF8926A` bit7 / `FFF892DA` bit1 predicates; P0088 routing pending | STATIC + EMULATOR | keep stock |
 | `0x107CC`, `0x107CE` | 100 rpm, 200 rpm | Hysteresis and floor of that limit | value STATIC; meaning DEFS | keep stock |
 | `0x107D4` | 6100 rpm | none in stock | STATIC + EMULATOR | no reason to edit |
 | `0x1078C`, `0x107AC` | Nominal 95.3 % at the low end, 6.0 % at the high end | Main/model raw limp-cap selectors and ceilings | STATIC + EMULATOR (§5.1); physical response outside proof | keep stock |
 | `0x49DB4`, `0x49DB2` | 574 raw; nominal 50.8 psi per defs | Raw A/B rail-target selection | STATIC + EMULATOR (§5.2); physical units/response outside proof | keep stock |
-| `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | DEFS | keep stock; re-check if target rail pressure is ever raised |
+| `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | DEFS; threshold-to-flag routing PENDING | keep stock; re-check if target rail pressure is ever raised |
 | Enabled and Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146 links); DEFS (others) | keep stock (both cells) |
 | P0400 / P0403 cells (`0x4CA82`, `0x63302` mask `0x10`; `0x4CAC8`, `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, `0x37C0B` bit6 | as §6.1 | Emissions monitors and EGR permit | STATIC | keep stock |
 | EGR reduction map `0x35156-0x35255`; speed minimum/hysteresis `0x35286` / `0x35287`; selected load upper bound/hysteresis `0x3511C` / `0x34930` | as §6.1; load 250 / 5 | Feed request-gated EGR target and permit conditions | STATIC + EMULATOR (CAMPAIGN EGRREQ / EGRVSS / EGRGATE) | keep stock |
