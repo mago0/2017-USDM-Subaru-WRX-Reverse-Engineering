@@ -366,11 +366,11 @@ Two-tool evidence is Ghidra SLEIGH + Capstone over `8e7ea-8f62c` (1,662 instruct
 
 ### 6.2.1 Detection boundary and stock cell ledger
 
-**Detection is not the same as handling an existing status.** The integrated [EGR consumer proof](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/6b360a26ae147155c08a644ac6c92fc6d542dd61) and the 18-case / 60-assertion fixture above start from synthetic current-status bits. They prove the evaluator/permit/cam paths, not the EGR monitors' sensor-to-fault decisions.
+**Detection is not the same as handling an existing status.** The integrated [EGR consumer proof](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/6b360a26ae147155c08a644ac6c92fc6d542dd61) and the 18-case / 60-assertion fixture above start from synthetic current-status bits. They prove status-consumer flag behavior and task-argument wiring, with the separate permit/cam contracts cited above, not the EGR monitors' sensor-to-fault decisions.
 
 | Monitor label from the definitions | Proven status-consumer input | Detection contract not established by the cited proof |
 |---|---|---|
-| P0400 EGR Flow | `FFF81372` bit4; its direct EGR inhibit and separate masked shared-flag path are described above | Which measured/modelled flow quantity, comparison, threshold, qualification and debounce generate the status; whether physical EGR absence generates it in a particular calibration/operating state |
+| P0400 EGR Flow | `FFF81372` bit4; its direct permit-inhibit contribution and separate masked shared-flag path are described above | Which measured/modelled flow quantity, comparison, threshold, qualification and debounce generate the status; whether physical EGR absence generates it in a particular calibration/operating state |
 | P0403 EGR Control Circuit | `FFF813B8` bit2; stock Enabled filters the inhibit contribution, not its separate Fail-Safe-mask contribution | Which electrical observation, threshold, qualification and debounce generate the status; actual monitor execution, retention and readiness with stock Enabled = 0 or an unidentified third-party calibration |
 
 These detection and live-state questions remain **UNDECIDABLE-STATIC within the cited evidence**. The EGR-active detector `FUN_0010A4D4` and output `FFF8ADD1` bit7 in `egr_timing_path.md` describe permit/rate-dependent software state; that result is not a P0400/P0403 fault-detection contract or a measurement of actual EGR flow. Neither a missing valve nor an absent reported code identifies the monitor or timing-map state.
