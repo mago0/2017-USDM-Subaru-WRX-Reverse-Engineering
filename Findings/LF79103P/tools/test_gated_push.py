@@ -88,6 +88,10 @@ esac
         'data/revcut_reset_crosscheck_ranges.txt',
         'data/revcut_reset_flow_agreement.csv',
         'emu/specs/revcut_reset.spec',
+        'data/start_type_consumers_crosscheck.tsv',
+        'data/start_type_consumers_crosscheck_ranges.txt',
+        'data/start_type_consumers_flow_agreement.csv',
+        'emu/specs/start_type_consumers.spec',
     ]
     for path in integration_paths:
         cases.extend([
@@ -97,7 +101,7 @@ esac
             ('integration tip moved ' + path, [path], False, 'BASE', 'OTHER'),
         ])
     cases.append(('mixed unapproved file', integration_paths + ['tools/write_pipeline/pipeline.py'], False, 'BASE', 'BASE'))
-    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd', 'feb6fb2', 'ec92d1a', '5cee064', '0c68d81', '6af26b0', 'dfd9fbb']:
+    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd', 'feb6fb2', 'ec92d1a', '5cee064', '0c68d81', '6af26b0', 'dfd9fbb', '09d7515']:
         changed = subprocess.check_output(['git', 'diff-tree', '--no-commit-id', '--name-only', '-r', commit], text=True).splitlines()
         assert all(p.startswith(prefix) for p in changed)
         cases.append(('actual commit ' + commit, [p.removeprefix(prefix) for p in changed], True, 'BASE', 'BASE'))
@@ -107,6 +111,7 @@ esac
         ('unapproved rail-target artifact', ['data/failsafe_rail_targets_unapproved.csv'], False, 'BASE', 'BASE'),
         ('unapproved P0088 artifact', ['data/failsafe_p0088_unapproved.csv'], False, 'BASE', 'BASE'),
         ('unapproved REVCUT artifact', ['data/revcut_reset_unapproved.csv'], False, 'BASE', 'BASE'),
+        ('unapproved START artifact', ['data/start_type_consumers_unapproved.csv'], False, 'BASE', 'BASE'),
         ('unapproved protection CSV', ['data/other_cells.csv'], False, 'BASE', 'BASE'),
         ('unapproved test code', ['tools/unapproved.py'], False, 'BASE', 'BASE'),
         ('failsafe parent mismatch', ['data/keep_stock_cells.csv'], False, 'OTHER', 'BASE'),
