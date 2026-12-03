@@ -99,6 +99,8 @@ stateDiagram-v2
     Limited --> NoFault: all input flags clear\n(clear path not documented, see §8)
 ```
 
+The cut/restore arrows above are the **DEFS** description, not measured injector events. The separate REVCUT reset contract in [§3.3](#33-revcut-reset-and-fail-safe-boundary) does not establish actual fuel return or elapsed cut duration; those remain **UNDECIDABLE-STATIC**.
+
 ### 3.2 DTC to flag to consumer
 
 ```mermaid
@@ -134,6 +136,29 @@ flowchart LR
 Edges from the evaluator to `FFF8926A` / `FFF892DA` and from those flags to the selector are STATIC + EMULATOR. The
 `FFF893A0` edges are STATIC (`can_diag.md` §3). C1-C3 are STATIC for the read site. C4 is STATIC + EMULATOR
 (`emu/specs/failsafe_bit0_path.spec`). The physical role of every consumer is open or *inferred* (§4).
+
+### 3.3 REVCUT reset and fail-safe boundary
+
+The integrated [dfd9fbb](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/dfd9fbb5bd553a2ef83487b2d0bf77953a856045) proof concerns the separate numeric REVCUT component `FUN_000C9EC4`, called by `FUN_000CD818`. It updates local latch `FFF840C5` and output slot `FFF8B492`; it is not the fail-safe selector `FUN_000D09BC` and its `FFF8B55E` / `FFF8B560` outputs in §3.
+
+For the stock full-pair selection, let `r` and `m` be the unsigned raw RPM and MAP inputs. Activation has priority:
+
+```text
+if r >= entry:
+    latch = 1
+elif r <= reset and m < MAP_reset:
+    latch = 0
+otherwise:
+    retain the prior latch
+```
+
+Thus reset requires RPM at or below reset **AND** MAP strictly below the reset ceiling, on the non-activation path. Entry word `0x2431C` and reset word `0x2431A` both equal 34304 stock; MAP ceiling `0x243E2` is 39603 raw. At RPM input 34304, activation wins even with low MAP. The effective stock clear edge is RPM <=34303 with MAP <39603. MAP equality holds an existing latch; high MAP alone does not activate an inactive latch. The definitions' nominal RPM labels are not a new physical-unit measurement.
+
+The caller supplies RPM from `FFF8D424` and MAP from `FFF89384`. Clearing this latch does not remove the component's other request (`FFF8ABDB` bit6); the proof establishes conditional numeric output/replacement behavior, not a universal cap or an injector mask. **Actual fuel return and cut duration remain UNDECIDABLE-STATIC** within this boundary. Invocation sequences are not elapsed-time samples; downstream actuation, scheduler cadence and real RPM/MAP trajectories are not established.
+
+**P0088 interaction supported by the evidence.** Section 5.3's matched absolute-high chain sets `FFF8926A` bit6, while deviation high sets bit7; both set current P0088. Bit7 supplies the known `0x107D0` fail-safe selector predicate. A P0088 label alone is therefore not one uniform rev-limit/cut action. The cited proofs do not establish that REVCUT latch clearing releases those fail-safe predicates, that bit6 lacks later/indirect protections, or which mechanism dominates a real combined event. Nominal limit values alone do not prove global ordering, fuel return or cut duration.
+
+Evidence: `emu/specs/revcut_reset.spec`, 69 cases / 274 assertions; `data/revcut_reset_crosscheck.tsv`, `data/revcut_reset_crosscheck_ranges.txt` and `data/revcut_reset_flow_agreement.csv`, two selected graphs / 2,610 compared records / zero disagreements. `CAMPAIGN.md` §4.1 REVCUT records the native-read, caller-slot and hold-band limits. Keep all paired RPM, speed-mode, MAP and other protection controls stock. No calibration edit, physical fault test or flash authorization follows.
 
 ## 4. The shared fail-safe flag `FFF893A0`
 
@@ -310,6 +335,7 @@ Keep the following control and protection paths distinct; distinct observed sele
 | EGR Enable / gate selector | `0x37C0A` bit5 participates in the permit chain; `0x37C0B` bit6 selects the extra load condition, not a second enable. Conditional timing consequences are in `egr_timing_path.md` | Neither switch erases existing DTC state. Bypass `FFF99846` bit1, task freshness and the independent pedal-released branch prevent an unconditional map guarantee |
 | Stock limp-cap curves | [§5.1](#51-stock-mainmodel-limp-cap-curves) proves main/model selection of `0x1078C` by `FFF891BC` bits2/4 and `0x107AC` by `FFF892DA` bit3 | These are selected-branch raw ceilings, not forced minimum openings or a measured actuator response. Named-DTC provenance remains incomplete; matching shared-calibration main/model outputs does not validate an edit |
 | Rail-target A/B scalars | [§5.2](#52-stock-fail-safe-rail-target-selector) proves A `0x49DB4` / B `0x49DB2` from `FFF892DA` bits1/2 to raw output `FFF8C062`; both predicates use the unsigned minimum | This is target replacement, not a proven ceiling against every normal target. Global B activation, absolute pressure units and physical regulation remain unproven; post-selector controls stay stock |
+| Normal REVCUT latch reset | [§3.3](#33-revcut-reset-and-fail-safe-boundary) requires the non-activation path, raw RPM <=reset **AND** raw MAP <reset ceiling; activation wins at stock RPM equality | A local latch clear is not proof of fuel return or cut duration. Other requests and the distinct P0088 bit6/bit7 routes remain separate proof boundaries; combined physical ordering is unproven |
 
 The limp-cap selectors above are not the EGR inhibit `FFF891B8` bit7 or the shared cam-path flag `FFF893A0` bit0. Do not infer that clearing EGR status clears those cap selectors or that the injector aggregate clears only at key-off. In the tested evaluator sequences, an already-set injector bit3 persists after its source inputs clear while evaluation stays active; pressure bits are recomputed (§5.1). These are bounded software contracts, not an exhaustive no-interaction proof. Keep both curves and their shared conversion words stock.
 
