@@ -324,14 +324,18 @@ D=`FFF81227.3`, E=`FFF81227.2`. The decoded primary rule is:
 | C and D and E | 1 |
 | Otherwise | Prior saved byte at `FFF845F0` |
 
-The auxiliary rule differs when A is true and B is false: it emits 4 rather
-than 3; otherwise it follows those predicates, retaining `FFF845ED` rather
+With stock byte `0x16496 = 0`, the auxiliary rule differs when A is true
+and B is false: it emits 4 rather than 3; otherwise it follows those
+predicates, retaining `FFF845ED` rather
 than `FFF845F0`. A retained byte is not range-checked here. These rules do
 not assign key-off, stall, first-start or special physical meanings to the
-input flags. The native counter/latch paths read byte `0x16496` (stock 0),
-but their comparison branches reconverge on the same selector result in
-these functions. The byte is registered keep-stock; no nonstock value or
-physical time scale was tested.
+input flags. The native counter/latch paths read byte `0x16496` (stock 0).
+Only the primary comparison branches reconverge on selector 3. In the
+auxiliary comparison path, unsigned old counter >= byte reaches selector 3
+(`E20B8` taken through `E20BE` / `E20C2`); otherwise it reaches selector 4
+(`E20BA`, delay slot `E20BC`). At stock 0 the comparison always passes;
+this does not remove the separate A-and-not-B override to 4. The byte is
+registered keep-stock; no nonstock value or physical time scale was tested.
 
 Static history context: `FUN_000D6C54` updates `FFF81227.3` via
 `FUN_000E52C8` and `.2` via `FUN_000E52F4`, with inputs including
