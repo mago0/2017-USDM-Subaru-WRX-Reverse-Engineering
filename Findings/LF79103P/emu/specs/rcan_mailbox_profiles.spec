@@ -2161,3 +2161,16 @@ expect 0xFFF9BFD4 4 0x1F7618
 expectreg r0 255
 expectend RETURNED
 end
+
+# Read-only native predicate prefix only. Every path stops before its first initialization instruction.
+# No RAM/MMIO seed, call, table copy, CAN init/selftest, ROM change, or selector/key/auth forcing.
+case factory_profile_predicate_read_only
+pc 0x1D2F8C
+stopat 0x1D2F9A
+stopat 0x1D2FB8
+stopat 0x1D2FD4
+stopat 0x1D2FEC
+expectreg pc 0x1D2F9A
+expectreg r6 0x3EFAB
+expectend STOPAT
+end

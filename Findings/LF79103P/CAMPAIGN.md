@@ -307,6 +307,59 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
 
+#### RCAN profile caller - factory predicate resolved; activation remains blocked-on-car - 2026-12-03
+
+`FUN_001D2F8C` selects the byte passed to `FUN_001D328C`, which installs
+profile-dependent RAM records, calls `FUN_001EDE2C`, then reaches the
+previously proven pointer setter through thunk `001D2454`. The selector
+comes from **ROM byte `3EFAB`**, via literal `1D3004`, not from a live ABI
+argument at this entry. Native bit tests have this priority:
+
+| ROM byte predicate, first matching row | Profile argument |
+|---|---|
+| bit3 set | 0 |
+| bit3 clear, bit4 set | 1 |
+| bits3/4 clear, bit2 set | 2 |
+| bits3/4/2 clear | 3 |
+
+The fallback reads bit7 but does not branch on it. No physical names are
+assigned to these bits. Stock byte `53` hex has bit3 clear and bit4 set,
+so **entry to this factory path selects profile1**, whose mailbox table
+is `1F7818`. The byte is unmapped in the definition table and is now
+registered keep-stock, with no unit conversion or ROM modification.
+
+`1D328C` selects ROM record sources `1F7A18/1F7F18/1F7C18/1F7D18` for
+arguments0/1/2/3. It copies byte0 and longword4 of 32 eight-byte records to
+`FFF9BFE8`, not every padding byte. `1EDE2C` is **not a harmless barrier**;
+its guarded path writes CAN mailbox MMIO test patterns. Neither function
+was executed. No CAN initialization or self-test was run, no `FFF82009`
+or key/auth state was supplied, and no register or table was patched.
+
+**Evidence:** the combined `rcan_mailbox_profiles.spec` now has 271 cases /
+813 assertions. Its original 270 pure selector/thunk/retention cases are
+unchanged. One new case enters only the read-only predicate prefix and
+stops at `1D2F9A`, before the first initialization instruction. All four
+branch-block boundaries are STOPAT guards. The factory path executes five
+ROM-read/test/branch instructions, with **zero writes, zero RAM inputs,
+zero I/O reads and zero stubs**. Alternative ROM-byte patterns are decoded
+**STATIC ONLY**, not tested by forbidden ROM overrides.
+
+Five independent recursive graphs cover 597 instructions; with the
+three-instruction thunk, full semantic comparison covers 600 records,
+zero mismatches / KNOWN-SZ exceptions. All six catalog and six exact-fragment
+screens pass. Existing RCAN comparison artifacts are expanded; the four
+mailbox-profile CSV inventories remain unchanged. Three new verifier checks
+bind the ROM source, caller predicates and unexecuted initializer/self-test
+bodies in addition to the earlier six profile bindings.
+
+**Remaining boundary:** this is a conditional factory choice, not proof
+that the car entered this path or currently uses the RAM-pointer branch.
+Actual `FFF82009`, `FFF9BFD4`, installed mailbox state and the association
+with `FFF8917D` / `FFF89186` remain **blocked-on-car**. The bounded caller
+pass stops here; it does not run boot/init or force those states. Required
+observations and the other remaining physical/unit gates are collected in
+§7.3. No question-status overlay or `functions.csv` entry changes.
+
 #### RCAN mailbox-pointer profiles - bounded static provenance - 2026-12-03
 
 The §7 RAM mailbox-table question has a permitted static continuation.
@@ -332,7 +385,7 @@ global selector were **not** executed or forced. Which profile runs on the
 car, bus/channel wiring, and the VDC `FFF8917D` / `FFF89186` buffer-to-frame
 association remain unproven. VDC/CAN370/CAN280 question statuses do not change.
 
-**Evidence:** `emu/specs/rcan_mailbox_profiles.spec` has 270 cases / 810
+**Initial profile evidence:** `emu/specs/rcan_mailbox_profiles.spec` had 270 cases / 810
 assertions, all returned. All 256 byte inputs exercise only the pure setter;
 six matched cases exercise its thunk, and eight additional invalid-input
 cases retain each of the four previously selected profile pointers. Valid selectors store their exact
@@ -348,8 +401,8 @@ flow_agreement.csv}`. Six byte checks bind native code, pointer pools and
 all four stock configuration tables. These protocol tables remain stock
 and outside the calibration editor's whitelist.
 
-The exported thunk still takes a caller-supplied byte; this pass does not
-establish its runtime value. A separately authorized read-only record of
+The exported thunk takes a byte. The later caller pass above establishes
+the factory ROM-derived choice, not its actual execution. A separately authorized read-only record of
 `FFF82009`, `FFF9BFD4` and the active mailbox configuration, synchronized
 with passive CAN and the two VDC receive buffers, is needed to connect
 this static inventory to the car. Register-read side effects must be
@@ -1626,6 +1679,9 @@ Not part of the current static round. Protocols for START / OCV / TGV are writte
 
 ## 7. Still open / next
 
+Current bounded-round status and remaining measurement requirements are in §7.3.
+The dated setup plans below are retained history, not a declaration that S0/D0 are still unbuilt.
+
 **Calibration unknowns** — the 107-item plan (§4–§5 above); highest priority per `FLASH_DANGER_RANKING.md`:
 SCALE255, BASETIMING, FUEL_ROLE, DAM (Tier 1); FAILSAFE, MONITOR, PEDALLIM (Tier 2).
 
@@ -1842,6 +1898,59 @@ FOSS tools only, no upstream PRs, no personal or machine-specific identifiers in
 
 A parked earlier draft of a pyghidra-based harness is on branch `harness/d0-pyghidra-wip` (superseded by `emu/`; not to be
 merged without the owner's decision).
+
+### 7.3 Bounded-round closeout and remaining evidence gates - 2026-12-03
+
+The queued calibration STATIC clusters in §4 now have bounded verdicts;
+none remains NOT STARTED. The caller pass resolves the factory mailbox
+choice, but actual activation bottoms out at runtime state. S0 covers all
+1,539 tables in the current function inventory; the offline pipeline passes
+48/48 tests. This is **not** exhaustive firmware/peripheral coverage or
+clearance to edit/flash. Existing ISR, register and metadata gaps remain
+listed in §7 / `rcan_registers.md` §6, not relabelled as car-only questions.
+
+The following are the remaining car/physical or UNDECIDABLE-STATIC gates,
+not a new work queue or permission to collect data. Use existing recordings
+or a separately authorized read-only plan, verified logger mappings and a
+common timestamp. No induced knock, fault, limiter bounce, stall, traction
+event, diagnostic clear, key/auth manipulation, calibration edit or flash
+is authorized. Register-read side effects need review. Unknown logger
+addresses or insufficient timing resolution are blockers, not assumptions.
+
+| Item still bounded or blocked | Exact additional evidence needed |
+|---|---|
+| Parked `FFF99846.1`; BASETIMING / CAM physical regime | Read-only, time-aligned status bit, `FFF8938A.7` / `FFF892DB.6` task gates, EGR permit / `FFF8ADD1.7` active flag, `FFF8AE6E.7` cam latch, and independently identified target/actual cam angles. This can establish current regime, not identify an unknown writer from absence. No forcing bit1 or key state. |
+| START D-21/D-22/D-25-D-33/D-55 | Existing or separately approved normal-start records of `FFF8AC9A` and separate `FFF8AC9B`, source flags `FFF893E3.4/.3`, `FFF88DB7.0`, `FFF81227.3/.2`, saved selectors `FFF845F0/ED`, RPM and temperatures, with independently known key/starter/engine-event times. Incidental-stall history only, never a provoked stall. |
+| SCALE255 D-23/D-24, per-table /255-vs-/256 allocation | **No aggregate car measurement uniquely settles this.** Require an independent unity/absolute-scale anchor for one factor, or an independently interpretable per-stage signal. Logging the same composite conversion cannot separate commuting gain labels; existing arithmetic/blend proof stands. |
+| GKWH D-66 absolute x/32 = g/kWh | Pair raw C mirrors `FFF85828/30/32` and power channel `FFF85846` with independently calibrated fuel-mass rate and delivered power at matched operating points. ECU-model torque or injector pulse width alone is not an independent mass/energy anchor; authoritative matching metadata is an alternative. |
+| VDC D-65 / RCAN runtime configuration | Read `FFF82009`, `FFF9BFD4` and active mailbox configuration without changing them; synchronize passive full CAN frames with `FFF8917D`, `FFF89186` and raw request/estimate. Establish actual frame/buffer identity, not merely candidate IDs present in profiles1/3. Bus wiring/bit rate need independently verified bus/register evidence. |
+| FAILSAFE U-06, P0088 and protection physical response | Existing naturally occurring or approved bench records must align DTC/current status, `FFF893A0`, `FFF8926A.6/.7`, `FFF892DA.1/.2`, `FFF8919E.0` / `FFF8AE69.3`, numeric limp outputs `FFF8B5CE/C230`, rail target `FFF8C062`, measured rail pressure and cam/engine response. A natural `.2` transition needs source provenance; no transition is not dead-state proof. No fault injection. |
+| EGRPROTECT actual delete-case state | Read actual calibration identity/masks, readiness/current P0400/P0403 status, `FFF81372.4`, `FFF813B8.2`, inhibit `FFF891B8.7` and shared `FFF893A0.0`, with cam target/actual angles. Do not clear codes or provoke monitors; physical EGR absence alone is not firmware-state evidence. |
+| EGRREQ U-03 remaining anchors | Use the exact §4.1 input-anchor matrix for pedal-history cadence, IAT conversion, period-derived RPM, positive pressure-like difference, state encodings `FFF8AE59/ABC1`, `FFF8B924` and `FFF8B05E.5/.6` ownership. Each needs its stated independent sensor/switch/CAN reference, not correlation alone. Absolute positive EGR flow needs an intact-EGR reference vehicle or bench, not this deleted system. |
+| PEDALLIM U-01, zero `FFF8B5F6/F8` roles and unnamed metadata | **No unique live test is defined by the present names.** First obtain an independent semantic/consumer anchor for each unnamed limit or quantity. Existing request `FFF8ABE1.0`, cap `FFF8B45C` and boost-factor contracts remain proven; observing stock-zero outputs cannot name their unit. Do not toggle bit7 or edit zero tables to manufacture an anchor. Undefined §7 ranges remain keep-stock. |
+| CRUISE_MAX D-67-D-72 post-limit action | Existing controlled-bench evidence must show `FFF8C0B6` versus selected `FFF8C0B2`, controller state and final request before/at the boundary. Do not exceed a speed limit on the road or infer action from the threshold comparison alone. |
+| CRUISE_SEL D-73-D-78 physical names/percent | Align `FFF8AE8B`, `FFF81274.4`, enable `FFF89259.6`, `FFF8C0A4/D424`, outputs `FFF8C06E/C072/C070`, verified drive-mode/meter hardware identity and an independent pedal/actuator reference. Raw branch identity does not establish Sport/Intelligent labels or percent calibration. |
+| REVCUT G-01 fuel return / cut duration | Existing sanctioned event traces need `FFF840C5`, numeric `FFF8B492`, raw RPM/MAP and time-resolved per-cylinder injection events. No commanded limiter bounce. Numeric latch release alone cannot prove injector return or seconds. |
+| DFC_AC G-03-G-14 seconds / A-C / cylinders | Synchronize gear `FFF8935E`, raw selector `FFF8AF75.7`, stage `FFF8ABC5`, counters `FFF8B418/B40E`, captured quartet `FFF8B410/412/414/416`, independent compressor state and per-cylinder injection events. Counter deltas need elapsed-time calibration across reset/hold states; no induced cut is authorized. |
+| ATCVT G-19 actual applicability | Observe `FFF8ADA4.4`, its idle/latch inputs, independently known gear/clutch state and selected request in ordinary 6MT operation. A reachable manual-ROM branch does not say how often it executes. |
+| EGRVSS D-17 speed mapping | Match the raw speed operand and permit transition documented in §4 EGRVSS to an independent vehicle-speed reference on both sides of its threshold/hysteresis, retaining the existing raw comparison proof. |
+| OCV D-01-D-08 | Synchronize raw expected/adaptation/integral current quantities, SSM current byte, PWM command and a calibrated actual coil-current measurement for intake/exhaust cams. Use `LIVE_LOGGING_PROTOCOLS.md` §4; do not assume either inferred full-scale formula is already validated. |
+| TGV D-18/D-19 | Match raw closing/opening duty lookup, position feedback, measured motor drive duty/polarity and independently known valve motion. Only ordinary motion or separately approved bench evidence; use the §3 protocol, not forced stops. |
+| AC D-36-D-51 | Align independently observed compressor/load and neutral states, calibrated speed across the definition's 14 km/h split, selected initial-kick/steady contribution and idle-air request. Both load labels and all eight selector contexts need source-verified observations. |
+| ALT D-52-D-54/D-81 | Pair raw alternator command/lookup and idle-air/low-voltage request with measured control duty, battery voltage/current, target voltage and known electrical loads. Raw value correlation does not establish PWM percent or charging direction. |
+| IDLELEARN D-59 | Pair raw bias and lookup input with independently identified startup/ambient/intake/coolant temperatures and elapsed off-time in existing or separately authorized ordinary cold/warm starts. A heat-soak label needs repeatable separation from other temperature effects. |
+| CRUISE_TAP D-79/D-80 | Align independently identified raise/coast switch timing with controller states `23` / `B0` hex, target/actual speed, acceleration, speed error and gain output. Short-tap versus held-switch meaning needs observed switch duration, not a state number alone. |
+| VDCFLAG U-02 | First verify a read-only mapping for the undecoded source flag; then align it with independently identified VDC state and the pedal-speed-limit selector. No traction-loss/ABS/VDC provocation is authorized. |
+| CAN370 U-04 | Capture timestamped complete `0x370` payloads, received load value, idle-air contribution and independently measured electrical/accessory load. Do not choose a payload byte or call it electrical load without source mapping. |
+| CAN280 U-05 | Capture timestamped complete `0x280` payloads, received stage, idle-air contribution and independent fan-state/duty feedback. Fan-stage interpretation remains a hypothesis; do not command the fan to force a match. |
+| HW U-07 / L0-L2, exact OBDX Pro qualification | Record exact adapter/firmware/driver/FastECU build, ECU identity/CVN/checksum and two independently completed 2 MiB reads with matching hashes under a separately approved stock-read plan. READ protocol access is not automatically passive. Stock restoration, round-trip write/recovery and any logging patch remain separate owner-authorized gates, not results of this static round. |
+
+These requirements preserve the existing CONFIRMED, REFUTED, PARTIAL and
+UNDECIDABLE-STATIC distinctions. A source/scale anchor may replace a live
+measurement where stated; absence of such an anchor is not license to
+invent a sensor, unit, logger command or actuator experiment. No car work
+was performed for this closeout.
+
 
 ## 8. How to read the confidence labels
 
