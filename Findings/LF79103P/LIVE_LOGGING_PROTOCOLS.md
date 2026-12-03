@@ -18,9 +18,10 @@ needs Matt's sign-off before use. Danger ranking of these clusters: `FLASH_DANGE
 | TGV | The *Opening*/*Closing* duty tables drive the valve toward its open / closed stop | The table labelled Opening is active while the valve moves toward the closed stop |
 
 **Hard constraints.**
-1. **Read-only.** Logging with a Tactrix OpenPort 2.0 + RomRaider logger (or FastECU / equivalent) using SSM *read*
-   commands. **Never use the logger's write command** (the defs guide warns it uses the same index table as the
-   patched L-slots and a write could change learned A/F trim). No flashing, no fault injection, no pulled
+1. **Read-only.** The OBDX Pro is the canonical read-and-write cable. Use a verified OBDX Pro-compatible
+   free/open-source logger using SSM *read* commands; application/driver compatibility must be established first.
+   The Tactrix OpenPort is discontinued and unavailable, not a fallback.
+   **Never use the logger's write command** (the defs guide warns it uses the same index table as the patched L-slots and a write could change learned A/F trim). No flashing, no fault injection, no pulled
    fuses/connectors.
 2. **Verify what is in the ECU before trusting any number.** Read the calibration ID over SSM and confirm it is
    `LF79103P`; note whether the current calibration is stock or a Cobb/Accessport tune. Logs reflect whatever

@@ -97,6 +97,14 @@ it are inert on the 6MT car; keep it stock unless idle behaviour is being tuned 
 
 ## 5. How to read this against the 99% flash-safety bar
 
+**Cable and write-path gate (owner decision 2026-12-02):** OBDX Pro is the canonical cable for both reads and
+writes. Tactrix OpenPort is discontinued and unavailable, not a fallback. A J2534/CAN interface alone does not
+prove that a tool can safely write this ECU. The pinned FastECU source implements SH72543R writes, but the
+LF79103P + OBDX Pro combination and driver licensing remain unverified; see the
+[write-path evidence and blockers](tools/write_pipeline/README.md#obdx-pro-read-and-write-path).
+Free/open-source tooling, FA20Sum16 and marker checks, the expected stock SHA-256, the code-region diff,
+and the stock round-trip/no-brick gates remain mandatory. No modified write is cleared by this documentation.
+
 1. **Do not edit any Tier 1 or Tier 2 table until its cluster is CONFIRMED** (with evidence reproduced in two
    disassemblers and encoded in `tools/verify_findings.py`, per the plan's evidence standard). Edits to a
    UNDECIDABLE-STATIC cluster wait for the DYNAMIC step.
