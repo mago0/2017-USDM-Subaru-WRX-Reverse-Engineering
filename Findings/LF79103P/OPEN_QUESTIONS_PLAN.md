@@ -90,8 +90,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-34 Warm-Up Enrichment (TGV Open)** (0x0131a2) — CONFIRMED (path); warm-up Y axis identified (engine load) (CAMPAIGN.md §4 FUEL_ROLE): see cluster `FUEL_ROLE` below.
 - **D-35 Tip-In Extra Pulse RPM Multiplier** (0x03ceb6) — CONFIRMED (latent positive-change trigger and RPM scaling; identified stock new-arm path disabled) (CAMPAIGN.md §4 TIPIN): see cluster `TIPIN` below.
 - **D-56 Post-Start Idle Air Decay Delay (TGV Closed)** (0x02e4c4) — CONFIRMED (CAMPAIGN.md §4 AXISSRC): see cluster `AXISSRC` below.
-- **D-57 Idle Feedback Carry-Over Limit (Negative)** (0x02c962) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
-- **D-58 Idle Feedback Carry-Over Limit (Positive)** (0x02c958) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
+- **D-57 Idle Feedback Carry-Over Limit (Negative)** (0x02c962) — CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits) (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
+- **D-58 Idle Feedback Carry-Over Limit (Positive)** (0x02c958) — CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits) (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
 - **D-60 Base Timing (EGR Active, TGV Closed)** (0x01042c) — CONFIRMED (forcing) (CAMPAIGN.md §4 BASETIMING): see cluster `BASETIMING` below.
 - **D-61 DAM Step Gain (FLKC Cell)** (0x022b36) — CONFIRMED (cell-indexed signed step gain and unit) (CAMPAIGN.md §4 DAM): see cluster `DAM` below.
 - **D-62 Accelerator Pedal Scaling** (0x062aa6) — CONFIRMED (CAMPAIGN.md §4 PEDAL): see cluster `PEDAL` below.
@@ -384,8 +384,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-57 | Idle Feedback Carry-Over Limit (Negative) (0x02c962) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7763 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66855` | IN PROGRESS (CAMPAIGN.md §4 DASHPOT) |
-| D-58 | Idle Feedback Carry-Over Limit (Positive) (0x02c958) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7756 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66851` | IN PROGRESS (CAMPAIGN.md §4 DASHPOT) |
+| D-57 | Idle Feedback Carry-Over Limit (Negative) (0x02c962) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7763 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66855` | CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits) (CAMPAIGN.md §4 DASHPOT) |
+| D-58 | Idle Feedback Carry-Over Limit (Positive) (0x02c958) | "The carried-over air keeps the air idle feedback had added when leaving idle and releases it gradually (dashpot-like, inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:7756 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66851` | CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits) (CAMPAIGN.md §4 DASHPOT) |
 
 #### `FAILSAFE` — phase S3, 1 item(s)
 

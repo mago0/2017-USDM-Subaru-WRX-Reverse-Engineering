@@ -55,8 +55,8 @@ D-53,NOT STARTED,CAMPAIGN.md §5 ALT
 D-54,NOT STARTED,CAMPAIGN.md §5 ALT
 D-55,NOT STARTED,CAMPAIGN.md §5 START
 D-56,CONFIRMED,CAMPAIGN.md §4 AXISSRC
-D-57,IN PROGRESS,CAMPAIGN.md §4 DASHPOT
-D-58,IN PROGRESS,CAMPAIGN.md §4 DASHPOT
+D-57,"CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits)",CAMPAIGN.md §4 DASHPOT
+D-58,"CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits)",CAMPAIGN.md §4 DASHPOT
 D-59,NOT STARTED,CAMPAIGN.md §5 IDLELEARN
 D-60,CONFIRMED (forcing),CAMPAIGN.md §4 BASETIMING
 D-61,CONFIRMED (cell-indexed signed step gain and unit),CAMPAIGN.md §4 DAM

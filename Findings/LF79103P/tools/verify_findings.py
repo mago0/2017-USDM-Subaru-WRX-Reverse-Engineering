@@ -422,6 +422,25 @@ check(words(0x105610, "8478620334f1402f34208b0730719003625d320789028573a00162036
 check(u32(0x1ED814) == 0x1F09F8 and u32(0x1ED818) == 0xFFF84000 and u32(0x1ED81C) == 0xFFF88982
       and b[0x1F09F8 + 0xFFF8514B - 0xFFF84000] == 0 and words(0x8A4C8, "605646ab"),
       "D-35: actual startup data copy initializes private arm latch FFF8514B from ROM byte 0x1F1B43 = 0")
+# DASHPOT / D-57,D-58: bounded feedback carry-over (emu/specs/dashpot_d57_d58.spec).
+check(b[0x68570] == 10 and b[0x6857C] == 10 and u32(0x68574) == 0x2C96C and u32(0x68580) == 0x2C96C
+      and u32(0x68578) == 0x2C958 and u32(0x68584) == 0x2C962,
+      "DASHPOT: positive/negative carry-over fractional limits share the throttle-above-idle axis 0x2C96C")
+check(words(0xFB5E4, "85794e80000000ff4e94") and words(0xFB60E, "85794580000000ff4594"),
+      "DASHPOT: both signed bounds multiply the captured reference by the u8 limit and divide by 255, truncating toward zero")
+check(u32(0x68560) == 0x2C910 and u32(0x6856C) == 0x2C928 and u16(0x2C910 + 10) == 7 and u16(0x2C928 + 10) == 19,
+      "DASHPOT: at zero RPM change, positive carry subtracts 7 and negative carry adds 19 toward zero")
+check(u32(0xFB734) == 0xFFF84E84 and u32(0xFB73C) == 0xFFF84E70
+      and words(0xFB59C, "d46535418000628c325300392f00") and words(0xFB67A, "62a38578320c6aaf"),
+      "DASHPOT: a falling enable flag adds prior bounded feedback to residual carry; private current/reference are FFF84E80/FFF84E82")
+check(u16(0x2C90C) == 0xF6B9 and u16(0x2C90E) == 0x128F and words(0xFB6AE, "0520c90c625132678b006651855130638d02"),
+      "DASHPOT: newly captured sum is clamped by undefined signed bounds -2375..4751 at 0x2C90C/0x2C90E")
+check(words(0x100D62, "622d4200644f324c655f325c4211"),
+      "DASHPOT: air-request sum = 2*base + signed current feedback + signed carry, before existing gain/floor/cap")
+check(words(0xFB908, "e200dc112c21"),
+      "DASHPOT: with calculation enabled, bounded idle feedback zeros its correction when the shared enable flag is clear")
+check(words(0x100228, "02010fb672840380d5766731"),
+      "DASHPOT: idle parent calls FUN_000FB584 with the actual RPM-change word FFF8D576")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),
