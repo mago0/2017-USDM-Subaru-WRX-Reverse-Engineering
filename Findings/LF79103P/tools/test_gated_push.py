@@ -47,7 +47,7 @@ esac
         ('plan suffix', ['OPEN_QUESTIONS_PLAN.md.bak'], False, 'BASE', 'BASE'),
         ('new docs parent mismatch', ['OPEN_QUESTIONS_PLAN.md'], False, 'OTHER', 'BASE'),
         ('new docs tip moved', ['tools/gen_open_questions.py'], False, 'BASE', 'OTHER'),
-        ('unrelated file', ['emu/README.md'], False, 'BASE', 'BASE'),
+        ('unrelated file', ['emu/UNAPPROVED.md'], False, 'BASE', 'BASE'),
         ('danger suffix', ['FLASH_DANGER_RANKING.md.bak'], False, 'BASE', 'BASE'),
         ('logging suffix', ['LIVE_LOGGING_PROTOCOLS.md.bak'], False, 'BASE', 'BASE'),
         ('parent mismatch', ['CAMPAIGN.md'], False, 'OTHER', 'BASE'),
@@ -64,7 +64,24 @@ esac
     for path in failsafe_paths:
         cases.append(('failsafe ' + path, [path], True, 'BASE', 'BASE'))
         cases.append(('reject suffix ' + path, [path + '.bak'], False, 'BASE', 'BASE'))
-    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188']:
+    integration_paths = [
+        'emu/specs/egr_delete_protections.spec',
+        'data/undocumented_calibration.csv',
+        'data/writer_hunts_crosscheck.tsv',
+        'data/writer_hunts_crosscheck_ranges.txt',
+        'data/writer_hunts_flow_agreement.csv',
+        'emu/README.md', 'emu/specs/writer_gate_paths.spec',
+        'tools/flow_reach.py', 'tools/test_flow_reach.py',
+    ]
+    for path in integration_paths:
+        cases.extend([
+            ('approved integration ' + path, [path], True, 'BASE', 'BASE'),
+            ('integration suffix ' + path, [path + '.bak'], False, 'BASE', 'BASE'),
+            ('integration parent mismatch ' + path, [path], False, 'OTHER', 'BASE'),
+            ('integration tip moved ' + path, [path], False, 'BASE', 'OTHER'),
+        ])
+    cases.append(('mixed unapproved file', integration_paths + ['tools/write_pipeline/pipeline.py'], False, 'BASE', 'BASE'))
+    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd']:
         changed = subprocess.check_output(['git', 'diff-tree', '--no-commit-id', '--name-only', '-r', commit], text=True).splitlines()
         assert all(p.startswith(prefix) for p in changed)
         cases.append(('actual commit ' + commit, [p.removeprefix(prefix) for p in changed], True, 'BASE', 'BASE'))
