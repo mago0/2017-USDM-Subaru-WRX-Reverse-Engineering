@@ -189,6 +189,13 @@ check(words(0x1E25A8, "3e792000"), "BASETIMING gate: 0x1E25A8 bst.b #7,@(0,r14) 
 check(words(0x8BA20, "31691000") and words(0x8BA70, "31690000"),
       "BASETIMING gate: 0x8BA20 bset.b #6 / 0x8BA70 bclr.b #6 on FFF892DB (FUN_0008B9C4)")
 
+# Writer audit: the fragment proves its real helper/store sequence, not whole-task reachability.
+check(u32(0x1E268C) == 0xFFF8938A and u32(0x1E2690) == 0x6E04
+      and u32(0x1E2694) == 0x632EE and u32(0x1E2698) == 0x632EC and u32(0x1E269C) == 0xFFF8D424
+      and u32(0x1E2668) == 0xFFE7FFFF and words(0x1E259E, "410b6623026a22d987083e792000"),
+      "WRITER AUDIT: task fragment reads real input/calibration, calls 6E04 and assigns FFF8938A.bit7 at 1E25A8")
+check(u16(0x632EC) == 0xFFFF and u16(0x632EE) == 0x400,
+      "WRITER AUDIT: 938A bit7 asserts at raw FFFF, holds at FBFF, clears below FBFF; not a physical operating-state claim")
 # Integrity checks run by the firmware (emu/specs/checksum_proof.spec, emu/gen_checksum_proof.py)
 check(words(0xC54, "d60d3261900005005555"), "CHECKSUM: 0xC54 boot marker check: mov.l ->0x6000; movu.w @r6,r2; movi20 #0x5555,r5")
 check(u32(0xC8C) == 0x6000 and u32(0xC90) == 0x1FFFF2 and u32(0xC94) == 0x6C and u32(0xC98) == 0x6010 and u32(0xC9C) == 0xFFF99819,
