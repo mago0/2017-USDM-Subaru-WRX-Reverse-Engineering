@@ -9,6 +9,7 @@ root=$(cd "$here/../../../.." && pwd)
 cd "$root"
 mkdir -p build
 python3 "$here/tests/test_write_pipeline.py"
+python3 -B "$here/tests/test_verify_read.py"
 # S0 outputs WS1 consumes must be current (runs WS2's s0_ci.sh, ~5 min; WP_SKIP_S0_CI=1 skips)
 python3 "$here/tests/test_s0_freshness.py"
 python3 Findings/LF79103P/tools/verify_findings.py 2017_WRX_FA20DIT_6MTread_image.bin > build/verify_findings.out 2>&1 || {
