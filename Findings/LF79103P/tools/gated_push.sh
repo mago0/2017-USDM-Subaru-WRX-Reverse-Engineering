@@ -1,0 +1,17 @@
+#!/bin/sh
+# Usage: gated_push.sh <BASE sha captured BEFORE the CI run> <commit to push>
+# Pushes only if: commit's parent == BASE, the commit changes nothing outside Findings/LF79103P/{data/s0_*,tools/s0_*,
+# tools/test_s0_resolver.py,S0_DESCRIPTOR_RESOLVER.md,CAMPAIGN.md,FLASH_DANGER_RANKING.md,
+# LIVE_LOGGING_PROTOCOLS.md,tools/write_pipeline/{README,OBDX_PRO_QUALIFICATION}.md,tools/gen_open_questions.py,
+# OPEN_QUESTIONS_PLAN.md,data/open_questions_appendix.csv,FAILSAFE_STATE_MACHINE.md,egr_timing_path.md,
+# data/{danger_tiers,failsafe_protected_cells,keep_stock_cells,open_questions_items,open_questions_status}.csv,
+# emu/specs/{egr_gate_selector,egrreq_multiplier_u03,egrvss_d17}.spec,tools/verify_findings.py}
+# relative to BASE, and origin tip == BASE.
+set -e
+BASE=$1; C=$2
+[ "$(git rev-parse "$C^")" = "$(git rev-parse "$BASE")" ] || { echo "parent != BASE"; exit 1; }
+bad=$(git diff --name-only "$BASE" "$C" | grep -v -E '^Findings/LF79103P/(data/s0_|tools/s0_|tools/test_s0_resolver\.py$|S0_DESCRIPTOR_RESOLVER\.md$|CAMPAIGN\.md$|FLASH_DANGER_RANKING\.md$|LIVE_LOGGING_PROTOCOLS\.md$|tools/write_pipeline/(README|OBDX_PRO_QUALIFICATION)\.md$|tools/gen_open_questions\.py$|OPEN_QUESTIONS_PLAN\.md$|data/open_questions_appendix\.csv$|FAILSAFE_STATE_MACHINE\.md$|egr_timing_path\.md$|data/(danger_tiers|failsafe_protected_cells|keep_stock_cells|open_questions_items|open_questions_status)\.csv$|emu/specs/(egr_gate_selector|egrreq_multiplier_u03|egrvss_d17)\.spec$|tools/verify_findings\.py$)' || true)
+[ -z "$bad" ] || { echo "touches files outside S0: $bad"; exit 1; }
+git fetch -q origin
+[ "$(git rev-parse origin/ecu-findings-lf79103p)" = "$(git rev-parse "$BASE")" ] || { echo "tip moved since BASE"; exit 1; }
+git push origin "$C":refs/heads/ecu-findings-lf79103p
