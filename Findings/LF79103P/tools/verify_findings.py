@@ -529,6 +529,20 @@ check(u32(0xD3BAC) == 0x1B04BC and u32(0xD3C78) == 0x1B04BC and u32(0x18C234) ==
       "FAILSAFE LIMP_CAPS: real lookup targets and final component output stores are bound; no actuator-response claim")
 check(b[0x1078C:0x107AC] == b[0x107AC:0x107CC] and u16(0x1078C) == 43836 and u16(0x107AA) == 2772,
       "FAILSAFE LIMP_CAPS: stock pressure/injector curves are identical; selector proof requires descriptor-call evidence")
+# Rail-target selection is checked at native loads; the equal stock values do not identify a path.
+check(u16(0x49DB2) == 574 and u16(0x49DB4) == 574 and words(0x16CD78, "00409c40401e"),
+      "FAILSAFE RAIL_TARGETS: stock A/B words are 574 and the consumer installs GBR 49C40")
+check(words(0x16CEFE, "37f140532778890c36f1405726688908c5ba6603c5b936028901a0870009a082000927788901a081000936f1405726688b79"),
+      "FAILSAFE RAIL_TARGETS: individual predicates select A/B; the combined path uses unsigned minimum with B on equal values")
+check(words(0x16D024, "c5b9a0026503c5ba6503"),
+      "FAILSAFE RAIL_TARGETS: distinct final B/A reads are GBR+172/+174, not a patched or stubbed value")
+check(words(0x16C56C, "068092da6060c80201396060c8040439") and words(0x16C60C, "b3b26420"),
+      "FAILSAFE RAIL_TARGETS: the real caller extracts 892DA bits1/2 and calls 16CD74; real-caller cases check C062")
+check(words(0x16D068, "32f1601b2251"),
+      "FAILSAFE RAIL_TARGETS: the stock passthrough stores the selected raw word through the actual output argument")
+check(b[0x4A0CE] == 0 and u16(0x4A0D0) == 0 and u16(0x4A0D2) == 65535 and
+      words(0x16D032, "30119002665d30678b08601088018b058512660332f1601ba01022613011900130638908601088028b0532f1601b8511"),
+      "FAILSAFE RAIL_TARGETS: post-selector override mode0 keeps its floor/ceiling paths inactive; keep mode/bound words stock")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

@@ -123,6 +123,10 @@
   within the inspected descriptor/helper/consumer boundary. Quantity/gear-advice role retained; absolute scale stays
   **UNDECIDABLE-STATIC**. Fresh 21 assertions; 993 reachable decoded records, 0 unclassified mismatches and five explicit
   floating-mode differences (not raw agreement); §4.1 records the boundary and settling evidence.
+- **Next higher-ranked protection gap resolved in software:** fail-safe rail targets `0x49DB4` / `0x49DB2` now have
+  scalar-read, flag-selection and output proofs: 70 stock-only cases / 152 assertions, 3,007 compared records,
+  zero mismatches and six byte checks. The equal stock words are distinguished by native read paths. Both targets
+  and the inactive post-selector override controls stay stock; physical pressure response is not claimed.
 - **Next Tier 2 static gap resolved at the software-component boundary:** the stock limp-throttle curves
   `0x1078C` / `0x107AC` now have main/model selector and numeric-limit proofs: 188 stock-only cases / 526 assertions,
   4,462 compared records, zero mismatches, eight byte checks. Injector-aggregate retention and pressure-aggregate
@@ -169,6 +173,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-03 | This rail-target commit (`LF79103P: validate stock fail-safe rail targets`) | Resolve the next Tier 2 defs-only pair ahead of REVCUT: actual 892DA bit1/bit2 predicates, A/B native reads, unsigned minimum/tie selection, healthy-path controls and evaluator lifetime. 70 cases / 152 assertions, 3,007 two-tool records, 0 mismatches, 6 byte checks. Stock post-selector override mode/bounds protected; no physical pressure guarantee. |
 | 2026-12-03 | This limp-cap commit (`LF79103P: validate stock fail-safe throttle caps`) | Resolve the next Tier 2 defs-only protection gap: real main/model fault selectors, 16-point interpolation, converted-baseline ceilings and evaluator lifetime controls. 188 stock-only cases / 526 assertions, 4,462 two-tool records, 0 mismatches, 8 byte checks. All protective cells remain stock; physical actuator response is not claimed. |
 | 2026-12-03 | This writer-audit commit (`LF79103P: revalidate four pointer-relative writers`) | Reproduce CAM/EGR writer proofs, add dirty-request clears and durable raw task-gate boundary/retention controls; 39 stock-only cases / 119 assertions, 987 compared records, 0 mismatches. Remove stale living writer assignments; auth state remains parked, no ROM/catalog changes. |
 | 2026-12-03 | This GKWH result commit (`LF79103P: validation - GKWH absolute scale remains UNDECIDABLE-STATIC`) | Finite descriptor/helper/consumer attempt finds raw cell encoding and proportional margins, not a mass/energy unit anchor. Fresh 21 stock assertions; 993 reachable decoded records, 0 unclassified mismatches plus 5 explicit mode differences; 5 scoped checks. Matching metadata, unit-bearing software or independently calibrated fuel-rate/power data needed. |
@@ -286,9 +291,57 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `ATCVT` | 1 | G-19 | S1 | **REFUTED** (no transmission-coding gate) / **UNDECIDABLE-STATIC** (how often it applies on the car) | Medium | The only reader `FUN_00102430` uses `0x2D33B` when `FFF8ADA4` bit4 (previous cycle) is set; bit4 = idle-state bit0 OR (NOT latch bit2 AND undefined cal `0x2ADE5` bit1), and that cal bit is set on this 6MT ROM, so the path is reachable on the manual calibration. Two-tool cross-decode (0 mismatches), 3 `verify_findings.py` assertions, `emu/specs/atcvt_g19.spec` (18). §4.1, commit `d3594d8` |
 | `PEDALLIM` | 1 | U-01 | S3 | **UNDECIDABLE-STATIC** (full three-limit wording); identified component effects proven | High (component contracts); full narrative underidentified | §4.1 PEDALLIM; `emu/specs/pedallim_u01.spec` (1,887 assertions), 6,107 two-tool instructions, 8 byte checks; keep bit 7 stock |
 | `EGRREQ` | 1 | U-03 | S3 | **CONFIRMED** (request, multiplier path, effective /255); **UNDECIDABLE-STATIC** (remaining physical anchors) | High (code path); physical inputs partly open | Descriptor `0x68F00`, 16x16 bytes at `0x35156`, axes `0x35276` (X, `FFF8ABB6`) / `0x35256` (Y, `FFF8D56C`). Caller mode 0 requires both `FFF8B05E` bits 6/5 and `FFF8B924` >= 500 to select max(lookup, max(previous - 64, 0)); otherwise holds previous, or resets to 255 below 500. Output `FFF8ADDB` multiplies downstream target factors. Stock table has 244 cells at 255 and 12 lower cells (114-203). Setter at `0x146C04`, six-condition AND in `FUN_00146F50`; existing knockout spec passes. Two-tool: 1,751 instructions, 0 mismatches; `egrreq_multiplier_u03.spec` 109 assertions + `egrreq_u03.spec` 20; 7 new consumer checks. Shared K is `0x32CE68CC`; stock companion `FFF8ADD5` = 255 establishes idealized output `FFF8ADD6 * FFF8ADDB / 255`, subject to float rounding, state and caps. Additional producer/anchor cross-decode: 2,300 instructions, 0 mismatches, 8 byte checks. Some physical units/state labels remain UNDECIDABLE-STATIC with settling logs in §4.1; keep stock. |
-| `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. Limp-cap component follow-through: `0x1078C` / `0x107AC` selectors and numeric effects at `FFF8B5CE` / `FFF8C230` are confirmed by 188 cases / 526 assertions, 4,462 two-tool records and 8 checks; see newest §4.1. Both curves and coupled conversion words stay stock. |
+| `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. Limp-cap component follow-through: `0x1078C` / `0x107AC` selectors and numeric effects at `FFF8B5CE` / `FFF8C230` are confirmed by 188 cases / 526 assertions, 4,462 two-tool records and 8 checks; see newest §4.1. Both curves and coupled conversion words stay stock. Rail-target follow-through: `0x49DB4` / `0x49DB2` raw flag selectors, minimum and `FFF8C062` output are confirmed by 70 cases / 152 assertions, 3,007 two-tool records and 6 checks. The pair and post-selector controls remain stock; broader physical behavior stays bounded. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### FAILSAFE protective cells - stock rail-target selection confirmed - 2026-12-03
+This is the next Tier 2 defs-only protection gap after the limp caps, ahead of the unstarted Tier 3 REVCUT item.
+No new ROM, catalog, authentication, physical fault or hardware change is made.
+
+- Consumer `FUN_0016CD74` installs GBR `0x49C40` and reads target A at GBR+`0x174` = `0x49DB4`, and B at
+  GBR+`0x172` = `0x49DB2`. Both words equal **574** stock. The real caller `FUN_0016C518` passes
+  `FFF892DA` bit1 as A's predicate and bit2 as B's, and supplies output pointer `FFF8C062`.
+- Neither predicate: the normal-state selector runs; the fail-safe scalar selection sites are not visited.
+  Independent component controls return raw 24590 in state 2, or 16393 with the tested normal override input.
+  A only selects A, B only selects B, and both select their unsigned minimum. Native comparison `0x16CF14`
+  chooses the B final-read path on equality. This is a **target replacement**, not a demonstrated cap against
+  every possible normal target. The tests do not claim the component's other mode combinations occur on the car.
+- The values are identical, so numeric equality is insufficient to identify which scalar was selected.
+  Positive controls stop after the distinct native reads, check R0 and GBR, and observe both operands before the
+  unsigned comparison; negative controls return without visiting the disallowed final-selection site. No ROM
+  patch or call stub supplies a distinguishing value. The general minimum rule is decoded from the instructions;
+  unequal edited scalar values are not emulated.
+- The raw selected value passes through a post-selector override block at `0x4A0CE..0x4A0D3` before being stored.
+  Stock mode byte `0x4A0CE` = 0 leaves its conditional floor/ceiling paths inactive; the bound words are 0 and
+  65535 at `0x4A0D0` / `0x4A0D2`. This code exists even though constant-folded decompilation omits the disabled
+  branches. Both decoded instructions and stock postconditions are checked. Non-stock modes are not activated
+  or tested. The consumed mode byte and bound words are now explicitly keep-stock in `data/undocumented_calibration.csv`.
+- Full real-caller cases with A, B or both flags set return with `FFF8C062` = 574; no-flag controls skip both
+  final scalar-selection sites. The existing injector-driver aggregate's six known source inputs
+  (`FFF8A292` bits6/7 and `FFF8A107` bits0..3) are run through evaluator `FUN_0008E7EA` and then the real caller.
+  Each sets bit1 and selects A. Bit1 retains after those source inputs clear during a subsequent active evaluator
+  call; the inactive evaluator gate clears it. This is not a global key-off-only lifetime claim.
+- B is a real consumer of the existing unused-bit finding, `FFF892DA` bit2. The known evaluator does not set it
+  from the tested injector-group source inputs; it preserves a deliberately seeded bit2 while active and clears
+  it when inactive. A synthetic seeded bit2 selects B in the real caller. This establishes the software contract,
+  not a newly proven global stock activation path or an exhaustive inventory of unknown-pointer writers.
+- The label **50.8 psi** is the existing definition's nominal conversion, `574 * 0.0884730`. Raw selection and
+  output are proven. Absolute pressure units and physical regulation/actuator response remain
+  **UNDECIDABLE-STATIC within this inspected selector/evaluator boundary**. A separately unit-bearing conversion
+  or calibration metadata would be needed to anchor the pressure unit. Full upstream status/DTC provenance is not reproven. `FFF99846` is not supplied or
+  forced, including the separate bit3 argument visible in the real caller; bit1 remains parked.
+- Evidence: `emu/specs/failsafe_rail_targets.spec`, **70 cases / 152 assertions**, 66 RETURNED cases and four
+  intentional native-read STOPAT cases, zero hard-gate stops. Six selected reachable graphs (consumer, real caller,
+  three byte-lookup helpers and evaluator) agree between Ghidra/Capstone in boundaries and full instruction
+  comparison: **3,007 records, 0 mismatches, 0 known-mode exceptions**. This is not every callee executed by the
+  real caller. Six standard delay-slot screens and all 16 reached fragments pass the unchanged detector.
+  Artifacts: `data/failsafe_rail_targets_crosscheck.tsv`, `data/failsafe_rail_targets_crosscheck_ranges.txt`,
+  `data/failsafe_rail_targets_flow_agreement.csv`; six `verify_findings.py` FAILSAFE RAIL_TARGETS checks.
+- Verdict: **A/B raw predicate, replacement/minimum, source-read and stock output contracts are confirmed**.
+  Keep both targets, post-selector controls and protection switches stock. The broader FAILSAFE physical question
+  remains open; this result grants no pressure-target edit, modified-image, recovery or flash authorization.
+
 
 #### FAILSAFE protective cells - stock main/model limp-cap contracts confirmed - 2026-12-03
 Selected next because Tier 2 FAILSAFE remains partial and `FLASH_DANGER_RANKING.md` §2.1 listed these two curves
