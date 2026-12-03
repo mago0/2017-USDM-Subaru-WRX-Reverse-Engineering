@@ -297,13 +297,81 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
 | `REVCUT` | 1 | G-01 | S3 | **UNDECIDABLE-STATIC** (fuel-return/cut-per-bounce wording); raw reset/MAP predicate and held-RPM-band direction proven | High (raw software) | `FUN_000C9EC4` and real caller `FUN_000CD818`: 69 cases / 274 assertions, 2,610 two-tool records and eight byte checks. Activation priority and MAP gate qualify the absolute reset threshold. Native output is the numeric intermediate `FFF8B492`, not a proven injector-return event; see newest §4.1 REVCUT. All controls remain stock. |
 | `FILM` | 1 | G-02 | S1 | **CONFIRMED** | High | Rise → difference added to every cylinder's fuel, then decays ×k per injection of that cylinder; k = `0xFC40` (0.985) from undefined tables `0x3CFBB`/`0x3D00B`/`0x3CFFB`; a fall is floored at 0 (lower limit `0x3D070`). Ghidra + Capstone cross-decode (0 mismatches), 11 `verify_findings.py` assertions, `emu/specs/film_g02.spec` (52). §4.1, commit `920f737` |
-| `DFC_AC` | 12 | G-03 … G-14 | S2 | **NOT STARTED** | — |  |
+| `DFC_AC` | 12 | G-03 … G-14 | S2 | **CONFIRMED** (raw selection/capture/staging); **UNDECIDABLE-STATIC** (seconds and physical A/C/cylinder action) | High (raw software); physical claims unanchored | §4.1 DFC_AC; 220 stock-only cases / 3,338 assertions, 1,036 two-tool records, seven byte bindings; keep all controls stock |
 | `ATCVT` | 1 | G-19 | S1 | **REFUTED** (no transmission-coding gate) / **UNDECIDABLE-STATIC** (how often it applies on the car) | Medium | The only reader `FUN_00102430` uses `0x2D33B` when `FFF8ADA4` bit4 (previous cycle) is set; bit4 = idle-state bit0 OR (NOT latch bit2 AND undefined cal `0x2ADE5` bit1), and that cal bit is set on this 6MT ROM, so the path is reachable on the manual calibration. Two-tool cross-decode (0 mismatches), 3 `verify_findings.py` assertions, `emu/specs/atcvt_g19.spec` (18). §4.1, commit `d3594d8` |
 | `PEDALLIM` | 1 | U-01 | S3 | **UNDECIDABLE-STATIC** (full three-limit wording); identified component effects proven | High (component contracts); full narrative underidentified | §4.1 PEDALLIM; `emu/specs/pedallim_u01.spec` (1,887 assertions), 6,107 two-tool instructions, 8 byte checks; keep bit 7 stock |
 | `EGRREQ` | 1 | U-03 | S3 | **CONFIRMED** (request, multiplier path, effective /255); **UNDECIDABLE-STATIC** (remaining physical anchors) | High (code path); physical inputs partly open | Descriptor `0x68F00`, 16x16 bytes at `0x35156`, axes `0x35276` (X, `FFF8ABB6`) / `0x35256` (Y, `FFF8D56C`). Caller mode 0 requires both `FFF8B05E` bits 6/5 and `FFF8B924` >= 500 to select max(lookup, max(previous - 64, 0)); otherwise holds previous, or resets to 255 below 500. Output `FFF8ADDB` multiplies downstream target factors. Stock table has 244 cells at 255 and 12 lower cells (114-203). Setter at `0x146C04`, six-condition AND in `FUN_00146F50`; existing knockout spec passes. Two-tool: 1,751 instructions, 0 mismatches; `egrreq_multiplier_u03.spec` 109 assertions + `egrreq_u03.spec` 20; 7 new consumer checks. Shared K is `0x32CE68CC`; stock companion `FFF8ADD5` = 255 establishes idealized output `FFF8ADD6 * FFF8ADDB / 255`, subject to float rounding, state and caps. Additional producer/anchor cross-decode: 2,300 instructions, 0 mismatches, 8 byte checks. Some physical units/state labels remain UNDECIDABLE-STATIC with settling logs in §4.1; keep stock. |
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; no known evaluator setter for `FFF892DA.2`; global activation unproven) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (stock-enabled P0087/P0088 deviation terms; P0088 high/deviation split confirmed in §5.3) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; the known evaluator does not set `FFF892DA` bit2, although the rev-limit and B rail-target consumers read it; global stock activation is unproven (see `FAILSAFE_STATE_MACHINE.md` §5.2). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. Limp-cap component follow-through: `0x1078C` / `0x107AC` selectors and numeric effects at `FFF8B5CE` / `FFF8C230` are confirmed by 188 cases / 526 assertions, 4,462 two-tool records and 8 checks; see newest §4.1. Both curves and coupled conversion words stay stock. Rail-target follow-through: `0x49DB4` / `0x49DB2` raw flag selectors, minimum and `FFF8C062` output are confirmed by 70 cases / 152 assertions, 3,007 two-tool records and 6 checks. The pair and post-selector controls remain stock; broader physical behavior stays bounded. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### DFC_AC / G-03-G-14 - raw S2 contract confirmed; physical claims bounded - 2026-12-03
+
+`FUN_000C8948` reads all four columns from both gear-selected descriptor
+sets through `FUN_001B1190`, then chooses the quartet using argument 13.
+Native `FUN_000CD818` supplies that argument from `FFF8AF75` bit7, gear
+argument 10 from `FFF8935E`, and band input 9 from `FFF8D56C`. This binds
+raw software inputs, **not** physical compressor engagement or an RPM unit.
+The isolated component is exercised; the whole caller is not run.
+
+- Gear byte 0 clamps to 1; 7-255 clamp to 6. Bands are discrete, not
+  interpolated: inputs below `2400`, `3800`, `4C00`, `6000`, `7400` (hex)
+  select bands 1-5; equality advances to the next band, otherwise band 6.
+- For raw selector 0 the data base is `27258 + 0x30*(gear-1)`; for nonzero
+  it is `27108 + 0x30*(gear-1)`. Each 6x4 uint16 table uses ordinal axes
+  `270FE` (1-6) and `27104` (1-4). The tested selector inputs are 0/1, as
+  supplied by the caller. Both sets are prefetched even when not selected.
+- Argument 7 overrides all four candidates with curve `64F9C` / data
+  `273AC` (both stock cells 10). This is the definition's neutral-labelled
+  curve; it does not establish physical meaning of the caller's bit.
+- First invocation captures the selected quartet into `FFF84090/8A/8E/8C`.
+  Later calls retain it unless argument 12 falls below its prior byte at
+  `FFF8409B`. Actual two-call tests change selector, gear and band: reported
+  gear/band change while thresholds can remain from the first capture.
+  Selector 0->1 alone is not recapture; argument12 1->0 is.
+- The native active counter is uint16 with saturation at 65535, and its
+  rising edge can start at `min(previous qualification count, first
+  captured threshold)+1`, rather than necessarily 1. Qualification resets,
+  signed argument5 <320, argument2 state0/state4, request cancellation,
+  and the qualification-count transition 1799->1800 have matched controls.
+  These are local software predicates, not live deceleration eligibility.
+- Output stage is checked in priority order: counter >= fourth threshold
+  gives 4; otherwise >= third gives 3, >= second gives 2, >= first gives 1,
+  else 0. Equal thresholds can skip a stage. `ABC5` is the caller's stage
+  destination, `B418` its numeric counter, `B410/412/414/416` its quartet.
+  The companion boolean means stage !=0. This does not prove actual
+  per-cylinder injector suppression or physical fuel return.
+
+**Factory controls remain stock.** `270F2..270FD` contains the five band
+thresholds and an FFFF alternate-set gate. The native unsigned comparison
+against the sign-extended FFFF cannot select the seventh gear-set branch;
+maximum-byte gear and maximum-word argument11 controls keep the manual
+sets. `273B0/B2` are raw 1800/320 qualification controls. `28DCE=FFFF`
+prevents a bounded uint16 counter from exceeding the separate all-stage
+comparison; that is not a global claim about other cut requests. These
+three ranges are registered undocumented keep-stock calibration, without
+inventing units or changing the definitions' existing metadata.
+
+**Evidence:** `emu/specs/dfc_ac_s2.spec`: 220 cases / 3,338 assertions, all
+returned. Covers all 72 requested gear/band/selector nodes, both descriptor
+identities (including equal-valued gear5/6 on tables), gear clamps and bin
+edges, threshold -1/equality/+1 and ties, qualification/reset/saturation,
+actual capture-hold/recapture, and 1/20/120/190 isolated native invocations.
+No ROM override, call stub, key/auth input or blanket RAM fill is supplied.
+Three independent reachable graphs (`C8948`, `1B1190`, `1AF974`) and full
+instruction comparisons agree on 1,036 records, zero mismatches / KNOWN-SZ
+exceptions. Three catalog and six exact-fragment screens are clean.
+Permanent artifacts: `data/dfc_ac_s2_{crosscheck.tsv,crosscheck_ranges.txt,
+flow_agreement.csv}`; seven verifier bindings pin body, caller setup,
+descriptors, axes, controls and stock table ordering.
+
+**Verdict:** raw selection, capture and numeric staging are **CONFIRMED**.
+The full G-03-G-14 narrative remains **UNDECIDABLE-STATIC** for seconds
+(the definition's x0.01 is not independently clock-anchored here), physical
+A/C state, actual number of cylinders cut and harshness. A lower threshold
+weakly advances the numeric comparison on the same captured-counter trace;
+that is not a physical-response guarantee. Keep tables, axes, controls and
+units metadata stock. No live cut, A/C stimulus or injector action occurred.
 
 #### START producer static trace - PARTIAL; creation branches not emulated - 2026-12-03
 

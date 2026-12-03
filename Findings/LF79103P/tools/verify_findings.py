@@ -641,5 +641,26 @@ check(b[0x16496] == 0 and words(0xE20A0, "2118890c2ee889082448890802106496362180
 check(words(0xE52C8, "644c666c26688f0d655c2558890a2558890524488b03e20166f2000b262066f2000b267066f2e200000b2620") and words(0xE52F4, "655c25588f07644c24488b020229000b2720000b27600229000b2720"),
       'START history helpers E52C8/E52F4: static bindings only; opaque inputs not forced')
 
+# DFC_AC: raw selector/cache/counter contract, not physical compressor or injector action.
+check(hashlib.sha256(b[0xC8948:0xC90F6]).hexdigest() == "ab868a8430c33ccbbc01c808f4949b2e5653ac1e65d5c281261ffd94fc12d73e",
+      "DFC_AC: complete native C8948 selector/cache/counter body unchanged")
+check(words(0xCEB16, "02010c89724864a366c367d3"),
+      "DFC_AC: native CD818 target setup C8900+48 and argument transfers")
+_dfc_on = [0x64FB4, 0x64FC8, 0x6502C, 0x65040, 0x65054, 0x65068]
+_dfc_off = [0x65090, 0x650A4, 0x650B8, 0x64FDC, 0x64FF0, 0x65004]
+check(all(b[d] == 6 and b[d+8] == 4 and u32(d+4) == 0x270FE and u32(d+12) == 0x27104
+          and u32(d+16) == base+48*i for ds,base in [(_dfc_on,0x27108),(_dfc_off,0x27258)] for i,d in enumerate(ds)),
+      "DFC_AC: all twelve 6x4 uint16 descriptors, axes and manual-set data identities")
+check(words(0x270FE, "01020304050601020304"),
+      "DFC_AC: ordinal band1..6 and column1..4 axes; not physical unit anchors")
+check(words(0x270F2, "240038004c0060007400ffff"),
+      "DFC_AC: five raw bin thresholds and stock FFFF alternate-set gate remain stock")
+check(u16(0x273B0) == 1800 and u16(0x273B2) == 320 and u16(0x28DCE) == 65535,
+      "DFC_AC: qualification controls1800/320 and bounded-counter all-stage limitFFFF remain stock")
+check(hashlib.sha256(b[0x27108:0x27228]+b[0x27258:0x27378]).hexdigest() == "0fc4b5ef551d0cea79f6589da80832cf471e78f3772760f8b37edebc13f2012e"
+      and all(list(struct.unpack_from(">4H",b,base+48*g+8*r)) == sorted(struct.unpack_from(">4H",b,base+48*g+8*r))
+              for base in [0x27108,0x27258] for g in range(6) for r in range(6)),
+      "DFC_AC: stock twelve-table banks and nondecreasing four-threshold rows including ties")
+
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)
