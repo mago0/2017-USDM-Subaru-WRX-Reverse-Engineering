@@ -18,9 +18,9 @@ In scope:
 4. A DTC-to-limit map, including the EGR-related DTCs (§6).
 5. Open dependencies and read-only LIVE logging proposals.
 
-Out of scope (by decision 2026-12-02): new instruction-level decoding of the cut and limiter internals (hysteresis
-mechanics, latch and clear paths, bypass conditions). No fault is provoked on a car. Nothing here flashes or talks to an
-ECU.
+Out of scope: new instruction-level decoding of cut and limiter internals outside the bounded PEDALLIM static/emulator
+campaign analysis. That exception does not authorize switch edits, live-state forcing or additional limiter work.
+No fault is provoked on a car. Nothing here flashes or talks to an ECU.
 
 ## 1. Evidence tags
 

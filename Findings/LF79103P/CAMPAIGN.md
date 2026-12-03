@@ -1,6 +1,6 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 (EGRREQ effective /255 normalization CONFIRMED and remaining physical identities UNDECIDABLE-STATIC; EGRGATE, EGRREQ / U-03 path and EGRVSS / D-17 two-tool + emulator CONFIRMED; FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; DAM / D-61, MONITOR, CAT / D-20, TIPIN / D-35 latent role and DASHPOT / D-57,D-58 CONFIRMED; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
+> **Status as of 2026-12-02 (EGRREQ effective /255 normalization CONFIRMED and remaining physical identities UNDECIDABLE-STATIC; EGRGATE, EGRREQ / U-03 path and EGRVSS / D-17 two-tool + emulator CONFIRMED; FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; DAM / D-61, MONITOR, CAT / D-20, TIPIN / D-35 latent role and DASHPOT / D-57,D-58 CONFIRMED; PEDALLIM / U-01 component contracts proven, full wording UNDECIDABLE-STATIC; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
 > (FUEL_ROLE aggregator → injector-pulse link found; fuel-cut sources and the engine-state machine; S0 request rows; before
 > that WS3 dependencies, integrity checks, writer hunts, SCALE255/CAM; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
@@ -109,9 +109,13 @@
 - **Landed - DASHPOT / D-57,D-58:** falling feedback-enable edge captures prior bounded feedback plus residual,
   then calibrated release and signed /255 bounds act relative to that captured reference. Not a pure-integral claim.
   30 cases / 104 assertions, 4,900 reachable two-tool instructions, 0 mismatches; source/sink and freeze limits in §4.1.
+- **Landed - PEDALLIM / U-01:** two bit-7 component effects are proven: timer/request inhibition into a numeric
+  request cap, and selection of a neutral auxiliary boost factor (already neutral after the stock producer).
+  The full three-limit wording is **UNDECIDABLE-STATIC** because its unnamed limits are not identified by the source.
+  623 cases / 1,887 assertions, 6,107 reachable two-tool instructions, 0 mismatches; switch remains keep-stock.
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
   via a request-driven or interrupt-path writer — owned by the harness worker;
-  remaining static clusters (PEDALLIM, and the unstarted S1/S2 set).
+  remaining static clusters (the unstarted S1/S2 set).
 - **Gating for a first flash:** BASETIMING, FAILSAFE, SCALE255 and CAM meet the plan's two-disassembler +
   `verify_findings.py` standard; the other clusters do not yet. Per `FLASH_DANGER_RANKING.md` §5, Tier 1 and Tier 2
   tables are not to be edited until their clusters are CONFIRMED to that standard; the stock round-trip (L0/L1) comes
@@ -149,6 +153,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | This PEDALLIM result commit (`LF79103P: validation - PEDALLIM components proven, wording UNDECIDABLE-STATIC`) | Actual mask-80 and mask-08 readers separated; bit-7 request gate, mode-19 numeric cap and factory-neutral boost chain proven; full unnamed-three-limit wording remains underidentified; 1,887 assertions, 6,107 comparisons, 8 checks; switch and undefined scalars keep-stock |
 | 2026-12-02 | This DASHPOT result commit (`LF79103P: validation - DASHPOT / D-57,D-58 CONFIRMED`) | Falling-edge capture of bounded feedback plus residual, calibrated signed release, /255 limits against a held reference, source/sink ordering and air-request continuity controls; 104 assertions, 4,900 two-tool instructions, 8 byte checks; undefined absolute capture bounds keep-stock |
 | 2026-12-02 | This TIPIN result commit (`LF79103P: validation - TIPIN / D-35 latent role CONFIRMED`) | Opening/model-flow change predicates, x/128 RPM gain and output hold proven; identified stock new-arm path blocked by unsigned compare against FFFFFFFF; real-reset proof and all 256 context bytes tested; 897 assertions, 1,877 two-tool instructions, 8 byte checks; undefined calibration keep-stock |
 | 2026-12-02 | (this commit) | EGRREQ normalization and bounded input identities: exact K, fixed 255 companion, /255-vs-/256 discriminating case; 29 added stock-only emulator cases / 59 assertions, 2,300 cross-decodes with 0 mismatches, 8 byte checks; unresolved physical labels/units marked UNDECIDABLE-STATIC with settling logs |
@@ -256,11 +261,54 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `FILM` | 1 | G-02 | S1 | **CONFIRMED** | High | Rise → difference added to every cylinder's fuel, then decays ×k per injection of that cylinder; k = `0xFC40` (0.985) from undefined tables `0x3CFBB`/`0x3D00B`/`0x3CFFB`; a fall is floored at 0 (lower limit `0x3D070`). Ghidra + Capstone cross-decode (0 mismatches), 11 `verify_findings.py` assertions, `emu/specs/film_g02.spec` (52). §4.1, commit `920f737` |
 | `DFC_AC` | 12 | G-03 … G-14 | S2 | **NOT STARTED** | — |  |
 | `ATCVT` | 1 | G-19 | S1 | **REFUTED** (no transmission-coding gate) / **UNDECIDABLE-STATIC** (how often it applies on the car) | Medium | The only reader `FUN_00102430` uses `0x2D33B` when `FFF8ADA4` bit4 (previous cycle) is set; bit4 = idle-state bit0 OR (NOT latch bit2 AND undefined cal `0x2ADE5` bit1), and that cal bit is set on this 6MT ROM, so the path is reachable on the manual calibration. Two-tool cross-decode (0 mismatches), 3 `verify_findings.py` assertions, `emu/specs/atcvt_g19.spec` (18). §4.1, commit `d3594d8` |
-| `PEDALLIM` | 1 | U-01 | S3 | **IN PROGRESS** | — |  |
+| `PEDALLIM` | 1 | U-01 | S3 | **UNDECIDABLE-STATIC** (full three-limit wording); identified component effects proven | High (component contracts); full narrative underidentified | §4.1 PEDALLIM; `emu/specs/pedallim_u01.spec` (1,887 assertions), 6,107 two-tool instructions, 8 byte checks; keep bit 7 stock |
 | `EGRREQ` | 1 | U-03 | S3 | **CONFIRMED** (request, multiplier path, effective /255); **UNDECIDABLE-STATIC** (remaining physical anchors) | High (code path); physical inputs partly open | Descriptor `0x68F00`, 16x16 bytes at `0x35156`, axes `0x35276` (X, `FFF8ABB6`) / `0x35256` (Y, `FFF8D56C`). Caller mode 0 requires both `FFF8B05E` bits 6/5 and `FFF8B924` >= 500 to select max(lookup, max(previous - 64, 0)); otherwise holds previous, or resets to 255 below 500. Output `FFF8ADDB` multiplies downstream target factors. Stock table has 244 cells at 255 and 12 lower cells (114-203). Setter at `0x146C04`, six-condition AND in `FUN_00146F50`; existing knockout spec passes. Two-tool: 1,751 instructions, 0 mismatches; `egrreq_multiplier_u03.spec` 109 assertions + `egrreq_u03.spec` 20; 7 new consumer checks. Shared K is `0x32CE68CC`; stock companion `FFF8ADD5` = 255 establishes idealized output `FFF8ADD6 * FFF8ADDB / 255`, subject to float rounding, state and caps. Additional producer/anchor cross-decode: 2,300 instructions, 0 mismatches, 8 byte checks. Some physical units/state labels remain UNDECIDABLE-STATIC with settling logs in §4.1; keep stock. |
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### PEDALLIM / U-01 - `0x625C3` bit 7: component contracts proven; full wording UNDECIDABLE-STATIC - 2026-12-02
+- Scope: bounded static/emulator analysis only. The mapped switch is bit 7; factory byte `0x625C3` is 0 and remains
+  keep-stock. Of the four supplied read sites, `0xCEFC6` and `0x115D14` test mask `0x80`; `0x10CE70` and `0x10CEF4`
+  test **`0x08`**, not bit 7. The latter flags must not be counted as effects of this switch. This is not an exhaustive
+  claim about every possible indexed/indirect byte reader.
+- First bit-7 path: `FUN_000CEFB0` passes the extracted disable Boolean as parameter 5 of `FUN_000CF9E8`. Nonzero
+  inhibits eligibility, resets four time counters and clears the request latch; sample history and separate qualifier
+  state can still update. Stock counter thresholds are 375, 875, 3750, 3750. No physical time unit is assigned.
+  The word-input bands, raw coolant-input gate `0xA000`, speed-byte conditions/anomaly history and other inhibits are
+  explicit inputs, not authentication/key-state substitutions. Threshold -1/equality, saturation and inhibit controls pass.
+- The request output is published in `FFF8ABE1` bit0. In the tested running-state control, `FUN_000CD16C` selects mode
+  `0x19` from it; `FUN_000C9240` then caps the selected numeric request at `max(32000 - reduction, 0)` before independent
+  final overrides, writing `FFF8B45C` in the actual parent. Example: selected 30000 and reduction 10000 produce 22000 in
+  mode `0x19`, versus 30000 in the matched ordinary-mode control. Other modes still select their own limits; this is not
+  a proof that setting the switch removes all caps, preserves a final actuator command, or instantly clears every state.
+- Second bit-7 path: `FUN_00115BCC` calls selector `FUN_00116980` with that Boolean, `FFF8AE09` and output `FFF8AE0A`.
+  Zero passes the input; nonzero selects `0x80`. Producer `FUN_00116914` first computes `FFF8AE09` from inputs
+  `FFF8ABC2` / `FFF99835` and private byte `FFF854F4`. Factory scalars `0x31452..0x31454` = `00 80 80` make **both**
+  recurrence branches produce `0x80` for every possible prior byte. All 256 prior states in each branch are asserted;
+  no auth/key memory or real ECU state is forced. This is an identified producer/selector chain, not a guarantee for
+  externally modified RAM or an unproved scheduler.
+- `FFF8AE0A` feeds `FUN_00116A9C` alongside the mapped Target Boost IAT and Baro Compensation. It computes
+  `B = min(2 * IAT_byte * baro_byte, 65535)` then `min(floor(aux_byte * B / 128), 65535)`; `0x80` is exactly neutral.
+  All 16 stock IAT nodes and five baro-byte controls pass, including saturation. The combined factor `FFF8BA3E` feeds
+  `FUN_001169B0`, whose descriptor `0x6938C` resolves to mapped Target Boost data `0x31868`. This establishes a boost
+  compensation use, not a direct pedal/throttle actuator clamp or complete final-actuator coverage.
+- Evidence: `emu/specs/pedallim_u01.spec`, **623 cases / 1,887 assertions**, no function-call stubs, emulated ROM
+  overrides, or auth/key-state memory writes. Direct component disable arguments test the helper contract without
+  changing byte `0x625C3`. Ghidra and Capstone recursive walks agree for 14 reader/binding/consumer/helper functions:
+  **6,107 reachable instructions, 0 decode mismatches** (`data/pedallim_flow_agreement.csv`, `data/pedallim_crosscheck.tsv`,
+  ranges in `data/pedallim_crosscheck_ranges.txt`). Eight byte checks pass. All seven emulated functions/helpers pass
+  mandatory delay-slot screens; no run hits a hard gate. `functions.csv` and the stock image are unchanged.
+- Verdict: **High confidence in those component contracts**, but **UNDECIDABLE-STATIC for the full U-01 wording**:
+  "the pedal speed limiter ... with its speed-signal-fault fallback and two other pedal limits" does not identify
+  the unnamed limits by address/output. The proved gate/cap and stock-neutral boost selector do not establish every
+  physical-purpose clause or the "never cut back by them" guarantee. Definition provenance or factory signal/symbol
+  documentation identifying the named limits/fallback would let that exact claim be checked; do not toggle a car's
+  protection switch to infer it. This is a claim-identification gap, not a reason to force a missing live state.
+- Tier 1 and keep-stock remain. Undefined request-gate calibration block `0x244DC..0x24505` and auxiliary recurrence
+  scalars `0x31452..0x31454` are recorded keep-stock in `data/undocumented_calibration.csv`. No switch edit, car fault,
+  modified flash, EGR deletion or additional limiter-decoding scope is authorized by this result.
+
 
 #### DASHPOT / D-57,D-58 - idle-feedback carry-over limits `0x2C962` / `0x2C958`: CONFIRMED (High) - 2026-12-02
 - `FUN_000FB584`, called by idle parent `FUN_000FE91C` at `0x100238`, captures on a falling `FFF8ADA0` bit4 while

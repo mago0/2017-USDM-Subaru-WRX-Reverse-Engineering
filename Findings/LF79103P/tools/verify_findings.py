@@ -462,6 +462,26 @@ check(words(0xFB908, "e200dc112c21"),
       "DASHPOT: with calculation enabled, bounded idle feedback zeros its correction when the shared enable flag is clear")
 check(words(0x100228, "02010fb672840380d5766731"),
       "DASHPOT: idle parent calls FUN_000FB584 with the actual RPM-change word FFF8D576")
+# PEDALLIM / U-01: these checks pin component effects, not the definition's unnamed-limit claims.
+# The byte's bit 3 readers are distinct from the documented bit 7 switch.
+check(b[0x625C3] == 0 and words(0xCEFC2, "066025c36060c8800739") and words(0x115D10, "066025c36060c8800439"),
+      "PEDALLIM: the documented bit-7 switch is clear stock; CEFB0 and 115BCC extract mask 80 for distinct helpers")
+check(words(0x10CE70, "60c0c8080139") and words(0x10CEF4, "60c0c8080539"),
+      "PEDALLIM: 10CE70/10CEF4 test mask 08, not 80; their condition flags cannot be attributed to the bit-7 switch")
+check(words(0xCFC66, "32f1403322288b27") and words(0xCFC7A, "0bf0a00036b28b1d")
+      and [u16(a) for a in (0x244E0,0x244E2,0x244E4,0x244E6)] == [375,875,3750,3750],
+      "PEDALLIM: nonzero disable argument inhibits CF9E8 eligibility; four counters/request reset; raw word gate A000 and assertion thresholds pinned")
+check(words(0xCD3BE, "2dd8890439f16019ea19a03f29a0") and words(0xC9292, "02007d00362c")
+      and words(0xC9318, "88198b04656d624d352389006463"),
+      "PEDALLIM: ABE1.bit0 selects mode 19; C9240 applies cap max(32000-reduction,0) before independent final overrides")
+check(b[0x31452:0x31455] == bytes((0,128,128)) and u32(0x11697C) == 0xFFF854F4,
+      "PEDALLIM: 116914 stock recurrence forces output/state 128 for both branches and every prior byte, without seeding live/auth state")
+check(words(0x116980, "644c24488b01000b265002000080000b2620"),
+      "PEDALLIM: stock-bound zero selector passes the input; nonzero component disable argument selects neutral 128")
+check(words(0x116AD0, "666d60dc4680") and words(0x116AE4, "e2f9462d2c61"),
+      "PEDALLIM: auxiliary factor multiplies the saturated boost factor then divides by 128; factory 128 is neutral")
+check(u32(0x69388) == 0x31AC8 and u32(0x6939C) == 0x31868,
+      "PEDALLIM: auxiliary factor is bound to mapped Target Boost Baro Compensation and Target Boost data, not proof of a direct pedal actuator clamp")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

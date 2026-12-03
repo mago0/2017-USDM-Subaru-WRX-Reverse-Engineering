@@ -99,7 +99,7 @@ G-16,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4
 G-17,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
 G-18,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
 G-19,REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car),CAMPAIGN.md §4 ATCVT
-U-01,IN PROGRESS,CAMPAIGN.md §4 PEDALLIM
+U-01,UNDECIDABLE-STATIC (identified bit-7 request/cap and factory-neutral boost selector proven; full three-limit wording underidentified),CAMPAIGN.md §4 PEDALLIM
 U-02,NOT STARTED,CAMPAIGN.md §5 VDCFLAG
 U-03,CONFIRMED,CAMPAIGN.md §4.1 EGRREQ path and effective /255 (physical anchors UNDECIDABLE-STATIC)
 U-04,NOT STARTED,CAMPAIGN.md §5 CAN370
