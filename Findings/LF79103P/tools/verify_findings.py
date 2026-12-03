@@ -662,5 +662,26 @@ check(hashlib.sha256(b[0x27108:0x27228]+b[0x27258:0x27378]).hexdigest() == "0fc4
               for base in [0x27108,0x27258] for g in range(6) for r in range(6)),
       "DFC_AC: stock twelve-table banks and nondecreasing four-threshold rows including ties")
 
+# CRUISE_SEL: literal mode and option selectors, not physical cruise/HMI naming.
+check(hashlib.sha256(b[0x16FF9C:0x17017E]).hexdigest() == "323f8be050ff163acafcc2efbd5593e40555a9bed5d585fee864269486b4afea",
+      "CRUISE_SEL: complete native selector, enable guard and rolling-cap body unchanged")
+check(words(0x16D45A, "02011700729c0680ae8b676066d1420b"),
+      "CRUISE_SEL: native caller target170000-64 and mode-byte AE8B transfer")
+_cruise_maps = [(0x6B358,0x4AD1A,0x4A27A,0x4A29A),(0x6B344,0x4AB1A,0x4A23A,0x4A25A),
+                (0x6B308,0x4A51A,0x4A17A,0x4A19A),(0x6B2F4,0x4A31A,0x4A13A,0x4A15A),
+                (0x6B330,0x4A91A,0x4A1FA,0x4A21A),(0x6B31C,0x4A71A,0x4A1BA,0x4A1DA)]
+check(all(b[d] == 16 and b[d+8] == 16 and u32(d+4) == y and u32(d+12) == x and u32(d+16) == data
+          for d,data,y,x in _cruise_maps), "CRUISE_SEL: six native 16x16 uint16 map/axis identities")
+_cruise_curves = [0x6B3A8,0x6B384,0x6B390,0x6B36C,0x6B39C,0x6B378]
+check(all(b[d] == 8 and u32(d+4) == 0x4A2BA+16*i and u32(d+8) == 0x4AF1A+16*i
+          for i,d in enumerate(_cruise_curves))
+      and all(u16(a) == 65535 for a in range(0x4AF1A,0x4AF7A,2))
+      and all(u16(0x4A2BA+16*i+2*j) == 5120*j for i in range(6) for j in range(8)),
+      "CRUISE_SEL: six all-FFFF companion curves and raw eight-node axes; preserve stock")
+check(u16(0x4A136) == 32768 and u16(0x4A138) == 26,
+      "CRUISE_SEL: native cap override32768 and per-invocation step26 remain stock, no physical unit claim")
+check(b[0x4AD1A:0x4AF1A] == b[0x4A91A:0x4AB1A],
+      "CRUISE_SEL: default/plain and mode2/plain data equal; native descriptor assertions distinguish identities")
+
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)

@@ -294,7 +294,7 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `VDC` | 1 | D-65 | S2 | **UNDECIDABLE-STATIC** (which CAN frame) | Medium (structure) | Input is a torque gap: request − estimate (`FFF8BA9C`, torque model `FUN_0011E444`) + 10000, floor −200 N·m. On the lookup path the request is rebuilt from a received-frame byte (`FFF8917D` × 16, or `FFF89186` × 20), not from word `FFF88C46` and not `FFF8B470` as the plan expected. The frame buffers' CAN ID is not mapped (`rcan_registers.md` open item). Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/vdc_d65.spec` (12). §4.1, commit `990a7f5` |
 | `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (accepted quantity/gear-advice role) / **UNDECIDABLE-STATIC** (absolute unit) | Prior quantity confidence retained; absolute unit unanchored | §4.1 final GKWH attempt; 2 stock cases / 21 assertions, 993 reachable records with 5 explicit KNOWN-SZ differences (0 unclassified mismatches), 5 scoped byte checks. No independent absolute C-unit anchor in the inspected descriptor/helper/consumer boundary; exported downstream consumers not exhausted. |
 | `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **CONFIRMED** (selection, units, upper bound on cruise speed) / **UNDECIDABLE-STATIC** (effect when exceeded) | High / Low | `FUN_00173170` picks one of the six by units bit `FFF8AE71` bit0 (km/h when 0), option `FFF81274` bit4 and alternate `FFF8B119` bit2, indexed by meter code `FFF8AE56` → `FFF8C0B2`; three cruise monitors test cruise vehicle speed `FFF8C0B6` > `C0B2`. All tables are km/h; the mph-meter table holds whole-mph limits. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/cruise_max_d67_d72.spec` (23). §4.1, commit `c8d66d6` |
-| `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
+| `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **CONFIRMED** (raw mode2/mode3/default and option-bit selection); physical names **UNDECIDABLE-STATIC** | High (raw selector); physical labels unanchored | §4.1 CRUISE_SEL; 152 cases / 1,180 assertions, 399 two-tool records, six byte bindings; coupled curves/axes/cap controls keep-stock |
 | `REVCUT` | 1 | G-01 | S3 | **UNDECIDABLE-STATIC** (fuel-return/cut-per-bounce wording); raw reset/MAP predicate and held-RPM-band direction proven | High (raw software) | `FUN_000C9EC4` and real caller `FUN_000CD818`: 69 cases / 274 assertions, 2,610 two-tool records and eight byte checks. Activation priority and MAP gate qualify the absolute reset threshold. Native output is the numeric intermediate `FFF8B492`, not a proven injector-return event; see newest §4.1 REVCUT. All controls remain stock. |
 | `FILM` | 1 | G-02 | S1 | **CONFIRMED** | High | Rise → difference added to every cylinder's fuel, then decays ×k per injection of that cylinder; k = `0xFC40` (0.985) from undefined tables `0x3CFBB`/`0x3D00B`/`0x3CFFB`; a fall is floored at 0 (lower limit `0x3D070`). Ghidra + Capstone cross-decode (0 mismatches), 11 `verify_findings.py` assertions, `emu/specs/film_g02.spec` (52). §4.1, commit `920f737` |
 | `DFC_AC` | 12 | G-03 … G-14 | S2 | **CONFIRMED** (raw selection/capture/staging); **UNDECIDABLE-STATIC** (seconds and physical A/C/cylinder action) | High (raw software); physical claims unanchored | §4.1 DFC_AC; 220 stock-only cases / 3,338 assertions, 1,036 two-tool records, seven byte bindings; keep all controls stock |
@@ -304,6 +304,70 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; no known evaluator setter for `FFF892DA.2`; global activation unproven) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (stock-enabled P0087/P0088 deviation terms; P0088 high/deviation split confirmed in §5.3) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; the known evaluator does not set `FFF892DA` bit2, although the rev-limit and B rail-target consumers read it; global stock activation is unproven (see `FAILSAFE_STATE_MACHINE.md` §5.2). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. Limp-cap component follow-through: `0x1078C` / `0x107AC` selectors and numeric effects at `FFF8B5CE` / `FFF8C230` are confirmed by 188 cases / 526 assertions, 4,462 two-tool records and 8 checks; see newest §4.1. Both curves and coupled conversion words stay stock. Rail-target follow-through: `0x49DB4` / `0x49DB2` raw flag selectors, minimum and `FFF8C062` output are confirmed by 70 cases / 152 assertions, 3,007 two-tool records and 6 checks. The pair and post-selector controls remain stock; broader physical behavior stays bounded. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### CRUISE_SEL / D-73-D-78 - raw S2 selectors CONFIRMED; physical names unproven - 2026-12-03
+
+`FUN_0016FF9C` selects six native uint16 16x16 maps through
+`FUN_001B5264`. The native caller `FUN_0016D14C` supplies enable from
+`FFF89259.6`, row input from `FFF8C0A4`, column input from `FFF8D424`,
+mode byte from `FFF8AE8B`, option from `FFF81274.4`, companion-curve input
+from `FFF8C0B6`, and rolling-cap control from `FFF8AE6B.6`. Outputs are
+`FFF8C06E` (final numeric request), `FFF8C072` (pre-map ceiling), and
+`FFF8C070` (rolling ceiling). Only the isolated component is emulated.
+
+| Mode byte | Option bit | Descriptor | Data | Definition label (not physical proof) |
+|---|---|---|---|---|
+| 2 | 0 | `6B358` | `4AD1A` | Drive Mode 2 / Sport |
+| 2 | 1 | `6B344` | `4AB1A` | Drive Mode 2 / Sport, meter option |
+| 3 | 0 | `6B308` | `4A51A` | Drive Mode 3 / Intelligent |
+| 3 | 1 | `6B2F4` | `4A31A` | Drive Mode 3 / Intelligent, meter option |
+| Neither 2 nor 3 | 0 | `6B330` | `4A91A` | Other drive modes |
+| Neither 2 nor 3 | 1 | `6B31C` | `4A71A` | Other drive modes, meter option |
+
+Equality to 2/3, not ranges or a bitmask, chooses the mode branches.
+Matched controls include modes 0/1/4/19/127/128/255 and both real option
+values 0/1. Default/plain and mode2/plain matrix bytes are identical;
+positive native return-PC/descriptor assertions distinguish their identities
+rather than claim equal outputs identify a table.
+
+The same predicates choose six companion 8-node uint16 curves, descriptors
+`6B36C/378/384/390/39C/3A8`. Their data at `4AF1A..4AF79` are all FFFF;
+axes at `4A2BA..4A319` are raw 0..35840 in steps of 5120. Both identities
+are asserted per enabled case; interior, node and clamped curve inputs
+retain FFFF without ROM edits. These curves and axes are previously
+unmapped and now registered keep-stock, without guessed physical units.
+
+The final output is `min(selected map, companion curve, rolling ceiling)`.
+The rolling ceiling is independently stored at `FFF86C86`, **not** the
+previous map-limited output. On a continued enabled invocation, control0
+adds raw step 26 with uint16 saturation; control1 selects raw 32768.
+These are words `4A138` / `4A136`, now registered keep-stock. The first
+invocation after the local enable guard was clear forces FFFF instead,
+even with control1 or stale cap state. Disable gives outputs 0/FFFF/FFFF
+and clears the local enable guard; no global key-off/reset claim follows.
+Three actual native calls demonstrate control1 cap 32768 followed by
+control0 cap 32794, even when the map keeps the final request lower.
+
+**Evidence:** `emu/specs/cruise_sel_s2.spec`: 152 cases / 1,180 assertions,
+all returned. Exact ROM-node and corner-clamp expectations cover all six
+maps, literal-mode negative controls, both descriptor families, disabled
+paths that must not reach either lookup helper, cap step/saturation,
+first-enable guards and actual multi-invocation cap histories. No whole
+caller, key/auth state, ROM override, call stub or RAM fill is supplied.
+Three independent recursive graphs (`16FF9C`, `1B5264`, `1AF974`) agree on
+399 reachable instruction records, zero full-instruction mismatches or
+KNOWN-SZ exceptions; three catalog and three exact-fragment screens pass.
+Permanent artifacts: `data/cruise_sel_s2_{crosscheck.tsv,
+crosscheck_ranges.txt,flow_agreement.csv}`; six verifier bindings pin the
+native body/caller, map and companion identities, and raw cap controls.
+
+**Verdict:** the six raw mode/option selection claims are **CONFIRMED**.
+Actual cruise operation, Sport/Intelligent HMI naming, meter hardware
+meaning, pedal equivalence, percent scaling and actuator response are not
+independently established here and remain **UNDECIDABLE-STATIC** within
+this boundary. No vehicle operation or new physical validation occurred.
+Keep all maps, companion curves, axes, cap controls and units metadata
+stock. This does not reopen the separate CRUISE_MAX result.
 
 #### DFC_AC / G-03-G-14 - raw S2 contract confirmed; physical claims bounded - 2026-12-03
 
