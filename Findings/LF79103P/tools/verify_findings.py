@@ -626,5 +626,20 @@ check(words(0xD1924, "48f0") and words(0xD19FE, "52fe") and words(0xD1A00, "2260
 check(words(0x75D0, "0500f000") and words(0x75EC, "e2f4") and words(0x75EE, "452c"),
       "S0: implicit-axis curve 0x75CC clamps the input to 0xF000 and indexes by input >> 12 (16 cells)")
 
+# START pointer-relative writers: creation predicates are static-only.
+# Restricted fixtures validate copy/retention, not nonzero lifecycle creation.
+check(u32(0xD4CD8) == 0xFFF8ABC2 and words(0xD507C, "62b3727f72592f262f6602010e2172fc420b6613") and words(0xD504A, "62b3727f725a2f2602010e207220420b2f16"),
+      'START writer callers: r11 base ABC2 + D8/D9, argument6 to E20FC/E2020')
+check(words(0xD5020, "0c8093e33c49300004293c39300005290d808db73d09300006290e8012273e39300007293e2930000129"),
+      'START creation inputs: E3 bits4/3, DB7 bit0, 81227 bits3/2; physical roles unproven')
+check(u32(0xE21D0) == 0xFFF845F0 and words(0xE21B8, "52f72250295060e38093"),
+      'START primary saved-selector base 845F0 and native pointer-output store E21BA')
+check(words(0xE2178, "2118890a2ee8891a244889060210649636218000627c32638b1121188b0f2dd889052bb889032cc88901a009e5012dd889062cc88b042bb88902a001e502e50352f7"),
+      'START primary creation predicates: static0/1/2/3 and saved-byte retention; not lifecycle coverage')
+check(b[0x16496] == 0 and words(0xE20A0, "2118890c2ee88908244889080210649636218000627c32638901a013e50421188901a00fe503"),
+      'START auxiliary raw4 versus primary3; native comparison byte16496 kept stock')
+check(words(0xE52C8, "644c666c26688f0d655c2558890a2558890524488b03e20166f2000b262066f2000b267066f2e200000b2620") and words(0xE52F4, "655c25588f07644c24488b020229000b2720000b27600229000b2720"),
+      'START history helpers E52C8/E52F4: static bindings only; opaque inputs not forced')
+
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)
