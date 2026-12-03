@@ -1,6 +1,6 @@
 # LF79103P - fail-safe (limp-home) behavior
 
-Workstream WS3 (`CAMPAIGN.md` §7.1, §7.2). Branch `ws/failsafe-docs`. Status: **skeleton + harness results through `71b6285` / `efd7581`** (2026-12-02).
+Workstream WS3 (`CAMPAIGN.md` §7.1, §7.2). Branch `ws/failsafe-docs`. Status: **protection documentation + EGRVSS, EGRREQ and EGRGATE evidence validation** (2026-12-02).
 
 ## 0. Purpose and scope
 
@@ -194,8 +194,9 @@ Related EGR controls (not DTCs), from `CAMPAIGN.md` §4.1 BASETIMING:
 
 | Item | Address | Stock | What is known | Evidence |
 |---|---|---|---|---|
-| EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 | Clearing it forces EGR permit = 0 and so the EGR-off base-timing set. Caveats: a diagnostic bypass flag `FFF99846` bit1 (no writer found; not written in emulated boot, key-on, crank or run, `efd7581`) and task gating | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) |
+| EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 | With `FFF99846` bit1 clear, clearing the enable makes permit zero; after the producer updates EGR-active, the normal selector branch uses EGR-off timing. Diagnostic bypass, stale task outputs and the separate pedal-released branch prevent an unconditional map guarantee; see `egr_timing_path.md` | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) |
 | Gate selector (undefined in defs; earlier called a "second EGR enable", corrected) | `0x37C0B` bit6 | 1 (byte `0x45`) | Not an enable. When set it requires `FFF8ABB6` <= 250 fresh / 255 held (`FFF85226`); clearing it ignores only that condition, not EGR Enable or fault inhibits | STATIC + EMULATOR (`egr_gate_selector.spec`, 57 assertions; CAMPAIGN §4.1 EGRGATE) |
+| EGR Target Rate Reduction Multiplier | `0x35156-0x35255` | 114-255 (244 cells at 255) | In caller mode 0, both `FFF8B05E` bits 5/6 and `FFF8B924` >= 500 gate the table; otherwise hold/reset. Output `FFF8ADDB` feeds downstream EGR factors; keep stock | STATIC + EMULATOR (`egrreq_multiplier_u03.spec`, 50 assertions; CAMPAIGN EGRREQ) |
 | EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Inclusive speed gate inside `FUN_0010A02C`: 2 km/h fresh, 1 km/h while `FFF8522C` is set; keep both bytes stock | STATIC + EMULATOR (`egrvss_d17.spec`, 18 assertions; CAMPAIGN EGRVSS) |
 
 The full EGR-enable permit is mapped by the harness thread (CAMPAIGN §4.1 "WS3 dependencies", `egr_permit.spec`, 48
@@ -205,9 +206,11 @@ EGR is an emissions control, and P0400 / P0403 are OBD emissions monitors. This 
 they are linked to so that edits elsewhere do not change them by accident. It is not a procedure for removing EGR or
 suppressing its codes; §7 lists these cells as keep-stock.
 
+For a vehicle with EGR physically deleted, hardware absence does not establish the EGR-active flag or validate an existing third-party tune against this stock image. Keep the DTC Enabled/Fail-Safe cells distinct from EGR Enable and map selection. P0400 feeds the shared cam-flag path; P0403 is disabled in stock. Neither observation establishes that changing their cells is harmless or needed. This documentation does not change the keep-stock policy or authorize any calibration edit.
+
 ## 7. Keep these protections intact
 
-Every cell below carries (or feeds) a fault protection. A tune built from this project should leave them at stock.
+These cells carry protections or feed the EGR controls covered here. A tune built from this project should leave them at stock.
 `FLASH_DANGER_RANKING.md` §5 already gates edits to Tier 1/2 tables on a CONFIRMED cluster; this table adds the
 fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_protected_cells.csv`.
 
@@ -221,6 +224,7 @@ fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_p
 | `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | DEFS | keep stock; re-check if target rail pressure is ever raised |
 | Enabled and Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146 links); DEFS (others) | keep stock (both cells) |
 | P0400 / P0403 cells (`0x4CA82`, `0x63302` mask `0x10`; `0x4CAC8`, `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, `0x37C0B` bit6 | as §6.1 | Emissions monitors and EGR permit | STATIC | keep stock |
+| EGR reduction map `0x35156-0x35255`; speed minimum/hysteresis `0x35286` / `0x35287`; selected load upper bound/hysteresis `0x3511C` / `0x34930` | as §6.1; load 250 / 5 | Feed request-gated EGR target and permit conditions | STATIC + EMULATOR (CAMPAIGN EGRREQ / EGRVSS / EGRGATE) | keep stock |
 | Key-authentication (immobilizer-like) fuel cut: flag `FFF8ABFD` bit3 (RAM), logic in `FUN_000E4EA8` and `FUN_0009D418` | stock code | Fuel cut on failed key authentication (security logic) | STATIC (CAMPAIGN §4.1, `71b6285`) | keep stock; not analysed here; no calibration cell identified |
 | All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `FFF893A0` bit0 | STATIC (`can_diag.md` §3) | keep stock until the meaning of the bit0 cam-flag path (§4) is known |
 
