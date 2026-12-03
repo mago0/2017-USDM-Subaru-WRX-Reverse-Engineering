@@ -110,6 +110,7 @@
 | `FINDINGS.md` | EGR DTCs, 1,539-table map, 21 BASE-inherited tables, how base timing is chosen, what is still unknown | initial |
 | `OPEN_QUESTIONS_PLAN.md` | The 107-item plan: hypothesis / method / falsifier per cluster; phases S0–S3, D0–D2, L0–L2; §1.1 delay-slot gate. **Generated** by `tools/gen_open_questions.py` via `tools/regen_open_questions.sh` (pinned subaru-dit-defs `2d82d0f`); item statuses come from `data/open_questions_status.csv` | `b282214`, `730e59d`, `44cd7e4`; status overlay 2026-12-02 |
 | `FLASH_DANGER_RANKING.md` | Open unknowns ranked by danger if a modified ROM is flashed now; STATIC vs DYNAMIC | new |
+| `tools/write_pipeline/ECU_BENCH_WIRING.md` | 2017 FA20DIT spare ECU: source-checked connector orientation, power/ground/CAN pinout and proposed no-actuator bench harness; not hardware-tested | new |
 | `LIVE_LOGGING_PROTOCOLS.md` | Read-only SSM protocols for START / TGV / OCV: warm-up gate, A-B-A, abort criteria, session overlap | new |
 | `PROVENANCE.md` | Upstream authors and which of their stated gaps our work covers | `5bf22d4` |
 | `vector_table.md` | Reset/exception vector table; **addendum: live table at `0x1F0000`** | updated |

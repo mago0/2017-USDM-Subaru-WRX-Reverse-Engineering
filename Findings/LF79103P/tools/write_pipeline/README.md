@@ -347,6 +347,10 @@ Preparation of an image does not authorize a write; the stock ROM stays read-onl
 
 ### Detailed source review and bench qualification
 
+[ECU_BENCH_WIRING.md](ECU_BENCH_WIRING.md) gives the 2017 FA20DIT donor connector orientation,
+power/ground/CAN pinout, proposed no-actuator harness, termination and source-backed limits.
+It is a wiring design, not an electrically tested harness or hardware authorization.
+
 [OBDX_PRO_QUALIFICATION.md](OBDX_PRO_QUALIFICATION.md) compares the exact transport, driver licensing,
 flash blocks, onboard kernel and checksum implementation with LF79103P, and defines owner-operated bench
 read qualification followed by an unmodified stock write/readback. No hardware steps have been performed.
