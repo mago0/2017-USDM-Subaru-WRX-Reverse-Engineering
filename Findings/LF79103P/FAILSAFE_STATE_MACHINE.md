@@ -160,8 +160,9 @@ assumes the status bitmap uses the same layout as the Enabled bitmap: *inferred*
 | `FFF892DA` bit2 | never | - | selector (limit `0x107D4`) | STATIC + EMULATOR |
 
 The limp throttle caps (`0x1078C`, `0x107AC`) have verified selector/raw-ceiling contracts in
-[§5.1](#51-stock-mainmodel-limp-cap-curves). The rail-pressure fail-safe targets (`0x49DB4`, `0x49DB2`) remain
-**DEFS** only here; their consumers have not been traced to a flag.
+[§5.1](#51-stock-mainmodel-limp-cap-curves). The rail-pressure fail-safe targets (`0x49DB4`, `0x49DB2`) now have
+raw selector/output contracts in [§5.2](#52-stock-fail-safe-rail-target-selector). Physical actuator response and
+complete upstream DTC/status provenance are not established by these component results.
 
 ### 5.1 Stock main/model limp-cap curves
 
@@ -184,6 +185,26 @@ and `emu/specs/failsafe_limp_caps.spec` with 188 stock-only cases / 526 assertio
   physical actuator behavior and timing are not established by these component tests. No live fault injection,
   protection removal or flash authorization follows from this result.
 
+### 5.2 Stock fail-safe rail-target selector
+
+`FUN_0016CD74`, called by `FUN_0016C518`, selects A (`0x49DB4`) from `FFF892DA` bit1 and B (`0x49DB2`)
+from bit2, then writes raw target `FFF8C062`. A alone selects A; B alone selects B; both use the unsigned minimum,
+with the B final-read path on equality. With neither flag the normal-state target selector runs instead.
+Both stock scalars are 574, so distinct native read/branch controls establish identity without changing the ROM.
+
+The post-selector mode byte `0x4A0CE` is zero stock, leaving its conditional override paths inactive; bound words
+`0x4A0D0` / `0x4A0D2` are 0 / 65535. Keep these consumed controls stock along with A/B. Non-stock activation
+is not emulated. The nominal 50.8 psi conversion comes from the defs, not an independent pressure measurement.
+
+The known injector aggregate sets bit1 from `FFF8A292` bits6/7 and `FFF8A107` bits0..3, retains it during an active
+evaluator call after those inputs clear, and clears it at the evaluator's inactive gate. Bit2 has no setter in this
+known evaluator: a synthetic seeded bit is preserved while active and cleared while inactive. This is not proof
+of a global B activation path, exhaustive other writers, or key-off as the only clear event.
+
+Evidence in `CAMPAIGN.md` §4.1 and `emu/specs/failsafe_rail_targets.spec`: 70 stock-only cases / 152 assertions,
+3,007 compared records over six selected graphs, zero mismatches or known-mode exceptions, six byte checks.
+Keep the pressure targets and all protection switches stock; no physical regulation or flash authorization follows.
+
 ## 6. Which DTCs drive which fail-safe limit
 
 "Drives" means: the DTC's cells are inputs to the flag that selects the limit. Cell addresses are Enabled =
@@ -198,7 +219,7 @@ DTC names and offsets are from the defs-derived table map.
 | `FFF892DA` bit0 (readers not traced) | P1261, P1262, P1263, P1264 | `0x4CAD4` / `0x63354` (`0x08`-`0x40`) | 1 / 1 each | STATIC (setter `0x8F810`) |
 | Throttle cap `0x1078C` | P0087, P0088, P0192, P0193 "and related" | `0x4CAD4`, `0x4CAD5` / `0x63354`, `0x63355` | 1 / 1 each | Named-DTC attribution remains DEFS; selector/raw-ceiling contracts: [§5.1](#51-stock-mainmodel-limp-cap-curves) |
 | Throttle cap `0x107AC` | P1261-P1264, P2146, P062D | as above | 1 / 1 each | Named-DTC attribution remains DEFS; selector/raw-ceiling contracts: [§5.1](#51-stock-mainmodel-limp-cap-curves) |
-| Rail fail-safe target `0x49DB4` | P062D, P2146 | as above | 1 / 1 each | DEFS only |
+| Rail fail-safe target `0x49DB4` | Known injector-driver aggregate at `FFF892DA` bit1; P062D/P2146 mapping as above | as above | 1 / 1 each | STATIC + EMULATOR for flag/target path (§5.2); complete upstream provenance not reproven |
 | Generic fail-safe request `FFF893A0` bit0 | every DTC whose Fail-Safe cell is set (119 of 228 defs-mapped bits in stock) | whole `0x632F0` bitmap, all offsets 0-102 | per DTC | STATIC (producer; `FINDINGS.md` §6, `can_diag.md` §3); effect: cam-flag path (§4), meaning *inferred* |
 | `FFF893A0` bit1 (no stock effect) | status offset 97 bits 0-2 = P0072, P0073, P0071 (*inferred*, §4) | `0x4CAD1` / `0x63351` (`0x01`-`0x04`) | 1 / 0 each | STATIC (producer); DTC identity *inferred* |
 
@@ -277,8 +298,8 @@ fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_p
 | `0x107D0`, `0x107D2` | 6100 rpm | Fail-safe rev limit for rail-pressure and injector-driver faults | STATIC + EMULATOR | keep stock |
 | `0x107CC`, `0x107CE` | 100 rpm, 200 rpm | Hysteresis and floor of that limit | value STATIC; meaning DEFS | keep stock |
 | `0x107D4` | 6100 rpm | none in stock | STATIC + EMULATOR | no reason to edit |
-| `0x1078C`, `0x107AC` | 95.3 % → 6.0 % by rpm | Limp throttle caps for fuel-pressure and injector faults | DEFS | keep stock |
-| `0x49DB4`, `0x49DB2` | 50.8 psi | Fail-safe rail-pressure target | DEFS | keep stock |
+| `0x1078C`, `0x107AC` | Nominal 95.3 % at the low end, 6.0 % at the high end | Main/model raw limp-cap selectors and ceilings | STATIC + EMULATOR (§5.1); physical response outside proof | keep stock |
+| `0x49DB4`, `0x49DB2` | 574 raw; nominal 50.8 psi per defs | Raw A/B rail-target selection | STATIC + EMULATOR (§5.2); physical units/response outside proof | keep stock |
 | `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | DEFS | keep stock; re-check if target rail pressure is ever raised |
 | Enabled and Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146 links); DEFS (others) | keep stock (both cells) |
 | P0400 / P0403 cells (`0x4CA82`, `0x63302` mask `0x10`; `0x4CAC8`, `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, `0x37C0B` bit6 | as §6.1 | Emissions monitors and EGR permit | STATIC | keep stock |
@@ -299,7 +320,7 @@ edited by this workstream).
 | The guide's "second fault-latched cut source" | harness thread | No DTC fault latch found. The fuel-cut sources in `FUN_000E3B48` are `FFF8ABFD` bit3, `FFF8AC04` bit7 and the crank state with zero pulse (CAMPAIGN §4.1 FUEL_ROLE). `FFF8AC04` bit7 is a test/diagnostic cut. `FFF8ABFD` bit3 is the best candidate, and it is an immobilizer-like key-authentication cut (`71b6285`), not a DTC fail-safe. See §7; it is security logic and is not analysed in this document |
 | Plausibility state machine | harness thread | Not found as a distinct unit (`2b502d9`) |
 | Readers of `FFF892DA` bit0 (P1261-P1264); known bit3 limp-cap readers are documented | harness thread / later WS3 pass | §5, §5.1 |
-| Remaining upstream DTC mapping for `0x1078C` / `0x107AC`; consumers of rail targets `0x49DB4` / `0x49DB2` | harness / S0 | Limp-cap selector/raw-ceiling contracts are resolved in [§5.1](#51-stock-mainmodel-limp-cap-curves); complete named-DTC provenance and rail-target consumers remain open |
+| Remaining upstream DTC mapping for `0x1078C` / `0x107AC` | harness / S0 | Limp-cap selector/raw-ceiling contracts are resolved in [§5.1](#51-stock-mainmodel-limp-cap-curves); rail-target consumers are resolved in [§5.2](#52-stock-fail-safe-rail-target-selector); complete named-DTC provenance remains open |
 | Role of `FFF8B5F6` / `FFF8B5F8` | open | §4 |
 
 Resolved by the harness thread since the skeleton: the full EGR-enable permit inside `FUN_0010A02C` (`egr_permit.spec`), the EGRREQ `FFF8B05E` bit5 setter (`0x146C04`), and the `FFF893A0` bit0 consumer path (`failsafe_bit0_path.spec`). See CAMPAIGN §4.1.
