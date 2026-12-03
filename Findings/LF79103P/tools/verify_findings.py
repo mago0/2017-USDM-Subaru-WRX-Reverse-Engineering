@@ -583,6 +583,26 @@ check(words(0xC9F7E, "604380a1644c24488d0164c36453654d62dd35238d0252f8a001224122
       "REVCUT: each request replaces its own candidate before unsigned minimum; both active can replace a stricter prior")
 check(words(0xCDE72, "02010c9f72c4c5a665030b80d42464b1c5ba6603d3c1420b6731") and u32(0xCE18C) == 0xFFF89384,
       "REVCUT: real caller supplies D424/B54E/B576/89384 and safely reads MAP indirectly in jsr delay slot; output B492 checked")
+# START prerequisite: primary consumer selectors, not lifecycle/physical scenario assignment.
+check(u32(0xD4CD8) == 0xFFF8ABC2 and words(0xD5D40, "c4d9610c2f162f66c4d8620c2f26"),
+      "START_CONSUMERS: cranking caller separately supplies AC9A fuel selector and adjacent AC9B auxiliary state")
+check(u32(0xD828C) == 0x1AF664 and words(0xD81D8, "04605ee0d72b470b55f2") and words(0xD81EA, "04605eecd727470b55f2") and words(0xD8200, "04605ef8d721470b55f2"),
+      "START_CONSUMERS: primary crank raw1/2/3 select keyoff/stall/special-labelled descriptors, not physical scenarios")
+check(words(0xD81FA, "0d0000ff8b0504605ef8d721470b55f26d03") and u32(0x65EE8) == 0x151BA and u32(0x65EF4) == 0x151CA and u32(0x65F00) == 0x167C8,
+      "START_CONSUMERS: primary crank other raw values use neutral255; native lookup controls bind actual data addresses")
+check(tuple(u32(a+8) for a in (0x669A4,0x669B0,0x669BC,0x669C8)) == (0x16122,0x16142,0x16162,0x16768) and
+      tuple(u32(a+8) for a in (0x66A04,0x66A10,0x66A1C,0x66A28)) == (0x161E2,0x16202,0x16222,0x167A8) and
+      tuple(u32(a+8) for a in (0x669D4,0x669E0,0x669EC,0x669F8)) == (0x16182,0x161A2,0x161C2,0x16788),
+      "START_CONSUMERS: three ASE groups each have four descriptor targets; labels do not independently establish lifecycle meanings")
+check(words(0xD67BE, "0a80ac9a") and words(0xD6976, "6ea3") and words(0xD6A04, "35e180002f56") and
+      u32(0xDE528) == 0xFFF844E8 and u32(0xDE52C) == 0x1AF974 and words(0xDE468, "24488901a00160a3841c26688d0280f8a00160a3841d80f9"),
+      "START_CONSUMERS: ASE uses captured selector bytes at844F4/F5 rather than blindly following every incoming selector")
+check(u32(0x6892C) == 0x2D780 and u32(0x68938) == 0x2D680 and b[0x2D780:0x2D784] == bytes((0,1,2,3)) and words(0x101930, "04608928d222420b56fa"),
+      "START_CONSUMERS: D55 initial-idle descriptor has raw axis0/1/2/3 and safely supplies its coolant local in the delay slot")
+check(words(0xFFAF6, "0780ac9a307180012f06") and words(0xFFB20, "367180002f66"),
+      "START_CONSUMERS: native idle caller pushes auxiliary AC9B separately from fuel/initial-idle selector AC9A")
+check(words(0x10152C, "48f04f124f1300804fa4401e7fd4") and words(0x10179C, "1f2a") and u32(0x1019C0) == 0x1B13B4,
+      "START_CONSUMERS: 84-byte frame and copied coolant local support native Y-argument identity snapshots; no key-state supply")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

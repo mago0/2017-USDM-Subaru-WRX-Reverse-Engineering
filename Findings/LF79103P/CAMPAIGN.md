@@ -175,6 +175,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-03 | This START consumer commit | Bound the static prerequisite to primary raw-consumer selection: distinct AC9A/AC9B inputs, cranking defaults, ASE capture/retention and initial-idle Y binding. 31 cases / 114 assertions, 1,661 two-tool records, eight byte checks. Producer and physical scenario names remain unproven; D2 and all 12 item statuses unchanged. |
 | 2026-12-03 | This REVCUT commit | Prove stock absolute reset/activation/MAP predicate, equal-word source identity, numeric candidate replacement and native caller sequences: 69 cases / 274 assertions, 2,610 two-tool records, eight byte checks. Raw hold-band direction is bounded; injector return, cadence and physical cut-per-bounce remain unproven. No tuning authorization. |
 | 2026-12-03 | This P0088 commit | Close raw high/deviation threshold, qualification, hysteresis/count and named diagnostic binding: 45 cases / 211 assertions, 3,562 two-tool records, nine byte checks. Same P0088 code has distinct absolute/deviation protection routes; units/cadence/physical response unproven. Keep stock. |
 | 2026-12-03 | (this commit) | Docs-only rail-target cross-references against integrated `f1b86fe` / original `ec92d1a`: A/B predicates, raw replacement/output and physical/B-liveness limits linked in the EGR handling matrix, DTC map and timing notes; old bit2 lifetime wording bounded to the known evaluator |
@@ -301,6 +302,66 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; no known evaluator setter for `FFF892DA.2`; global activation unproven) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (stock-enabled P0087/P0088 deviation terms; P0088 high/deviation split confirmed in §5.3) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; the known evaluator does not set `FFF892DA` bit2, although the rev-limit and B rail-target consumers read it; global stock activation is unproven (see `FAILSAFE_STATE_MACHINE.md` §5.2). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. Limp-cap component follow-through: `0x1078C` / `0x107AC` selectors and numeric effects at `FFF8B5CE` / `FFF8C230` are confirmed by 188 cases / 526 assertions, 4,462 two-tool records and 8 checks; see newest §4.1. Both curves and coupled conversion words stay stock. Rail-target follow-through: `0x49DB4` / `0x49DB2` raw flag selectors, minimum and `FFF8C062` output are confirmed by 70 cases / 152 assertions, 3,007 two-tool records and 6 checks. The pair and post-selector controls remain stock; broader physical behavior stays bounded. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### START consumers - static prerequisite PARTIAL; lifecycle names not proven - 2026-12-03
+This is the static prerequisite of the next ranked open START cluster, **not** execution of its D2 protocol.
+The 12 dynamic item statuses remain NOT STARTED. No first-start, key-off restart, stall or cold-soak capture occurred.
+
+**Different raw inputs.** Native caller `FUN_000D49D0` supplies `FFF8AC9A` to the primary cranking component
+`FUN_000D8054`; `FUN_000D6778` supplies it to primary after-start component `FUN_000DE2D8`.
+The idle caller `FUN_000FE91C` separately supplies `FFF8AC9A` and `FFF8AC9B` to `FUN_0010152C`.
+Initial idle-air D-55 (`0x2D680`, descriptor `0x68928`) uses the former. Its delay calculation (D-56 and sibling,
+previous AXISSRC evidence) uses the latter. The earlier delay-axis proof is not a producer or physical-label
+proof for the fuel/initial-idle selector. Do not conflate these two globals.
+
+**Primary cranking consumer.** With the tested ordinary component entry conditions, raw selector1 chooses
+`0x65EE0` ->`0x151BA`, raw2 chooses `0x65EEC` ->`0x151CA`, and raw3 chooses `0x65EF8` ->`0x167C8`.
+These carry the definitions' key-off/stall/special labels; those names are **not independently verified scenarios**.
+Raw0,4,255 take the neutral byte255 path in this component. Three matched unvisited-call-site controls
+verify that raw0 does not call any of those three selected-curve sites. This is primary-path evidence only,
+not a new independent validation of the secondary cranking path or the commuting SCALE255 unit allocation.
+
+**Captured ASE selectors.** Primary `FUN_000DE2D8` captures incoming selector/coolant into local state on
+its own entry conditions; the three curve groups consume retained selector bytes `FFF844F4` / `FFF844F5`.
+Raw0/1/2 choose the first/key-off/stall-labelled targets, while other tested raw values3,4,255 choose the
+special-labelled fourth target. The names in this table are definition labels, not proven lifecycle events:
+
+| Group | raw0 descriptor/data | raw1 | raw2 | other tested values |
+|---|---|---|---|---|
+| ASE1 | `669A4/16122` | `669B0/16142` | `669BC/16162` | `669C8/16768` |
+| ASE2 | `66A04/161E2` | `66A10/16202` | `66A1C/16222` | `66A28/167A8` |
+| ASE3 | `669D4/16182` | `669E0/161A2` | `669EC/161C2` | `669F8/16788` |
+
+Matched sequences change the incoming ABI selector1->2 or2->1 without the component's recapture edge;
+both retained selector bytes and the selected descriptors remain those of the first call. Thus changing
+an upstream raw byte alone is not a demonstrated immediate switch of every running enrichment component.
+No elapsed enrichment time, scaling unit or complete phase-state machine is established here.
+
+**Initial idle-air binding.** D-55's descriptor has raw Y axis0,1,2,3 at `0x2D780` and data at `0x2D680`.
+Whole-component cases vary raw initial-idle selector0,1,2,3,4,255 independently of auxiliary/delay input0/2.
+Positive snapshots at native call `0x101936` observe descriptor `68928` and the former selector in R5.
+The native 84-byte frame contains a copied coolant local at SP+`0x28`; its value is supplied in the call's
+safe stack-relative delay slot. The matched snapshots distinguish live-coolant argument6000hex from the
+latched-coolant argument8000hex. They are raw input identities, not newly measured temperatures.
+
+**Evidence and limits.** `emu/specs/start_type_consumers.spec`: **31 cases / 114 assertions**, 29 RETURNED,
+two intentional pre-call argument STOPAT snapshots, zero hard gates. Native logged descriptor-call identity
+supports all three components; negative and retention controls do not patch calibration or stub calls.
+Three selected independent graphs (D8054=545, DE2D8=605, 10152C=511) and complete instruction comparison:
+**1,661 records, zero address/length disagreements, instruction mismatches or known-mode exceptions**.
+Three catalog screens and all nine reached fragments pass the unchanged detector. Artifacts:
+`data/start_type_consumers_{crosscheck.tsv,crosscheck_ranges.txt,flow_agreement.csv}`; eight byte checks.
+The selected graphs are not a complete new comparison of every called helper or native outer caller.
+
+This packet proves **primary consumer argument/descriptor bindings**, not the nonzero lifecycle producer
+of `FFF8AC9A`, an exhaustive writer inventory, whole-car eligibility, the physical first/key-off/stall/special
+assignment, fuel or air response, sensor/unit anchors, scheduler cadence or physical durations.
+Those remain unproven in this inspected consumer boundary; the static prerequisite and START cluster remain
+partial/open. Isolated ABI values represent raw indices and capture conditions, not emulated key-contact or
+authentication events. No authentication/key-state globals are supplied, no all-RAM-FF write hunt is run,
+and `FFF99846.1` stays parked. No calibration/unit metadata, ROM, catalog, guard policy or harness changes;
+no hardware, live starts/stalls/logging, fault provocation, modified image or flash authorization.
+
 
 #### REVCUT / G-01 - raw reset predicate proven; full cut-per-bounce wording bounded - 2026-12-03
 The guide's `A09.md:131` example says 7000, or 6850 for a longer cut per bounce (inferred).
@@ -1264,7 +1325,7 @@ Not part of the current static round. Protocols for START / OCV / TGV are writte
 |---|---|---|---|---|---|---|
 | `OCV` | 8 | D-01 … D-08 | DYNAMIC | D2 | **NOT STARTED** | Protocol written (§4). |
 | `TGV` | 2 | D-18, D-19 | DYNAMIC | D2 | **NOT STARTED** | Protocol written (§3). |
-| `START` | 12 | D-21 … D-55 | DYNAMIC | D2 | **NOT STARTED** | Protocol written (`LIVE_LOGGING_PROTOCOLS.md` §2); needs static start-type pre-step. |
+| `START` | 12 | D-21 … D-55 | DYNAMIC | D2 | **NOT STARTED (D2)**; static pre-step **PARTIAL** | Primary consumer bindings proven: fuel/initial-idle selector `FFF8AC9A` versus separate `FFF8AC9B` delay/auxiliary input; 31 cases / 114 assertions, 1,661 two-tool records and eight byte checks (§4.1 START consumers). Nonzero producer, lifecycle scenarios and physical response remain unproven. No live protocol executed. |
 | `AC` | 16 | D-36 … D-51 | DYNAMIC | D2 | **NOT STARTED** |  |
 | `ALT` | 4 | D-52, D-53, D-54, D-81 | DYNAMIC | D2 | **NOT STARTED** |  |
 | `IDLELEARN` | 1 | D-59 | DYNAMIC | D2 | **NOT STARTED** |  |
