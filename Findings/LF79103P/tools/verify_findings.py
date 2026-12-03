@@ -400,6 +400,28 @@ check(words(0x11793C, "0201118e721cc4f1") and words(0x117956, "420b67d07f64") an
 check(words(0x1179CE, "a00f0939") and u32(0x1179D4) == 0xFFF8AD2E
       and words(0x1176F0, "d0b8") and words(0x11779C, "d48d"),
       "D-20: excluded 0x1179D2..0x1179EF is a skipped/referenced literal pool, not the apparent branch word at 0x1179D6")
+# TIPIN / D-35: latent pulse scaling and identified stock arm invariant (emu/specs/tipin_d35.spec).
+check(b[0x68BFC] == 16 and u32(0x68C00) == 0x40D34 and u32(0x68C04) == 0x3CEB6
+      and words(0x105498, "04608bfc02011b037220420b65ec"),
+      "D-35: FUN_00105450 calls the RPM-byte multiplier descriptor 0x68BFC at 0x1054A2")
+check(words(0x105596, "665d60e34680") and words(0x1055AA, "e2f9462d")
+      and b[0x3CEB6:0x3CEC6] == bytes((0,64,64,20,15,12,0,0,0,0,0,0,0,0,0,0)),
+      "D-35: u8 RPM gain multiplies the candidate then shifts right 7 (x/128); raw gains 64,20,12 give 182,56,34 in the probe")
+check(u32(0x7833C) == 0xFFF8D452 and words(0x78200, "2200") and words(0x7824A, "06000080"),
+      "D-35: opening-change producer 0x77EDC stores D452 at 0x78200; initialization starts the offset-binary change at 128")
+check(u32(0xC8214) == 0xFFF8404C and u32(0xC8218) == 0xFFF8CC14 and b[0x3D472] == 255
+      and words(0xC82C2, "02010c82728c") and words(0xC82CE, "422b0009"),
+      "D-35: C8248 tail-jumps to C818C for the four-sample model-airflow change and 255/256 difference filter")
+check(words(0x1053D4, "6143048050e030418002625c320789006141261124116053000b8042"),
+      "D-35: FUN_001053D4 captures model change only on a rising event flag, otherwise holds FFF850E0")
+check(b[0x3CEE6] == 128 and u16(0x3CEE8) == 34768 and b[0x3D156] == 255
+      and words(0x106DCC, "0530d156625037f1402b37268d02e40184e36403"),
+      "D-35: stock arm requires positive opening/airflow changes and unsigned context > FFFFFFFF; zero latch cannot newly arm here")
+check(words(0x105610, "8478620334f1402f34208b0730719003625d320789028573a0016203625329988b00e200"),
+      "D-35: same event-token maximum holds the old pulse; engine/mode/RPM ineligibility still clears it")
+check(u32(0x1ED814) == 0x1F09F8 and u32(0x1ED818) == 0xFFF84000 and u32(0x1ED81C) == 0xFFF88982
+      and b[0x1F09F8 + 0xFFF8514B - 0xFFF84000] == 0 and words(0x8A4C8, "605646ab"),
+      "D-35: actual startup data copy initializes private arm latch FFF8514B from ROM byte 0x1F1B43 = 0")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

@@ -71,6 +71,7 @@ immobilizer-like key-authentication fuel cut (flag `FFF8ABFD` bit3 in RAM, logic
 | Cluster (plan items) | If wrong | Plan status |
 |---|---|---|
 | **REVCUT** (G-01: *Rev Limit Full Cut Reset RPM*, `0x02431A`) | Which direction lengthens the cut per bounce is a guide inference; wrong direction → limiter feel/overrev margin different from intended. | OPEN |
+| **TIPIN** (D-35: *Tip-In Extra Pulse RPM Multiplier*, `0x03CEB6`) | Latent extra-pulse candidate scales by RPM gain /128 and can be held by event token. The identified stock arm cannot newly set from reset because an additional unsigned context compare is impossible; this is not a guarantee for arbitrary RAM/other calibration changes. Keep the undefined arm thresholds stock. | **CONFIRMED** (`CAMPAIGN.md` §4.1 TIPIN; 897 emulator assertions); Tier 3 latent driveability risk, not an active-stock-pulse claim |
 | **CAT** (D-20: *Catalyst Heating Readiness Idle Stability Time*, `0x031D1A`) | Controls readiness for mode progression and delayed spark/fuel compensation events; changing it changes startup behavior rather than merely a passive readiness label. Other gates remain active. | **CONFIRMED** (`CAMPAIGN.md` §4.1 CAT; 100 emulator assertions); Tier 3 startup/driveability, no direct physical heat-output claim |
 | **FILM** (G-02: *Transient Fuel Film Target*, `0x03D0A6`) | Role now confirmed: a rise adds the difference to each cylinder's fuel, kept ×0.985 per injection (decay tables `0x3CFBB`, `0x3D00B`, `0x3CFFB`, undefined in the definitions); a fall never removes fuel in stock (lower limit `0x3D070`). Editing the target changes tip-in fuel size. | **CONFIRMED** (`CAMPAIGN.md` §4.1, STATIC + EMULATOR) |
 | **PEDAL** (D-62: *Accelerator Pedal Scaling*, `0x062AA6`) | Shapes pedal before Requested Torque maps (role inferred); editing also changes the second pedal channel → throttle response / pedal plausibility. | **CONFIRMED** (`CAMPAIGN.md` §4.1): shapes both pedal sensors; sensor 1's result is the Requested Torque pedal input; keep axis `0x62AE6` equal to `0x62AC6` |
@@ -88,8 +89,8 @@ immobilizer-like key-authentication fuel cut (flag `FFF8ABFD` bit3 in RAM, logic
 ## 4. Not ranked here (provisional)
 
 The remaining plan clusters were judged lower-danger for a first flash and are left unranked: CAM (8: 1x/2x cam
-blends), TIPIN, DASHPOT, AXISSRC, CRUISE_MAX/SEL/TAP, DFC_AC, AC, ALT, VDC/VDCFLAG, GKWH, ATCVT,
-IDLELEARN, CAN370, CAN280. CAM and the state-machine items TIPIN / DASHPOT are in the static-cluster
+blends), DASHPOT, AXISSRC, CRUISE_MAX/SEL/TAP, DFC_AC, AC, ALT, VDC/VDCFLAG, GKWH, ATCVT,
+IDLELEARN, CAN370, CAN280. CAM and the state-machine item DASHPOT are in the static-cluster
 validation set and will be re-ranked in `CAMPAIGN.md` as they resolve.
 
 Note (ATCVT / G-19, `CAMPAIGN.md` §4.1): *Idle Speed Target (In Drive, AT/CVT)* `0x2D33B` is **not** coded off on this
