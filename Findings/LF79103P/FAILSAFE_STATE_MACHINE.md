@@ -35,6 +35,8 @@ No fault is provoked on a car. Nothing here flashes or talks to an ECU.
 ROM: `2017_WRX_FA20DIT_6MTread_image.bin`, SHA-256 `815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab`.
 Stock values in this document are read from that image.
 
+Remaining physical/unit claims retain **UNDECIDABLE-STATIC** scope; **DEFS**, CONFIRMED, REFUTED and PARTIAL tags are not promoted or replaced. Linked §7.3 rows name the exact additional evidence. Unresolved static provenance, readers, registers and metadata are not automatically car-only gates; [§7.3 scope](CAMPAIGN.md#73-bounded-round-closeout-and-remaining-evidence-gates---2026-12-03) preserves that distinction.
+
 ## 2. Parameter level (what the defs and guide say)
 
 All rows are **DEFS** unless the Evidence column says otherwise.
@@ -81,6 +83,8 @@ Source: `CAMPAIGN.md` §4 row FAILSAFE and §4.1 "FAILSAFE / U-06"; cross-decode
 | The selector also reads `FFF891BC` bit2 and a local argument; their role is not documented here. | STATIC (input list only) |
 
 **P0088 qualification - raw threshold routes confirmed.** The selector assertion remains bit7 -> `0x107D0`, not P0088 -> `0x107D0`. Section 5.3 proves the stock-enabled absolute-high term `0x62BB8` -> bit6 and deviation-high term `0x62BCA` -> bit7 through matched named-P0088 chains. This is not proof that either branch lacks other later/indirect protections. Keep both thresholds and DTC protection cells stock; units, cadence and physical response remain outside the proof.
+
+**Remaining evidence (UNDECIDABLE-STATIC):** [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe).
 
 ### 3.1 State diagram (parameter level)
 
@@ -160,6 +164,8 @@ The caller supplies RPM from `FFF8D424` and MAP from `FFF89384`. Clearing this l
 
 Evidence: `emu/specs/revcut_reset.spec`, 69 cases / 274 assertions; `data/revcut_reset_crosscheck.tsv`, `data/revcut_reset_crosscheck_ranges.txt` and `data/revcut_reset_flow_agreement.csv`, two selected graphs / 2,610 compared records / zero disagreements. `CAMPAIGN.md` §4.1 REVCUT records the native-read, caller-slot and hold-band limits. Keep all paired RPM, speed-mode, MAP and other protection controls stock. No calibration edit, physical fault test or flash authorization follows.
 
+**Remaining evidence (UNDECIDABLE-STATIC):** [REVCUT G-01 fuel return / cut duration](CAMPAIGN.md#gate-revcut).
+
 ### 3.4 DFC_AC and CRUISE_SEL - separate numeric boundaries
 
 The integrated [DFC_AC / CRUISE_SEL S2 evidence](https://github.com/mago0/2017-USDM-Subaru-WRX-Reverse-Engineering/commit/2a2a7a55f657e2ce4bdaf3f9858f7c861474c33d) establishes raw component contracts, not additional DTC-to-actuator protection paths. `CAMPAIGN.md` §4.1 DFC_AC and CRUISE_SEL records the detailed predicates, native caller bindings and permanent two-tool artifacts.
@@ -173,6 +179,8 @@ The integrated [DFC_AC / CRUISE_SEL S2 evidence](https://github.com/mago0/2017-U
 Only the isolated component is emulated. **Actual cruise operation, Sport/Intelligent names, meter hardware meaning, pedal equivalence, percent scaling and actuator response remain UNDECIDABLE-STATIC** within this boundary. A raw numeric minimum does not establish physical arbitration with the fail-safe rev limits, limp caps or DFC stages. This is separate from the existing CRUISE_MAX result, which is not reopened. Keep all maps, companion curves, axes, rolling-cap controls and units metadata stock.
 
 Evidence: `emu/specs/dfc_ac_s2.spec` (220 cases / 3,338 assertions; 1,036 compared instruction records) and `emu/specs/cruise_sel_s2.spec` (152 / 1,180; 399 records), with their `data/dfc_ac_s2_*` / `data/cruise_sel_s2_*` crosscheck and flow-agreement artifacts. Both have zero full-instruction mismatches in the selected graphs. The S2 fixtures are component-only; no live cut/A/C stimulus, actuator test, ROM edit or flash authorization follows.
+
+**Remaining evidence (UNDECIDABLE-STATIC):** [DFC_AC G-03-G-14 seconds / A-C / cylinders](CAMPAIGN.md#gate-dfc-ac); [CRUISE_SEL D-73-D-78 physical names/percent](CAMPAIGN.md#gate-cruise-sel).
 
 ## 4. The shared fail-safe flag `FFF893A0`
 
@@ -191,6 +199,8 @@ flags. What is still open is the physical meaning of that cam-flag path and the 
 Note: in the defs-derived DTC map, status offset 97 bits 0-2 are P0072, P0073 and P0071 (ambient air temperature). That
 would make bit1 an "ambient temperature sensor fault" flag, and the zero-default swaps above a sensor fallback. This
 assumes the status bitmap uses the same layout as the Enabled bitmap: *inferred*, not confirmed.
+
+**Remaining evidence (UNDECIDABLE-STATIC):** [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe); [PEDALLIM U-01, zero `FFF8B5F6/F8` roles and unnamed metadata](CAMPAIGN.md#gate-pedallim).
 
 ## 5. Other fail-safe flags from the same evaluator
 
@@ -226,6 +236,8 @@ and `emu/specs/failsafe_limp_caps.spec` with 188 stock-only cases / 526 assertio
   physical actuator behavior and timing are not established by these component tests. No live fault injection,
   protection removal or flash authorization follows from this result.
 
+**Remaining evidence (UNDECIDABLE-STATIC):** [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe).
+
 ### 5.2 Stock fail-safe rail-target selector
 
 `FUN_0016CD74`, called by `FUN_0016C518`, selects A (`0x49DB4`) from `FFF892DA` bit1 and B (`0x49DB2`)
@@ -245,6 +257,8 @@ of a global B activation path, exhaustive other writers, or key-off as the only 
 Evidence in `CAMPAIGN.md` §4.1 and `emu/specs/failsafe_rail_targets.spec`: 70 stock-only cases / 152 assertions,
 3,007 compared records over six selected graphs, zero mismatches or known-mode exceptions, six byte checks.
 Keep the pressure targets and all protection switches stock; no physical regulation or flash authorization follows.
+
+**Remaining evidence (UNDECIDABLE-STATIC):** [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe).
 
 ### 5.3 Stock P0088 high/deviation detector
 `FUN_00082B9E` reads measured word `FFF88C14` and target `FFF8C062`. With its component qualification
@@ -291,6 +305,8 @@ Protection switches, thresholds, margins and timers remain keep-stock; `FFF99846
 or forced. No hardware, live fault provocation, calibration patch, authentication stimulus, modified image
 or flashing is authorized.
 
+**Remaining evidence (UNDECIDABLE-STATIC):** [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe).
+
 ## 6. Which DTCs drive which fail-safe limit
 
 "Drives" means: the DTC's cells are inputs to the flag that selects the limit. Cell addresses are Enabled =
@@ -299,12 +315,12 @@ DTC names and offsets are from the defs-derived table map.
 
 | Fail-safe limit or flag | DTCs | Enabled / Fail-Safe cells (mask) | Stock En / FS | Link evidence |
 |---|---|---|---|---|
-| Rev limit `0x107D0` via `FFF8926A` bit7 | P0087 / P0088 deviation group; P0088 deviation-high route proved in §5.3 | `0x4CAD4` / `0x63354` (`0x01`, `0x02`) | 1 / 1 each | STATIC + EMULATOR for bit7 -> limit (§3) and tested P0088 deviation-high -> bit7 (§5.3); absolute-high -> bit6 separately |
-| Rev limit `0x107D2` via `FFF892DA` bit1 | P062D, P2146 | `0x4CAD4` / `0x63354` (`0x04`); `0x4CAD6` / `0x63356` (`0x40`) | 1 / 1 each | STATIC + EMULATOR (§3) |
-| Rev limit `0x107D4` via `FFF892DA` bit2 | no known evaluator source; global activation unproven (§5.2) | - | - | STATIC + EMULATOR (§3) |
+| Rev limit `0x107D0` via `FFF8926A` bit7 | P0087 / P0088 deviation group; P0088 deviation-high route proved in §5.3 | `0x4CAD4` / `0x63354` (`0x01`, `0x02`) | 1 / 1 each | STATIC + EMULATOR for bit7 -> limit (§3) and tested P0088 deviation-high -> bit7 (§5.3); absolute-high -> bit6 separately [§7.3 gate](CAMPAIGN.md#gate-failsafe) |
+| Rev limit `0x107D2` via `FFF892DA` bit1 | P062D, P2146 | `0x4CAD4` / `0x63354` (`0x04`); `0x4CAD6` / `0x63356` (`0x40`) | 1 / 1 each | STATIC + EMULATOR (§3) [§7.3 gate](CAMPAIGN.md#gate-failsafe) |
+| Rev limit `0x107D4` via `FFF892DA` bit2 | no known evaluator source; global activation unproven (§5.2) | - | - | STATIC + EMULATOR (§3) [§7.3 gate](CAMPAIGN.md#gate-failsafe) |
 | `FFF892DA` bit0 (readers not traced) | P1261, P1262, P1263, P1264 | `0x4CAD4` / `0x63354` (`0x08`-`0x40`) | 1 / 1 each | STATIC (setter `0x8F810`) |
-| Throttle cap `0x1078C` | P0087, P0088, P0192, P0193 "and related" | `0x4CAD4`, `0x4CAD5` / `0x63354`, `0x63355` | 1 / 1 each | Named-DTC attribution remains DEFS; selector/raw-ceiling contracts: [§5.1](#51-stock-mainmodel-limp-cap-curves) |
-| Throttle cap `0x107AC` | P1261-P1264, P2146, P062D | as above | 1 / 1 each | Named-DTC attribution remains DEFS; selector/raw-ceiling contracts: [§5.1](#51-stock-mainmodel-limp-cap-curves) |
+| Throttle cap `0x1078C` | P0087, P0088, P0192, P0193 "and related" | `0x4CAD4`, `0x4CAD5` / `0x63354`, `0x63355` | 1 / 1 each | Named-DTC attribution remains DEFS; selector/raw-ceiling contracts: [§5.1](#51-stock-mainmodel-limp-cap-curves) [§7.3 gate](CAMPAIGN.md#gate-failsafe) |
+| Throttle cap `0x107AC` | P1261-P1264, P2146, P062D | as above | 1 / 1 each | Named-DTC attribution remains DEFS; selector/raw-ceiling contracts: [§5.1](#51-stock-mainmodel-limp-cap-curves) [§7.3 gate](CAMPAIGN.md#gate-failsafe) |
 | Rail fail-safe target `0x49DB4` | Known injector-driver aggregate at `FFF892DA` bit1; P062D/P2146 mapping as above | as above | 1 / 1 each | STATIC + EMULATOR for flag/target path (§5.2); complete upstream provenance not reproven |
 | Rail fail-safe target B `0x49DB2` | `FFF892DA` bit2; global stock source unproven | no mapped cells | - | STATIC + EMULATOR for raw predicate/target/output contract ([§5.2](#52-stock-fail-safe-rail-target-selector)); not a global activation proof |
 | Generic fail-safe request `FFF893A0` bit0 | every DTC whose Fail-Safe cell is set (119 of 228 defs-mapped bits in stock) | whole `0x632F0` bitmap, all offsets 0-102 | per DTC | STATIC (producer; `FINDINGS.md` §6, `can_diag.md` §3); effect: cam-flag path (§4), meaning *inferred* |
@@ -324,10 +340,10 @@ Related EGR controls (not DTCs), from `CAMPAIGN.md` §4.1 BASETIMING:
 
 | Item | Address | Stock | What is known | Evidence |
 |---|---|---|---|---|
-| EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 (byte `0x20`) | With `FFF99846` bit1 clear, clearing the enable makes permit zero; after the producer updates EGR-active, the normal selector branch uses EGR-off timing. Diagnostic bypass, stale task outputs and the separate pedal-released branch prevent an unconditional map guarantee; see `egr_timing_path.md` | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) |
-| Gate selector (undefined in defs; earlier called a "second EGR enable", corrected) | `0x37C0B` bit6 | 1 (byte `0x45`) | Not an enable. When set it requires `FFF8ABB6` <= 250 fresh / 255 held (`FFF85226`); clearing it ignores only that condition, not EGR Enable or fault inhibits | STATIC + EMULATOR (`egr_gate_selector.spec`, 57 assertions; CAMPAIGN §4.1 EGRGATE) |
-| EGR Target Rate Reduction Multiplier | `0x35156-0x35255` | 114-255 (244 cells at 255) | In caller mode 0, both `FFF8B05E` bits 5/6 and `FFF8B924` >= 500 gate the table; otherwise hold/reset. Output `FFF8ADDB` feeds downstream EGR factors; keep stock | STATIC + EMULATOR (`egrreq_multiplier_u03.spec`, 109 assertions; CAMPAIGN EGRREQ) |
-| EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Inclusive speed gate inside `FUN_0010A02C`: 2 km/h fresh, 1 km/h while `FFF8522C` is set; keep both bytes stock | STATIC + EMULATOR (`egrvss_d17.spec`, 18 assertions; CAMPAIGN EGRVSS) |
+| EGR Enable switch (the EGR off switch) | `0x37C0A` bit5 | 1 (byte `0x20`) | With `FFF99846` bit1 clear, clearing the enable makes permit zero; after the producer updates EGR-active, the normal selector branch uses EGR-off timing. Diagnostic bypass, stale task outputs and the separate pedal-released branch prevent an unconditional map guarantee; see `egr_timing_path.md` | STATIC + EMULATOR (`emu/specs/basetiming_d60.spec`, `egr_permit.spec`) [§7.3 basetiming-cam](CAMPAIGN.md#gate-basetiming-cam) |
+| Gate selector (undefined in defs; earlier called a "second EGR enable", corrected) | `0x37C0B` bit6 | 1 (byte `0x45`) | Not an enable. When set it requires `FFF8ABB6` <= 250 fresh / 255 held (`FFF85226`); clearing it ignores only that condition, not EGR Enable or fault inhibits | STATIC + EMULATOR (`egr_gate_selector.spec`, 57 assertions; CAMPAIGN §4.1 EGRGATE) [§7.3 egrprotect](CAMPAIGN.md#gate-egrprotect) |
+| EGR Target Rate Reduction Multiplier | `0x35156-0x35255` | 114-255 (244 cells at 255) | In caller mode 0, both `FFF8B05E` bits 5/6 and `FFF8B924` >= 500 gate the table; otherwise hold/reset. Output `FFF8ADDB` feeds downstream EGR factors; keep stock | STATIC + EMULATOR (`egrreq_multiplier_u03.spec`, 109 assertions; CAMPAIGN EGRREQ) [§7.3 gate](CAMPAIGN.md#gate-egrreq) |
+| EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Inclusive speed gate inside `FUN_0010A02C`: 2 km/h fresh, 1 km/h while `FFF8522C` is set; keep both bytes stock | STATIC + EMULATOR (`egrvss_d17.spec`, 18 assertions; CAMPAIGN EGRVSS) Raw comparison CONFIRMED; physical speed mapping UNDECIDABLE-STATIC: [§7.3 gate](CAMPAIGN.md#gate-egrvss) |
 
 The full EGR-enable permit is mapped by the harness thread (CAMPAIGN §4.1 "WS3 dependencies", `egr_permit.spec`, 48
 assertions) and is not repeated here. It includes fault-flag inhibits: `FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1 and `FFF88A3B` bit5 must be clear for EGR to be permitted. P0400 current status directly sets `FFF891B8` bit7; P0403 contributes to that same group through its Enabled filter (§6.2). Other group memberships remain open (§8). The EGRREQ setter of `FFF8B05E` bit5 is at `0x146C04` (CAMPAIGN, `b7da21f`).
@@ -335,6 +351,8 @@ assertions) and is not repeated here. It includes fault-flag inhibits: `FFF891B8
 EGR is an emissions control, and P0400 / P0403 are OBD emissions monitors. This section records their cells and what
 they are linked to so that edits elsewhere do not change them by accident. It is not a procedure for removing EGR or
 suppressing its codes; §7 lists these cells as keep-stock.
+
+**Remaining evidence (UNDECIDABLE-STATIC):** [Parked `FFF99846.1`; BASETIMING / CAM physical regime](CAMPAIGN.md#gate-basetiming-cam); [EGRPROTECT actual delete-case state](CAMPAIGN.md#gate-egrprotect); [EGRREQ U-03 remaining anchors](CAMPAIGN.md#gate-egrreq); [EGRVSS D-17 speed mapping](CAMPAIGN.md#gate-egrvss).
 
 ### 6.2 Physically deleted EGR - protection-handling analysis
 
@@ -344,14 +362,14 @@ Keep the following control and protection paths distinct; distinct observed sele
 
 | Path | Proven stock-code behavior | What it does not establish |
 |---|---|---|
-| DTC Enabled cells | P0403 Enabled filters its current-status contribution to the `FFF891B8` bit7 inhibit group. P0400's direct status test in that group is not Enabled-filtered. Monitor-arming descriptions originate in the defs | Clearing Enabled does not prove an existing status/history bit disappears, that a monitor never runs, or that readiness completes |
-| DTC Fail-Safe cells | Current status AND Fail-Safe membership contributes to shared `FFF893A0` bit0. P0400/P0403 are members among many; the shared flag leads to `FFF8919E` bit0 and cam-control flags | Removing one membership does not clear other members or remove the separate direct EGR-permit inhibit |
-| EGR Enable / gate selector | `0x37C0A` bit5 participates in the permit chain; `0x37C0B` bit6 selects the extra load condition, not a second enable. Conditional timing consequences are in `egr_timing_path.md` | Neither switch erases existing DTC state. Bypass `FFF99846` bit1, task freshness and the independent pedal-released branch prevent an unconditional map guarantee |
-| Stock limp-cap curves | [§5.1](#51-stock-mainmodel-limp-cap-curves) proves main/model selection of `0x1078C` by `FFF891BC` bits2/4 and `0x107AC` by `FFF892DA` bit3 | These are selected-branch raw ceilings, not forced minimum openings or a measured actuator response. Named-DTC provenance remains incomplete; matching shared-calibration main/model outputs does not validate an edit |
-| Rail-target A/B scalars | [§5.2](#52-stock-fail-safe-rail-target-selector) proves A `0x49DB4` / B `0x49DB2` from `FFF892DA` bits1/2 to raw output `FFF8C062`; both predicates use the unsigned minimum | This is target replacement, not a proven ceiling against every normal target. Global B activation, absolute pressure units and physical regulation remain unproven; post-selector controls stay stock |
-| Normal REVCUT latch reset | [§3.3](#33-revcut-reset-and-fail-safe-boundary) requires the non-activation path, raw RPM <=reset **AND** raw MAP <reset ceiling; activation wins at stock RPM equality | A local latch clear is not proof of fuel return or cut duration. Other requests and the distinct P0088 bit6/bit7 routes remain separate proof boundaries; combined physical ordering is unproven |
-| DFC_AC raw staging | [§3.4](#34-dfc_ac-and-cruise_sel---separate-numeric-boundaries): selected/captured quartet, qualification and numeric stages; shared caller with REVCUT is statically bound | Seconds, physical A/C state and cylinder action remain UNDECIDABLE-STATIC. A stage is not a proven physical cut/release or priority over other requests |
-| CRUISE_SEL numeric request | [§3.4](#34-dfc_ac-and-cruise_sel---separate-numeric-boundaries): raw mode/option map and companion selection, separately stored rolling ceiling and local enable guard | Physical mode/meter/pedal names and actuator response remain UNDECIDABLE-STATIC. The numeric minimum is not proven arbitration with DTC fail-safe, DFC or limp-cap paths |
+| DTC Enabled cells | P0403 Enabled filters its current-status contribution to the `FFF891B8` bit7 inhibit group. P0400's direct status test in that group is not Enabled-filtered. Monitor-arming descriptions originate in the defs | Clearing Enabled does not prove an existing status/history bit disappears, that a monitor never runs, or that readiness completes [§7.3 egrprotect](CAMPAIGN.md#gate-egrprotect) |
+| DTC Fail-Safe cells | Current status AND Fail-Safe membership contributes to shared `FFF893A0` bit0. P0400/P0403 are members among many; the shared flag leads to `FFF8919E` bit0 and cam-control flags | Removing one membership does not clear other members or remove the separate direct EGR-permit inhibit [§7.3 egrprotect](CAMPAIGN.md#gate-egrprotect) |
+| EGR Enable / gate selector | `0x37C0A` bit5 participates in the permit chain; `0x37C0B` bit6 selects the extra load condition, not a second enable. Conditional timing consequences are in `egr_timing_path.md` | Neither switch erases existing DTC state. Bypass `FFF99846` bit1, task freshness and the independent pedal-released branch prevent an unconditional map guarantee [§7.3 basetiming-cam](CAMPAIGN.md#gate-basetiming-cam) [§7.3 EGRPROTECT](CAMPAIGN.md#gate-egrprotect) |
+| Stock limp-cap curves | [§5.1](#51-stock-mainmodel-limp-cap-curves) proves main/model selection of `0x1078C` by `FFF891BC` bits2/4 and `0x107AC` by `FFF892DA` bit3 | These are selected-branch raw ceilings, not forced minimum openings or a measured actuator response. Named-DTC provenance remains incomplete; matching shared-calibration main/model outputs does not validate an edit [§7.3 FAILSAFE](CAMPAIGN.md#gate-failsafe) |
+| Rail-target A/B scalars | [§5.2](#52-stock-fail-safe-rail-target-selector) proves A `0x49DB4` / B `0x49DB2` from `FFF892DA` bits1/2 to raw output `FFF8C062`; both predicates use the unsigned minimum | This is target replacement, not a proven ceiling against every normal target. Global B activation, absolute pressure units and physical regulation remain unproven; post-selector controls stay stock [§7.3 failsafe](CAMPAIGN.md#gate-failsafe) |
+| Normal REVCUT latch reset | [§3.3](#33-revcut-reset-and-fail-safe-boundary) requires the non-activation path, raw RPM <=reset **AND** raw MAP <reset ceiling; activation wins at stock RPM equality | A local latch clear is not proof of fuel return or cut duration. Other requests and the distinct P0088 bit6/bit7 routes remain separate proof boundaries; combined physical ordering is unproven [§7.3 revcut](CAMPAIGN.md#gate-revcut) |
+| DFC_AC raw staging | [§3.4](#34-dfc_ac-and-cruise_sel---separate-numeric-boundaries): selected/captured quartet, qualification and numeric stages; shared caller with REVCUT is statically bound | Seconds, physical A/C state and cylinder action remain UNDECIDABLE-STATIC. A stage is not a proven physical cut/release or priority over other requests [§7.3 dfc-ac](CAMPAIGN.md#gate-dfc-ac) |
+| CRUISE_SEL numeric request | [§3.4](#34-dfc_ac-and-cruise_sel---separate-numeric-boundaries): raw mode/option map and companion selection, separately stored rolling ceiling and local enable guard | Physical mode/meter/pedal names and actuator response remain UNDECIDABLE-STATIC. The numeric minimum is not proven arbitration with DTC fail-safe, DFC or limp-cap paths [§7.3 cruise-sel](CAMPAIGN.md#gate-cruise-sel) |
 
 The limp-cap selectors above are not the EGR inhibit `FFF891B8` bit7 or the shared cam-path flag `FFF893A0` bit0. Do not infer that clearing EGR status clears those cap selectors or that the injector aggregate clears only at key-off. In the tested evaluator sequences, an already-set injector bit3 persists after its source inputs clear while evaluation stays active; pressure bits are recomputed (§5.1). These are bounded software contracts, not an exhaustive no-interaction proof. Keep both curves and their shared conversion words stock.
 
@@ -395,6 +413,8 @@ These detection and live-state questions remain **UNDECIDABLE-STATIC within the 
 
 The [handling matrix](#62-physically-deleted-egr---protection-handling-analysis), [keep-stock table](#7-keep-these-protections-intact) and `data/failsafe_protected_cells.csv` remain unchanged in policy. EGR inhibit/shared-cam flags do not by themselves establish the separate limp-cap, rail-target or P0088 rev-limit predicates. Conversely, distinct selectors do not prove that all upstream sources or physical outcomes are independent. Do not infer that altering an EGR/DTC cell would preserve unrelated protection, clear retained status, complete readiness or validate a third-party tune. No ROM edits, suppression settings or flash operations are proposed.
 
+**Remaining evidence (UNDECIDABLE-STATIC):** [EGRPROTECT actual delete-case state](CAMPAIGN.md#gate-egrprotect); [Parked `FFF99846.1`; BASETIMING / CAM physical regime](CAMPAIGN.md#gate-basetiming-cam).
+
 ## 7. Keep these protections intact
 
 These cells carry protections or feed the EGR controls covered here. A tune built from this project should leave them at stock.
@@ -421,14 +441,14 @@ An existing keep-stock protection summary is in [FLASH_DANGER_RANKING.md §2.1](
 
 | Item | Owner | Why it matters here |
 |---|---|---|
-| Physical meaning of the `FFF893A0` bit0 path (`FFF8919E` bit0 → cam flags `FFF8AE69` bit3, `FFF8AE6C` bits 7/6, `FFF8AEF3`) | harness thread / LIVE | Path traced (`failsafe_bit0_path.spec`); "cam (AVCS) fault mode" is *inferred*. Tells what the per-DTC Fail-Safe cells actually limit |
-| Remaining DTCs behind EGR-permit fault inhibits (`FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1, `FFF88A3B` bit5) | harness thread | P0400 and Enabled-filtered P0403 links to `FFF891B8` bit7 are resolved (§6.2); other memberships and live effects remain open |
-| Writer of `FFF99846` bit1 (EGR permit bypass) | harness thread / LIVE | No static setter (CAMPAIGN `b7da21f`). Not written in emulation across boot, key-on, crank and run (`efd7581`, `emu/specs/stimulus_run.spec`). Likely a diagnostic or test flag (*inferred*); a read-only log would settle it (§9) |
-| The guide's "second fault-latched cut source" | harness thread | No DTC fault latch found. The fuel-cut sources in `FUN_000E3B48` are `FFF8ABFD` bit3, `FFF8AC04` bit7 and the crank state with zero pulse (CAMPAIGN §4.1 FUEL_ROLE). `FFF8AC04` bit7 is a test/diagnostic cut. `FFF8ABFD` bit3 is the best candidate, and it is an immobilizer-like key-authentication cut (`71b6285`), not a DTC fail-safe. See §7; it is security logic and is not analysed in this document |
-| Plausibility state machine | harness thread | Not found as a distinct unit (`2b502d9`) |
-| Readers of `FFF892DA` bit0 (P1261-P1264); known bit3 limp-cap readers are documented | harness thread / later WS3 pass | §5, §5.1 |
-| Remaining upstream DTC mapping for `0x1078C` / `0x107AC` | harness / S0 | Limp-cap selector/raw-ceiling contracts are resolved in [§5.1](#51-stock-mainmodel-limp-cap-curves); rail-target consumers are resolved in [§5.2](#52-stock-fail-safe-rail-target-selector); complete named-DTC provenance remains open |
-| Role of `FFF8B5F6` / `FFF8B5F8` | open | §4 |
+| Physical meaning of the `FFF893A0` bit0 path (`FFF8919E` bit0 → cam flags `FFF8AE69` bit3, `FFF8AE6C` bits 7/6, `FFF8AEF3`) | harness thread / LIVE | Path traced (`failsafe_bit0_path.spec`); "cam (AVCS) fault mode" is *inferred*. Physical effect remains UNDECIDABLE-STATIC; [§7.3 gate](CAMPAIGN.md#gate-failsafe) |
+| Remaining DTCs behind EGR-permit fault inhibits (`FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1, `FFF88A3B` bit5) | harness thread | P0400 and Enabled-filtered P0403 links to `FFF891B8` bit7 are resolved (§6.2); other memberships and live effects remain open Static/source scope remains unresolved, not a car-only test: [§7.3 scope](CAMPAIGN.md#73-bounded-round-closeout-and-remaining-evidence-gates---2026-12-03) |
+| Writer of `FFF99846` bit1 (EGR permit bypass) | harness thread / LIVE | No setter found in the recorded static searches (CAMPAIGN `b7da21f`). Not written in emulation across boot, key-on, crank and run (`efd7581`, `emu/specs/stimulus_run.spec`). Diagnostic/test meaning remains inferred. [Parked `FFF99846.1`; BASETIMING / CAM physical regime](CAMPAIGN.md#gate-basetiming-cam) can establish runtime regime, not identify an unknown writer from absence; writer provenance remains a static gap |
+| The guide's "second fault-latched cut source" | harness thread | No DTC fault latch found. The fuel-cut sources in `FUN_000E3B48` are `FFF8ABFD` bit3, `FFF8AC04` bit7 and the crank state with zero pulse (CAMPAIGN §4.1 FUEL_ROLE). `FFF8AC04` bit7 is a test/diagnostic cut. `FFF8ABFD` bit3 is the best candidate, and it is an immobilizer-like key-authentication cut (`71b6285`), not a DTC fail-safe. See §7; it is security logic and is not analysed in this document Static/source scope remains unresolved, not a car-only test: [§7.3 scope](CAMPAIGN.md#73-bounded-round-closeout-and-remaining-evidence-gates---2026-12-03) |
+| Plausibility state machine | harness thread | Not found as a distinct unit (`2b502d9`) Static/source scope remains unresolved, not a car-only test: [§7.3 scope](CAMPAIGN.md#73-bounded-round-closeout-and-remaining-evidence-gates---2026-12-03) |
+| Readers of `FFF892DA` bit0 (P1261-P1264); known bit3 limp-cap readers are documented | harness thread / later WS3 pass | §5, §5.1 Static/source scope remains unresolved, not a car-only test: [§7.3 scope](CAMPAIGN.md#73-bounded-round-closeout-and-remaining-evidence-gates---2026-12-03) |
+| Remaining upstream DTC mapping for `0x1078C` / `0x107AC` | harness / S0 | Limp-cap selector/raw-ceiling contracts are resolved in [§5.1](#51-stock-mainmodel-limp-cap-curves); rail-target consumers are resolved in [§5.2](#52-stock-fail-safe-rail-target-selector); complete named-DTC provenance remains open Static/source scope remains unresolved, not a car-only test: [§7.3 scope](CAMPAIGN.md#73-bounded-round-closeout-and-remaining-evidence-gates---2026-12-03) |
+| Role of `FFF8B5F6` / `FFF8B5F8` | open | UNDECIDABLE-STATIC: [PEDALLIM U-01, zero `FFF8B5F6/F8` roles and unnamed metadata](CAMPAIGN.md#gate-pedallim) requires a semantic/consumer anchor first; stock-zero observations do not name the unit or role (§4) |
 
 Resolved by the harness thread since the skeleton: the full EGR-enable permit inside `FUN_0010A02C` (`egr_permit.spec`), the EGRREQ `FFF8B05E` bit5 setter (`0x146C04`), and the `FFF893A0` bit0 consumer path (`failsafe_bit0_path.spec`). See CAMPAIGN §4.1.
 
@@ -447,16 +467,17 @@ Creation predicates are **STATIC ONLY**. The restricted producer fixture (`start
 
 This trace does not establish that assigning a START selector releases an EGR inhibit, shared cam flag, limp-cap request, P0088 rev-limit predicate or REVCUT latch. It also does not prove global independence or physical priority between those paths. The [handling matrix](#62-physically-deleted-egr---protection-handling-analysis), [limiter boundary](#33-revcut-reset-and-fail-safe-boundary) and keep-stock policy remain applicable. The registered START comparison byte `0x16496` stays stock 0; no timing unit, nonstock setting, ROM edit or physical protection behavior follows from its raw comparison. See the START row in [FLASH_DANGER_RANKING.md](FLASH_DANGER_RANKING.md) §3.
 
+**Remaining evidence (UNDECIDABLE-STATIC):** [START D-21/D-22/D-25-D-33/D-55](CAMPAIGN.md#gate-start).
+
 ## 9. LIVE proposals (read-only logging only)
 
-No fault is provoked. These are logging proposals for normal drives, to be pre-registered in `LIVE_LOGGING_PROTOCOLS.md`
-before any session.
+These are observation candidates, not authorization to collect data. Use existing recordings or a separately authorized read-only plan under [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe) and [Parked `FFF99846.1`; BASETIMING / CAM physical regime](CAMPAIGN.md#gate-basetiming-cam). Verified image/logger mappings and adequate time resolution are prerequisites; normal driving is not automatically an approved test. Do not provoke faults, clear diagnostics or force bypass/key state.
 
-| Question | Log | Expected in a healthy car |
+| Question | Candidate raw signals | Bounded interpretation / §7.3 gate |
 |---|---|---|
-| Fail-safe flags stay clear in normal driving | `FFF8926A`, `FFF892DA`, `FFF893A0` | all relevant bits 0 |
-| Applied fail-safe limit in normal driving | `FFF8B55E`, `FFF8B560` | `0xFFFF` |
-| Evaluator entry gate | `FFF99809` bit3, `FFF8B251` | to be observed |
-| Outputs with unknown role | `FFF8B5F6`, `FFF8B5F8` | 0 (zero tables) |
-| `FFF893A0` bit0 path in normal driving | `FFF8919E` bit0, `FFF8AE69` bit3 | `FFF8919E` bit0 = 0 with no fail-safe DTC current |
-| EGR permit bypass flag | `FFF99846` | bit1 = 0 (never written in emulation) |
+| Runtime fail-safe flags | `FFF8926A`, `FFF892DA`, `FFF893A0` | No preassigned all-zero live guarantee; [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe) |
+| Applied fail-safe limit | `FFF8B55E`, `FFF8B560` | `0xFFFF` is the component result with selector predicates clear, not a guarantee for every normal drive; [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe) |
+| Evaluator entry gate | `FFF99809` bit3, `FFF8B251` | Observe alongside current status; [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe) |
+| Outputs with unknown role | `FFF8B5F6`, `FFF8B5F8` | UNDECIDABLE-STATIC; zero cannot establish semantics and no unique live test is defined; [PEDALLIM U-01, zero `FFF8B5F6/F8` roles and unnamed metadata](CAMPAIGN.md#gate-pedallim) |
+| `FFF893A0` bit0 path | `FFF8919E` bit0, `FFF8AE69` bit3 | Other conditions can keep `FFF8919E` bit0 set even with shared bit0 clear; do not infer a healthy-car invariant; [FAILSAFE U-06, P0088 and protection physical response](CAMPAIGN.md#gate-failsafe) |
+| EGR permit bypass flag | `FFF99846` | Emulation absence is not a live bit1=0 or no-writer proof; [Parked `FFF99846.1`; BASETIMING / CAM physical regime](CAMPAIGN.md#gate-basetiming-cam) |
