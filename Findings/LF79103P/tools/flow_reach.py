@@ -5,7 +5,7 @@ Usage: ROM=<bin> flow_reach.py <pairs.csv> <out.csv>
 pairs.csv columns: entry,containing_function
 For each pair, decode from containing_function following fall-through and static branch targets
 (bra, bt, bf, bt/s, bf/s; delay slots included), not following calls (bsr/jsr fall through),
-stopping at rts/rte/jmp/braf and at undecodable words. Reports whether 'entry' is an instruction
+stopping at rts/rte/rts/n/rtv/n/jmp/braf and at undecodable words. Reports whether 'entry' is an instruction
 start on that flow, how it is reached (first predecessor), and how many instructions were decoded.
 Read-only against the ROM. Used with emu/ghidra_scripts/LF79Reach.java (same algorithm on SLEIGH).
 """
@@ -41,7 +41,7 @@ def succ(a):
     lo = x & 0xF0FF
     if x in (0x000B, 0x002B) or lo in (0x402B, 0x0023):   # rts, rte, jmp, braf
         return i.size, [], True
-    if x == 0x006B:                                # rts/n
+    if x == 0x006B or lo == 0x007B:                 # rts/n, rtv/n Rm
         return i.size, [], False
     if h == 0xB or lo in (0x400B, 0x0003):         # bsr, jsr, bsrf: delay slot then fall through
         return i.size, [a + 4], True
