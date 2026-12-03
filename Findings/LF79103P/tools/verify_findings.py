@@ -154,6 +154,27 @@ check(words(0x108FC6, "0d80b05e") and words(0x108FCC, "c840") and words(0x108FD6
       "EGRREQ: caller tests FFF8B05E bits 6 and 5, then calls FUN_00109ADC")
 check(words(0x1092D4, "f982") and words(0x1092DC, "f982") and words(0x1092E2, "f982"),
       "EGRREQ: downstream FUN_00109298 multiplies the three byte factors")
+# EGRREQ normalization and input identities (egrreq_multiplier_u03.spec)
+check(words(0x109600, "020000ff000b2420"),
+      "EGRREQ normalization: FUN_00109600 writes companion FFF8ADD5 = 255 through its output")
+check(u32(0x1093C0) == 0x32CE68CC and u32(0x1093C4) == 0x3ECC0000 and u32(0x1093C8) == 0x44200000,
+      "EGRREQ normalization: shared K 0x32CE68CC, clamp 0.3984375 and output scale 640")
+check(u32(0xB0658) == 0xFFF88DEE and u32(0xB0664) == 0xFFF88FF0
+      and u32(0xB066C) == 0x6FD0 and u32(0xB0670) == 0xFFF88FE8 and words(0xB0564, "3408"),
+      "EGRREQ input: FFF88FE8 is signed-saturated current pedal minus history at FFF88FF2")
+check(u32(0xAFD60) == 0xFFF88FF0 and u32(0xAFD64) == 0xFFF88DEE
+      and words(0xAFB26, "60618161") and words(0xAFB2C, "62b12621"),
+      "EGRREQ input: pedal history shifts FFF88FF2 <- FFF88FF0 <- FFF88DEE")
+check(u32(0x8C808) == 0xFFF889F2 and u32(0x8C7CC) == 0xFFF88DD8
+      and words(0x8C736, "05f0b000345ce0054494"),
+      "EGRREQ input: temperature byte converted by (byte * 2048 - 20480) / 5 before saturation")
+check(u32(0x8E018) == 0xFFF8B5CC and u32(0x8E01C) == 0xFFF88DCA
+      and u32(0x8E038) == 0xFFF88DCC and words(0x8DDFA, "3ed8"),
+      "EGRREQ input: FFF88DCC is a gated positive difference FFF88DCA - FFF8B5CC")
+check(words(0x11EB32, "e204000b2720") and words(0x11EB38, "e200000b2720") and words(0x11EB3E, "e202000b2720"),
+      "EGRREQ input: encoded FFF8AE59 producer outputs only 0, 2 or 4")
+check(u32(0x8CCB4) == 0xFFF8D56C and u32(0x8CD44) == 0xFFF8CD0E and words(0x8CC28, "62612821"),
+      "EGRREQ input: non-reset speed channel copies FFF8CD0E to FFF8D56C")
 # EGRREQ / U-03 request flag FFF8B05E bit5 (emu/specs/egrreq_u03.spec)
 check(words(0x146C04, "3c592000"), "EGRREQ: 0x146C04 bst.b #5,@(0,r12) sets FFF8B05E bit5 (FUN_001469C0, from FUN_00146F50)")
 check(words(0x146880, "0680b05c") and words(0x14688C, "36590002"),

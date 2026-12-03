@@ -112,7 +112,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **G-18 Throttle Opening from Target Torque (TGV Open, EGR, Monitor)** (0x0532aa) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-19 Idle Speed Target (In Drive, AT/CVT)** (0x02d33b) — REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car) (CAMPAIGN.md §4 ATCVT): see cluster `ATCVT` below.
 - **U-01 Pedal Limits Disable** (0x0625c3) — IN PROGRESS (CAMPAIGN.md §4 PEDALLIM): see cluster `PEDALLIM` below.
-- **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — CONFIRMED (CAMPAIGN.md §4.1 EGRREQ request and multiplier path): see cluster `EGRREQ` below.
+- **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — CONFIRMED (CAMPAIGN.md §4.1 EGRREQ path and effective /255 (physical anchors UNDECIDABLE-STATIC)): see cluster `EGRREQ` below.
 - **U-06 DTC [Fail-Safe] switches (all codes)** (—) — REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead) (CAMPAIGN.md §4 FAILSAFE): see cluster `FAILSAFE` below.
 
 ## 4. Items by evidence type
@@ -408,7 +408,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| U-03 | EGR Target Rate Reduction Multiplier (0x035156) | "When the request is active is not known." | `definitions/romraider/FA20DIT_RomRaider.xml:7863 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66908` | CONFIRMED (CAMPAIGN.md §4.1 EGRREQ request and multiplier path) |
+| U-03 | EGR Target Rate Reduction Multiplier (0x035156) | "When the request is active is not known." | `definitions/romraider/FA20DIT_RomRaider.xml:7863 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:66908` | CONFIRMED (CAMPAIGN.md §4.1 EGRREQ path and effective /255 (physical anchors UNDECIDABLE-STATIC)) |
 
 #### `PEDALLIM` — phase S3, 1 item(s)
 
