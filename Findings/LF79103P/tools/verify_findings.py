@@ -137,6 +137,23 @@ check(0x16203C in {int(l.split(",")[0], 16) for l in open(__import__("os").path.
 check(words(0x1623AC, "d4c66040c8800139") and u32(0x1626C8) == 0xFFF8AE6E,
       "CAM: 0x1623AC mov.l ->FFF8AE6E; mov.b @r4,r0; tst #0x80,r0; movrt r1 (1x/2x flag as a boolean)")
 
+# EGRREQ / U-03 multiplier consumer (emu/specs/egrreq_multiplier_u03.spec)
+check(b[0x68F00] == 16 and b[0x68F08] == 16 and u32(0x68F04) == 0x35256
+      and u32(0x68F0C) == 0x35276 and u32(0x68F10) == 0x35156,
+      "EGRREQ: descriptor 0x68F00 is 16x16, Y 0x35256 / X 0x35276 / data 0x35156")
+check(b[0x35156:0x35256].count(255) == 244 and b[0x3517C] == 114 and b[0x3518A] == 203,
+      "EGRREQ: stock table has 244 cells at 255 and 12 lower cells; selected minimum 114 / maximum non-255 203")
+check(words(0x109AEA, "04608f0002011b307218420b655d"),
+      "EGRREQ: lookup 0x1B3018 of descriptor 0x68F00; Y unsigned r5 / X unsigned r4")
+check(u16(0x35154) == 500 and b[0x352B2] == 64 and u32(0x109C24) == 0x35154 and u32(0x109C2C) == 0x352B2,
+      "EGRREQ: consumer threshold 500 and downward slew step 64")
+check(words(0x109B3C, "654c35278b02") and words(0x109BFA, "8412660352f72260") and words(0x109C16, "301140028014"),
+      "EGRREQ: mode 0 selects max(table, previous - step), outputs FFF85212 and updates previous FFF85214")
+check(words(0x108FC6, "0d80b05e") and words(0x108FCC, "c840") and words(0x108FD6, "c820")
+      and words(0x109000, "0201109b72dc"),
+      "EGRREQ: caller tests FFF8B05E bits 6 and 5, then calls FUN_00109ADC")
+check(words(0x1092D4, "f982") and words(0x1092DC, "f982") and words(0x1092E2, "f982"),
+      "EGRREQ: downstream FUN_00109298 multiplies the three byte factors")
 # EGRREQ / U-03 request flag FFF8B05E bit5 (emu/specs/egrreq_u03.spec)
 check(words(0x146C04, "3c592000"), "EGRREQ: 0x146C04 bst.b #5,@(0,r12) sets FFF8B05E bit5 (FUN_001469C0, from FUN_00146F50)")
 check(words(0x146880, "0680b05c") and words(0x14688C, "36590002"),
