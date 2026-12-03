@@ -1,6 +1,6 @@
 # LF79103P - fail-safe (limp-home) behavior
 
-Workstream WS3 (`CAMPAIGN.md` §7.1, §7.2). Branch `ws/failsafe-docs`. Status: **protection documentation + EGRVSS, EGRREQ and EGRGATE evidence validation** (2026-12-02).
+Workstream WS3 (`CAMPAIGN.md` §7.1, §7.2). Branch `ws/failsafe-docs`. Status: **protection documentation + EGR DTC consumer evidence** (2026-12-03).
 
 ## 0. Purpose and scope
 
@@ -187,8 +187,8 @@ addresses below follow the `+0x16880` rule and match the stock bytes recorded th
 
 | DTC | Enabled cell | Stock | Fail-Safe cell | Stock | Fail-safe limit driven | Evidence |
 |---|---|---|---|---|---|---|
-| P0400 EGR Flow | `0x4CA82` mask `0x10` (byte `0xD9`) | 1 (armed) | `0x63302` mask `0x10` (byte `0xD0`) | 1 | None of the rev limits, throttle caps or rail targets above. Its Fail-Safe bit only feeds the generic flag `FFF893A0` bit0, which leads to the cam-flag path (§4); no EGR-specific action. | STATIC (`FINDINGS.md` §6: no EGR-specific action from the Fail-Safe bit, High) |
-| P0403 EGR Control Circuit | `0x4CAC8` mask `0x04` (byte `0xF8`) | 0 (disabled in stock) | `0x63348` mask `0x04` (byte `0x84`) | 1 | None found. With Enabled = 0 the code never sets (DEFS meaning), so its Fail-Safe bit has no input to act on (*inferred*). | STATIC (cells); effect *inferred* |
+| P0400 EGR Flow | `0x4CA82` mask `0x10` (byte `0xD9`) | 1 (armed) | `0x63302` mask `0x10` (byte `0xD0`) | 1 | Fail-Safe membership feeds shared `FFF893A0` bit0 and its cam-flag path. Separately, current status `FFF81372` bit4 directly sets `FFF891B8` bit7, an EGR-permit inhibit independent of its Enabled and Fail-Safe bits. The shared flag does not directly select the rev limits above. | STATIC + EMULATOR (`egr_delete_protections.spec`; §6.2) |
+| P0403 EGR Control Circuit | `0x4CAC8` mask `0x04` (byte `0xF8`) | 0 (disabled in stock) | `0x63348` mask `0x04` (byte `0x84`) | 1 | A synthetic current status `FFF813B8` bit2 still contributes to the shared mask flag despite Enabled = 0. Its contribution to the separate `FFF891B8` bit7 inhibit group is Enabled-filtered, absent in stock and present in the Enabled-overlay control. Actual status generation/retention is not proven by injecting a status bit. | STATIC + EMULATOR (`egr_delete_protections.spec`; §6.2); live behavior UNDECIDABLE-STATIC |
 
 Related EGR controls (not DTCs), from `CAMPAIGN.md` §4.1 BASETIMING:
 
@@ -200,13 +200,46 @@ Related EGR controls (not DTCs), from `CAMPAIGN.md` §4.1 BASETIMING:
 | EGR vehicle-speed minimum | `0x35286` / hysteresis `0x35287` | 2 km/h / 1 | Inclusive speed gate inside `FUN_0010A02C`: 2 km/h fresh, 1 km/h while `FFF8522C` is set; keep both bytes stock | STATIC + EMULATOR (`egrvss_d17.spec`, 18 assertions; CAMPAIGN EGRVSS) |
 
 The full EGR-enable permit is mapped by the harness thread (CAMPAIGN §4.1 "WS3 dependencies", `egr_permit.spec`, 48
-assertions) and is not repeated here. It includes fault-flag inhibits: `FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1 and `FFF88A3B` bit5 must be clear for EGR to be permitted. Which DTCs set those flags is open (§8). The EGRREQ setter of `FFF8B05E` bit5 is at `0x146C04` (CAMPAIGN, `b7da21f`).
+assertions) and is not repeated here. It includes fault-flag inhibits: `FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1 and `FFF88A3B` bit5 must be clear for EGR to be permitted. P0400 current status directly sets `FFF891B8` bit7; P0403 contributes to that same group through its Enabled filter (§6.2). Other group memberships remain open (§8). The EGRREQ setter of `FFF8B05E` bit5 is at `0x146C04` (CAMPAIGN, `b7da21f`).
 
 EGR is an emissions control, and P0400 / P0403 are OBD emissions monitors. This section records their cells and what
 they are linked to so that edits elsewhere do not change them by accident. It is not a procedure for removing EGR or
 suppressing its codes; §7 lists these cells as keep-stock.
 
-For a vehicle with EGR physically deleted, hardware absence does not establish the EGR-active flag or validate an existing third-party tune against this stock image. Keep the DTC Enabled/Fail-Safe cells distinct from EGR Enable and map selection. P0400 feeds the shared cam-flag path; P0403 is disabled in stock. Neither observation establishes that changing their cells is harmless or needed. This documentation does not change the keep-stock policy or authorize any calibration edit.
+### 6.2 Physically deleted EGR - protection-handling analysis
+
+**Analysis only, not flash-ready.** Physical EGR absence and an existing EGR-delete tune do not establish the active calibration bits, current DTC state, readiness, EGR-active flag or cam response. No cell values are approved for a delete here; the keep-stock policy remains unchanged.
+
+Treat three independent paths separately.
+
+| Path | Proven stock-code behavior | What it does not establish |
+|---|---|---|
+| DTC Enabled cells | P0403 Enabled filters its current-status contribution to the `FFF891B8` bit7 inhibit group. P0400's direct status test in that group is not Enabled-filtered. Monitor-arming descriptions originate in the defs | Clearing Enabled does not prove an existing status/history bit disappears, that a monitor never runs, or that readiness completes |
+| DTC Fail-Safe cells | Current status AND Fail-Safe membership contributes to shared `FFF893A0` bit0. P0400/P0403 are members among many; the shared flag leads to `FFF8919E` bit0 and cam-control flags | Removing one membership does not clear other members or remove the separate direct EGR-permit inhibit |
+| EGR Enable / gate selector | `0x37C0A` bit5 participates in the permit chain; `0x37C0B` bit6 selects the extra load condition, not a second enable. Conditional timing consequences are in `egr_timing_path.md` | Neither switch erases existing DTC state. Bypass `FFF99846` bit1, task freshness and the independent pedal-released branch prevent an unconditional map guarantee |
+
+The direct link is `FFF81372` bit4 (P0400 current status) -> test `0x8EAAE` -> `FFF891B8` bit7 -> model p22 (stack n17) -> EGR permit inhibit. P0403 uses offset `0x58` bit2 through Enabled AND current status at `0x8EA42`; stock Enabled = 0 removes that contribution, but not its separate Fail-Safe membership. Zero Fail-Safe membership therefore does not imply zero EGR inhibit, and a disabled monitor does not mean an already-present status is ignored everywhere.
+
+`emu/specs/egr_delete_protections.spec` has 18 cases / 60 assertions, no stubs. Synthetic statuses exercise the stock evaluator, its entry gate, the task's p22 argument and chained shared-flag/cam consumers. Controlled Enabled, Fail-Safe and EGR-Enable overlays exist only in emulator memory to distinguish paths; they are not proposed calibration settings. With all other statuses zero:
+
+| Offline observation | Shared bit0 | `FFF891B8` bit7 |
+|---|---|---|
+| No status | 0 | 0 |
+| P0400 status, stock cells | 1 | 1 |
+| P0400 status, its Fail-Safe membership removed in emulator memory | 0 | 1 |
+| P0400 status, its Enabled bit cleared in emulator memory | 1 | 1 |
+| P0403 status, stock Enabled = 0 / Fail-Safe = 1 | 1 | 0 |
+| P0403 status, Enabled set in emulator memory | 1 | 1 |
+| P0403 status, Enabled set and Fail-Safe membership removed in emulator memory | 0 | 1 |
+
+A further control removes P0400's membership while P0403 status remains; shared bit0 stays set. Clearing EGR Enable in emulator memory also leaves a seeded P0400 status's flag effects intact. These are status-consumer semantics, not proof of which statuses a real disabled monitor generates.
+
+The evaluator is active with `FFF99809` bit3 or `FFF8B251 == 0xA5`. Its inactive path clears the relevant flags. P0400 is not the only source of its inhibit group, and diagnostic bypass can override the permit requirement. Existing `egr_permit.spec` knockout and bypass cases remain applicable.
+
+Two-tool evidence is Ghidra SLEIGH + Capstone over `8e7ea-8f62c` (1,662 instructions, 0 mismatches), plus the existing independently decoded task/permit and bit0-to-cam chains. Six byte checks pin bitmap bases, the distinct P0400/P0403 tests, shared-flag stores and task wiring. DTC names follow the definitions; raw bytes are from the unchanged stock image.
+
+**UNDECIDABLE-STATIC for this physical delete case:** active calibration, monitor execution/readiness/status retention, runtime bypass/task state and physical cam/ignition effects require the observations in `CAMPAIGN.md` §4.1 EGR-delete protection handling. Stock emulation cannot validate an existing third-party tune. No diagnostic clears, actuator tests, forced faults or flash operations are performed or proposed.
+
 
 ## 7. Keep these protections intact
 
@@ -236,7 +269,7 @@ edited by this workstream).
 | Item | Owner | Why it matters here |
 |---|---|---|
 | Physical meaning of the `FFF893A0` bit0 path (`FFF8919E` bit0 → cam flags `FFF8AE69` bit3, `FFF8AE6C` bits 7/6, `FFF8AEF3`) | harness thread / LIVE | Path traced (`failsafe_bit0_path.spec`); "cam (AVCS) fault mode" is *inferred*. Tells what the per-DTC Fail-Safe cells actually limit |
-| Which DTCs set the EGR-permit fault inhibits (`FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1, `FFF88A3B` bit5) | harness thread | §6.1; links faults to "EGR not permitted" |
+| Remaining DTCs behind EGR-permit fault inhibits (`FFF891B8` bits 1/2/6/7, `FFF8926A` bits 0/3, `FFF891B9` bit5, `FFF891BA` bit1, `FFF88A3B` bit5) | harness thread | P0400 and Enabled-filtered P0403 links to `FFF891B8` bit7 are resolved (§6.2); other memberships and live effects remain open |
 | Writer of `FFF99846` bit1 (EGR permit bypass) | harness thread / LIVE | No static setter (CAMPAIGN `b7da21f`). Not written in emulation across boot, key-on, crank and run (`efd7581`, `emu/specs/stimulus_run.spec`). Likely a diagnostic or test flag (*inferred*); a read-only log would settle it (§9) |
 | The guide's "second fault-latched cut source" | harness thread | No DTC fault latch found. The fuel-cut sources in `FUN_000E3B48` are `FFF8ABFD` bit3, `FFF8AC04` bit7 and the crank state with zero pulse (CAMPAIGN §4.1 FUEL_ROLE). `FFF8AC04` bit7 is a test/diagnostic cut. `FFF8ABFD` bit3 is the best candidate, and it is an immobilizer-like key-authentication cut (`71b6285`), not a DTC fail-safe. See §7; it is security logic and is not analysed in this document |
 | Plausibility state machine | harness thread | Not found as a distinct unit (`2b502d9`) |
