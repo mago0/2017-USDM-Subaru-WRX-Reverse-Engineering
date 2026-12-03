@@ -9,6 +9,43 @@ A small library and command-line tool (CLI) that applies an explicit edit list t
 of the stock LF79103P image, then guards, checksums and reports the result. Python 3 standard library only
 (tested with the devbox Python 3.12 and a newer host Python).
 
+## Strict stock-read verification (canonical step 3)
+
+After the owner-operated ECU read, run this **separate, read-only** gate from the repository root:
+
+```sh
+devbox run -- python3 -B Findings/LF79103P/tools/write_pipeline/verify_read.py /path/to/read.bin
+```
+
+It prints PASS/FAIL for each applicable field and the five core checks, followed by `RESULT: PASS`
+or `RESULT: FAIL`. Exit codes: **0** all checks passed, **1** verification failed, **2** input/usage error.
+Any nonzero status stops the canonical sequence. This is the local analysis step after a read in
+[FLASH_DANGER_RANKING.md](../../FLASH_DANGER_RANKING.md#flash-validation-sequence-canonical-defined-by-matt-2026-12-02)
+and [LIVE_LOGGING_PROTOCOLS.md](../../LIVE_LOGGING_PROTOCOLS.md#flash-validation-sequence-canonical-defined-by-matt-2026-12-02).
+It does not perform the unmarry/read steps or authorize a flash.
+
+Checks are fixed to this one stock profile; there is no alternate-hash or repair option:
+
+- Exact size **2,097,152 bytes** and SHA-256
+  `815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab`.
+- Exact calibration ID `LF79103P` at `0x37C51`.
+- Stock marker words `0x6000=0x5555`, `0x1FFFF2=0xAAAA`; application expected-sum words
+  `0x1FFFE0/0x1FFFE2=0x5AA5`; matching `0x006C/0x6010=0x0504`; stock correction `0x1FFFFE=0xDE0B`.
+- FA20Sum16: big-endian 16-bit word sum over `[0x6000,0x200000)`, modulo `0x10000`, must equal `0x5AA5`.
+  These are the established LF79103P checksum profile/stock markers, not proof of all OEM boot-time checks.
+  A modified dump with a repaired checksum **still fails the stock SHA-256 gate**.
+
+The stdlib-only verifier and its tests carry the full [0BSD license](https://spdx.org/licenses/0BSD.html)
+notice in their source. They do not relicense the rest of this repository. The verifier accepts only regular
+dump files, refuses symlinks/directories/special files, opens read-only and bounds the read. Wrong-size inputs
+fail before field parsing; dependent checks explicitly fail as not evaluated. No image/output file, checksum
+repair, device/transport, diagnostic or flashing API exists. `-B` also suppresses Python bytecode-cache writes.
+Keep the exact dump unchanged after verification. All no-brick, stock-round-trip, recovery and separate
+hardware-authorization requirements remain in force.
+
+Do not substitute the existing `write_pipeline verify` command: it intentionally accepts non-stock edited
+images whose markers/checksum are valid. The strict post-read gate requires the exact stock hash.
+
 ## What it does, in order
 
 1. **Load stock read-only** (`image.load_stock`): SHA-256 must be

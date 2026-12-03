@@ -132,3 +132,7 @@ The mandatory stock round-trip gate before ANY modified flash:
   3. Analyze the read locally and confirm it matches the expected stock image (hash, size, markers, checksum) before anything else.
   4. Only after steps 1-3 pass, perform the write of the modified tune.
 Steps 1-3 (the stock round-trip) MUST pass before any tune write; this is the prerequisite gate. It stands alongside the no-brick principle: never brick the ECU, because it is a car Matt drives every few days.
+
+**Step 3 local gate:** use the [strict stock-read verifier](tools/write_pipeline/README.md#strict-stock-read-verification-canonical-step-3)
+against the exact dump from step 2. All size, stock SHA-256, ID/marker and FA20Sum16 checks must pass;
+any failure stops the sequence. This tool only reads a local file and grants no hardware or flash authorization.
