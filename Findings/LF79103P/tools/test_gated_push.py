@@ -105,6 +105,15 @@ esac
         'data/cruise_sel_s2_crosscheck_ranges.txt',
         'data/cruise_sel_s2_flow_agreement.csv',
         'emu/specs/cruise_sel_s2.spec',
+        'tools/write_pipeline/verify_read.py',
+        'tools/write_pipeline/tests/test_verify_read.py',
+        'tools/write_pipeline/run_tests.sh',
+        'rcan_registers.md',
+        'data/rcan_mailbox_profiles.csv',
+        'data/rcan_mailbox_profiles_crosscheck.tsv',
+        'data/rcan_mailbox_profiles_crosscheck_ranges.txt',
+        'data/rcan_mailbox_profiles_flow_agreement.csv',
+        'emu/specs/rcan_mailbox_profiles.spec',
     ]
     for path in integration_paths:
         cases.extend([
@@ -115,7 +124,7 @@ esac
         ])
     cases.append(('mixed unapproved file', integration_paths + ['tools/write_pipeline/pipeline.py'], False, 'BASE', 'BASE'))
     cases.append(('bench guide and index links', ['tools/write_pipeline/ECU_BENCH_WIRING.md', 'tools/write_pipeline/README.md', 'tools/write_pipeline/OBDX_PRO_QUALIFICATION.md', 'CAMPAIGN.md'], True, 'BASE', 'BASE'))
-    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd', 'feb6fb2', 'ec92d1a', '5cee064', '0c68d81', '6af26b0', 'dfd9fbb', '09d7515', 'c9edc7d', '8471f08', '18661ee']:
+    for commit in ['8e74893', '337a0ac', 'ed512c5', '405659d', 'b229829', '7142126', '5f99188', '6b360a2', 'a357d2b', 'b9f86dd', 'feb6fb2', 'ec92d1a', '5cee064', '0c68d81', '6af26b0', 'dfd9fbb', '09d7515', 'c9edc7d', '8471f08', '18661ee', '01d37a1', '8028564']:
         changed = subprocess.check_output(['git', 'diff', '--name-only', commit + '^', commit], text=True).splitlines()
         assert changed and all(p.startswith(prefix) for p in changed)
         cases.append(('actual commit ' + commit, [p.removeprefix(prefix) for p in changed], True, 'BASE', 'BASE'))
@@ -129,6 +138,8 @@ esac
         ('unapproved START producer artifact', ['data/start_type_producer_static_unapproved.csv'], False, 'BASE', 'BASE'),
         ('unapproved DFC artifact', ['data/dfc_ac_s2_unapproved.csv'], False, 'BASE', 'BASE'),
         ('unapproved CRUISE artifact', ['data/cruise_sel_s2_unapproved.csv'], False, 'BASE', 'BASE'),
+        ('unapproved transport tool', ['tools/write_pipeline/verify_write.py'], False, 'BASE', 'BASE'),
+        ('unapproved RCAN artifact', ['data/rcan_mailbox_profiles_unapproved.csv'], False, 'BASE', 'BASE'),
         ('unapproved protection CSV', ['data/other_cells.csv'], False, 'BASE', 'BASE'),
         ('unapproved test code', ['tools/unapproved.py'], False, 'BASE', 'BASE'),
         ('failsafe parent mismatch', ['data/keep_stock_cells.csv'], False, 'OTHER', 'BASE'),
