@@ -201,6 +201,20 @@ check(words(0x31D0, "0501200004006000b1d30009660d05005aa536508b0d"),
 check(u16(0x1FFFE0) == 0x5AA5 and u16(0x1FFFE2) == 0x5AA5 and u32(0xA4DB4) == 0x1FFFE0 and u32(0xA4DB8) == 0x1FFFE2,
       "CHECKSUM: background check FUN_000A4C0C loads expected-sum words 0x1FFFE0/0x1FFFE2 (both 0x5AA5)")
 
+# EGR-delete protection analysis (emu/specs/egr_delete_protections.spec)
+check(u32(0x8E954) == 0xFFF81360 and u32(0x8EB54) == 0x4CA70
+      and u32(0x8F434) == 0x632F0 and u32(0x8F438) == 0xFFF81360,
+      "EGR protections: current-status, Enabled and Fail-Safe bitmap bases are distinct")
+check(words(0x8EAAE, "31493012") and words(0x8EAB4, "35790000") and words(0x8EABC, "35791000"),
+      "EGR protections: P0400 current-status offset 0x12 bit4 directly drives FFF891B8 bit7")
+check(words(0x8EA42, "e058067c021c2629876a"),
+      "EGR protections: offset 0x58 bit2 (P0403) is Enabled AND current-status in the inhibit group")
+check(words(0x8F584, "e058064c025c26288b4a"),
+      "EGR protections: shared flag includes offset 0x58 through Fail-Safe AND current-status")
+check(u32(0x8F6C8) == 0xFFF893A0 and words(0x8F61C, "32090000") and words(0x8F626, "32091000"),
+      "EGR protections: shared mask result clears/sets FFF893A0 bit0")
+check(words(0x108DD8, "6040c8800b39"),
+      "EGR protections: task extracts FFF891B8 bit7 for model p22 (stack argument n17)")
 # EGR gate selector 0x37C0B bit6 (emu/specs/egr_gate_selector.spec)
 check(words(0x108CEA, "0e307c0a") and words(0x108D7A, "84e1c840"),
       "EGR gate selector: caller reads 0x37C0B bit6 from 0x37C0A + 1")

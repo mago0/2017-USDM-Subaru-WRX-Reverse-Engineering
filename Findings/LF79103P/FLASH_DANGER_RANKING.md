@@ -57,7 +57,7 @@ change needs its own CONFIRMED cluster and an owner decision first.
 | `0x62BB8`, `0x62BCA` | 2175.6 / 870.2 psi | P0088 detection thresholds | defs only |
 | Enabled + Fail-Safe cells of P0087, P0088, P062D, P2146, P1261-P1264, P0191-P0193, P1191 (`0x4CAD4`-`0x4CAD6`, `0x63354`-`0x63356`) | all 1 / 1 | Feed the fuel-system fail-safe groups | STATIC (P0087/P0088/P062D/P2146); defs (others) |
 | All Fail-Safe cells `0x632F0`-`0x63356` | stock bitmap | Feed `0xFFF893A0` bit0 (cam-flag path) | STATIC + EMULATOR |
-| P0400 / P0403 cells (`0x4CA82` / `0x63302` mask `0x10`; `0x4CAC8` / `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, gate selector `0x37C0B` bit6 | 1/1, 0/1, 1, 1 | Emissions monitors and EGR permit | STATIC + EMULATOR |
+| P0400 / P0403 cells (`0x4CA82` / `0x63302` mask `0x10`; `0x4CAC8` / `0x63348` mask `0x04`), EGR Enable `0x37C0A` bit5, gate selector `0x37C0B` bit6 | 1/1, 0/1, 1, 1 | Shared cam-flag membership plus direct P0400 / Enabled-filtered P0403 permit inhibits; EGR Enable and gate selector remain distinct | STATIC + EMULATOR (`egr_delete_protections.spec`; CAMPAIGN §4.1) |
 | EGR reduction map `0x35156`-`0x35255`, speed minimum/hysteresis `0x35286` / `0x35287`, selected load upper bound/hysteresis `0x3511C` / `0x34930` | reduction 114-255; speed 2 / 1; load 250 / 5 | Request-gated EGR target and permit controls | STATIC + EMULATOR (CAMPAIGN EGRREQ / EGRVSS / EGRGATE) |
 
 Also keep stock, but not a table row (no calibration cell identified, so `write_pipeline` cannot select it): the
