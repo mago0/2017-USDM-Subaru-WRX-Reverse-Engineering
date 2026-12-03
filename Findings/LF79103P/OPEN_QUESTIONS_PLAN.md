@@ -97,12 +97,20 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-62 Accelerator Pedal Scaling** (0x062aa6) — CONFIRMED (CAMPAIGN.md §4 PEDAL): see cluster `PEDAL` below.
 - **D-63 Throttle Opening Map Reference Torque (Monitor)** (0x04fcc2) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **D-64 Full-Load Reference Brake Torque (Monitor)** (0x053df0) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **D-65 VDC Torque Request Correction** (0x03e58c) — UNDECIDABLE-STATIC (torque-gap input confirmed; CAN frame not mapped) (CAMPAIGN.md §4 VDC): see cluster `VDC` below.
 - **D-66 Gear Advice Consumption Map** (0x03fe0a) — CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH): see cluster `GKWH` below.
+- **D-67 Cruise Maximum Speed (km/h Meter)** (0x04bddc) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
+- **D-68 Cruise Maximum Speed (km/h Meter, Meter Cruise Option)** (0x04be5c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
+- **D-69 Cruise Maximum Speed (km/h Meter, Meter Cruise Option, Alternate)** (0x04be1c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
+- **D-70 Cruise Maximum Speed (mph Meter)** (0x04bdfc) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
+- **D-71 Cruise Maximum Speed (mph Meter, Meter Cruise Option)** (0x04be7c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
+- **D-72 Cruise Maximum Speed (mph Meter, Meter Cruise Option, Alternate)** (0x04be3c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **G-02 Transient Fuel Film Target** (0x03d0a6) — CONFIRMED (CAMPAIGN.md §4 FILM): see cluster `FILM` below.
 - **G-15 Throttle Opening from Target Torque (TGV Closed, Monitor)** (0x04f878) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-16 Throttle Opening from Target Torque (TGV Open, Monitor)** (0x04f414) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-17 Throttle Opening from Target Torque (TGV Closed, EGR, Monitor)** (0x052e8a) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-18 Throttle Opening from Target Torque (TGV Open, EGR, Monitor)** (0x0532aa) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **G-19 Idle Speed Target (In Drive, AT/CVT)** (0x02d33b) — REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car) (CAMPAIGN.md §4 ATCVT): see cluster `ATCVT` below.
 - **U-01 Pedal Limits Disable** (0x0625c3) — IN PROGRESS (CAMPAIGN.md §4 PEDALLIM): see cluster `PEDALLIM` below.
 - **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — IN PROGRESS (CAMPAIGN.md §4 EGRREQ): see cluster `EGRREQ` below.
 - **U-06 DTC [Fail-Safe] switches (all codes)** (—) — REFUTED (0xD09BC not driven by FFF893A0; FFF892DA.2 dead) (CAMPAIGN.md §4 FAILSAFE): see cluster `FAILSAFE` below.
@@ -190,12 +198,12 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-67 | Cruise Maximum Speed (km/h Meter) (0x04bddc) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8330 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67221` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
-| D-68 | Cruise Maximum Speed (km/h Meter, Meter Cruise Option) (0x04be5c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8346 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67229` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
-| D-69 | Cruise Maximum Speed (km/h Meter, Meter Cruise Option, Alternate) (0x04be1c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8362 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67237` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
-| D-70 | Cruise Maximum Speed (mph Meter) (0x04bdfc) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8338 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67225` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
-| D-71 | Cruise Maximum Speed (mph Meter, Meter Cruise Option) (0x04be7c) | "the name 'maximum cruise speed' is inferred from the values." | `definitions/romraider/FA20DIT_RomRaider.xml:8354 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67233` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
-| D-72 | Cruise Maximum Speed (mph Meter, Meter Cruise Option, Alternate) (0x04be3c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8370 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67241` | NOT STARTED (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-67 | Cruise Maximum Speed (km/h Meter) (0x04bddc) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8330 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67221` | CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-68 | Cruise Maximum Speed (km/h Meter, Meter Cruise Option) (0x04be5c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8346 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67229` | CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-69 | Cruise Maximum Speed (km/h Meter, Meter Cruise Option, Alternate) (0x04be1c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8362 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67237` | CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-70 | Cruise Maximum Speed (mph Meter) (0x04bdfc) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8338 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67225` | CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-71 | Cruise Maximum Speed (mph Meter, Meter Cruise Option) (0x04be7c) | "the name 'maximum cruise speed' is inferred from the values." | `definitions/romraider/FA20DIT_RomRaider.xml:8354 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67233` | CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX) |
+| D-72 | Cruise Maximum Speed (mph Meter, Meter Cruise Option, Alternate) (0x04be3c) | "the name 'maximum cruise speed' is inferred from the values. The ECU picks one of six tables by meter units (km/h or mph, inferred) and a cruise option flag from the meter." | `definitions/romraider/FA20DIT_RomRaider.xml:8370 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67241` | CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX) |
 
 #### `GKWH` — phase S1, 1 item(s)
 
@@ -218,7 +226,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| G-19 | Idle Speed Target (In Drive, AT/CVT) (0x02d33b) | "Never used on a manual car (inferred)." | `docs/guide/TABLE_REFERENCE.md:235` | NOT STARTED (CAMPAIGN.md §4 ATCVT) |
+| G-19 | Idle Speed Target (In Drive, AT/CVT) (0x02d33b) | "Never used on a manual car (inferred)." | `docs/guide/TABLE_REFERENCE.md:235` | REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car) (CAMPAIGN.md §4 ATCVT) |
 
 #### `REVCUT` — phase S1, 1 item(s)
 
@@ -312,7 +320,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-65 | VDC Torque Request Correction (0x03e58c) | "Correction, by the gap between the stability control (VDC) torque request and actual engine torque, that sets how tightly the ECU limits target torque during a VDC torque reduction (VDC meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8630 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67351` | NOT STARTED (CAMPAIGN.md §4 VDC) |
+| D-65 | VDC Torque Request Correction (0x03e58c) | "Correction, by the gap between the stability control (VDC) torque request and actual engine torque, that sets how tightly the ECU limits target torque during a VDC torque reduction (VDC meaning inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:8630 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:67351` | UNDECIDABLE-STATIC (torque-gap input confirmed; CAN frame not mapped) (CAMPAIGN.md §4 VDC) |
 
 #### `TIPIN` — phase S3, 1 item(s)
 

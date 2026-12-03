@@ -1,6 +1,6 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 (FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity CONFIRMED; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
+> **Status as of 2026-12-02 (FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
 > (FUEL_ROLE aggregator → injector-pulse link found; fuel-cut sources and the engine-state machine; S0 request rows; before
 > that WS3 dependencies, integrity checks, writer hunts, SCALE255/CAM; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
@@ -79,6 +79,12 @@
   (coolant latched by `FUN_0008C814`) (§4.1).
 - **Landed — GKWH / D-66 (`5ef80fa`):** the gear-advice map is fuel per unit energy, compared between gears at equal
   power (quantity CONFIRMED); its x/32 g/kWh scale is plausible but not fixed by the code (§4.1).
+- **Landed — CRUISE_MAX / D-67 … D-72 (`c8d66d6`):** table choice by units / option / alternate flags confirmed; the value is an
+  upper bound tested against cruise vehicle speed; what exceeding it does is not yet traced (§4.1).
+- **Landed — ATCVT / G-19 (`d3594d8`):** the AT/CVT in-Drive idle target is **not** coded off on this manual ROM; a runtime
+  gate plus an undefined calibration bit select it (§4.1).
+- **Landed — VDC / D-65 (`990a7f5`):** the correction's input is a torque gap from a CAN-received request byte and the engine
+  torque estimate; which CAN frame carries the request is open (needs the RCAN buffer-to-ID map) (§4.1).
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
   via a request-driven or interrupt-path writer — owned by the harness worker;
   remaining static clusters (CAT, TIPIN, DASHPOT, DAM, MONITOR, PEDALLIM, and the unstarted S1/S2 set).
@@ -119,6 +125,9 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | `990a7f5` | §4 / §4.1: VDC / D-65 **UNDECIDABLE-STATIC**: input is a torque gap (CAN-received byte request − torque estimate `FFF8BA9C`), but the frame's CAN ID is not mapped; plan's expected `FFF8B470` path is not on the chain; `emu/specs/vdc_d65.spec` (12), 4 `verify_findings.py` assertions; plan overlay |
+| 2026-12-02 | `d3594d8` | §4 / §4.1: ATCVT / G-19 **REFUTED** as coded off on manual cars (runtime gate; undefined cal `0x2ADE5` bit1 enables it on this ROM), frequency **UNDECIDABLE-STATIC**; `emu/specs/atcvt_g19.spec` (18), 3 `verify_findings.py` assertions; `0x2ADE5` undocumented; plan overlay |
+| 2026-12-02 | `c8d66d6` | §4 / §4.1: CRUISE_MAX / D-67..D-72 selection, units and upper-bound role **CONFIRMED**, effect when exceeded **UNDECIDABLE-STATIC**; `emu/specs/cruise_max_d67_d72.spec` (23), 5 `verify_findings.py` assertions; plan status overlay |
 | 2026-12-02 | `72b794f` | `tools/regen_open_questions.sh`: reproducible plan regeneration (read-only clone of subaru-dit-defs into gitignored `build/`, pinned `2d82d0f`, `--check` mode); README and §9 rule 1 |
 | 2026-12-02 | `7469fd2` | §4 CAM row status set to CONFIRMED to match §1 and its §4.1 evidence (`f802e80`, `9c60bbe`); `0x333D0` (`FUN_0012C190`, K = 327.5 where R = 287) added to `data/undocumented_calibration.csv`, `warmup_axes.spec` +1 case; plan overlay regenerated |
 | 2026-12-02 | `5ef80fa` | §4 / §4.1: GKWH / D-66 quantity **CONFIRMED**, scale **UNDECIDABLE-STATIC**: gear advice compares the map at equal power between gears (fuel per unit energy); undefined margins `0x3F906` / `0x3F908`; `emu/specs/gkwh_d66.spec` (21), 4 `verify_findings.py` assertions; plan status overlay |
@@ -204,19 +213,83 @@ DAM, TIPIN and CAT were not reached in these passes and stay IN PROGRESS as disp
 | `DAM` | 1 | D-61 | S3 | **IN PROGRESS** | — |  |
 | `PEDAL` | 1 | D-62 | S1 | **CONFIRMED** | High | Both pedal sensors go through `0x62AA6` (sensor 1 via axis `0x62AC6`, sensor 2 via the identical copy `0x62AE6`); sensor 1's result × `FE6`/255, min `C1CE`, is `FFF88DEE`, the pedal (X) input of the 8 Requested Torque maps (Monitor maps: `FFF89372`, same formula). Sensor 2 is used only when sensor 1 is faulted (capped at 15 %). Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/pedal_d62.spec` (37). §4.1, commit `9c1f88e` |
 | `MONITOR` | 6 | D-63, D-64, G-15, G-16, G-17, G-18 | S3 | **IN PROGRESS** | — |  |
-| `VDC` | 1 | D-65 | S2 | **NOT STARTED** | — |  |
+| `VDC` | 1 | D-65 | S2 | **UNDECIDABLE-STATIC** (which CAN frame) | Medium (structure) | Input is a torque gap: request − estimate (`FFF8BA9C`, torque model `FUN_0011E444`) + 10000, floor −200 N·m. On the lookup path the request is rebuilt from a received-frame byte (`FFF8917D` × 16, or `FFF89186` × 20), not from word `FFF88C46` and not `FFF8B470` as the plan expected. The frame buffers' CAN ID is not mapped (`rcan_registers.md` open item). Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/vdc_d65.spec` (12). §4.1, commit `990a7f5` |
 | `GKWH` | 1 | D-66 | S1 | **CONFIRMED** (quantity) / **UNDECIDABLE-STATIC** (scale) | High (quantity) / Low (scale) | `FUN_00125288` reads the map at the current gear and at the gears above / below **at the same power** (P = torque × rpm / 9549.3 kW) and advises the gear with the smallest value (margins from undefined cal `0x3F906` / `0x3F908`): a consumption per unit energy, as g/kWh is. The code never fixes the absolute scale (all comparisons are proportional); stock / 32 = 240.7–821.5, a plausible BSFC range. Two-tool cross-decode (0 mismatches), 4 `verify_findings.py` assertions, `emu/specs/gkwh_d66.spec` (21). §4.1, commit `5ef80fa` |
-| `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **NOT STARTED** | — |  |
+| `CRUISE_MAX` | 6 | D-67, D-68, D-69, D-70, D-71, D-72 | S1 | **CONFIRMED** (selection, units, upper bound on cruise speed) / **UNDECIDABLE-STATIC** (effect when exceeded) | High / Low | `FUN_00173170` picks one of the six by units bit `FFF8AE71` bit0 (km/h when 0), option `FFF81274` bit4 and alternate `FFF8B119` bit2, indexed by meter code `FFF8AE56` → `FFF8C0B2`; three cruise monitors test cruise vehicle speed `FFF8C0B6` > `C0B2`. All tables are km/h; the mph-meter table holds whole-mph limits. Two-tool cross-decode (0 mismatches), 5 `verify_findings.py` assertions, `emu/specs/cruise_max_d67_d72.spec` (23). §4.1, commit `c8d66d6` |
 | `CRUISE_SEL` | 6 | D-73, D-74, D-75, D-76, D-77, D-78 | S2 | **NOT STARTED** | — |  |
 | `REVCUT` | 1 | G-01 | S1 | **NOT STARTED** | — |  |
 | `FILM` | 1 | G-02 | S1 | **CONFIRMED** | High | Rise → difference added to every cylinder's fuel, then decays ×k per injection of that cylinder; k = `0xFC40` (0.985) from undefined tables `0x3CFBB`/`0x3D00B`/`0x3CFFB`; a fall is floored at 0 (lower limit `0x3D070`). Ghidra + Capstone cross-decode (0 mismatches), 11 `verify_findings.py` assertions, `emu/specs/film_g02.spec` (52). §4.1, commit `920f737` |
 | `DFC_AC` | 12 | G-03 … G-14 | S2 | **NOT STARTED** | — |  |
-| `ATCVT` | 1 | G-19 | S1 | **NOT STARTED** | — |  |
+| `ATCVT` | 1 | G-19 | S1 | **REFUTED** (no transmission-coding gate) / **UNDECIDABLE-STATIC** (how often it applies on the car) | Medium | The only reader `FUN_00102430` uses `0x2D33B` when `FFF8ADA4` bit4 (previous cycle) is set; bit4 = idle-state bit0 OR (NOT latch bit2 AND undefined cal `0x2ADE5` bit1), and that cal bit is set on this 6MT ROM, so the path is reachable on the manual calibration. Two-tool cross-decode (0 mismatches), 3 `verify_findings.py` assertions, `emu/specs/atcvt_g19.spec` (18). §4.1, commit `d3594d8` |
 | `PEDALLIM` | 1 | U-01 | S3 | **IN PROGRESS** | — |  |
 | `EGRREQ` | 1 | U-03 | S3 | **IN PROGRESS** | Medium (table use) / open (setter) | `0x035156` (desc `0x68F00`) used only in `FUN_00109ADC` @`0x109AEA`; the larger of it and a derived byte is written to `FFF85212`. The "request" is `FFF8B05E` bit5 (clear @`0x14688C`). **Setter FOUND (2026-12-02):** `bst.b #5` at `0x146C04` in `FUN_001469C0` from `FUN_00146F50`, the AND of six conditions (window on `FFF88DCC` vs lookup `0x6A7C4`; `FFF88FE8`; `FFF8D56C` < `0x2801`; `FFF8ABB6` inside band `0x6A7DC`..`0x6A7D0` (stock 40..217); `FFF88DD4` > `0x7FFF` with `FFF8AE59`/`FFF8ABC1`; `FFF8B924` > 499), each with its own hysteresis. Two-tool for the setter path (970 instructions, 0 mismatches); `emu/specs/egrreq_u03.spec` 20 assertions; 3 `verify_findings.py` assertions. Table-use part (`FUN_00109ADC`) still single tool. Physical identity of the inputs open. |
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### VDC / D-65 — VDC Torque Request Correction `0x3E58C`: torque-gap input confirmed, CAN source UNDECIDABLE-STATIC — 2026-12-02, commit `990a7f5`
+- Claim (VDC meaning inferred): correction by the gap between the stability-control (VDC) torque request and actual engine
+  torque. Plan method: trace the input to CAN 0x0D2 (dictionary: bytes 0–1 → `0x116264` → `FFF8B470`).
+- Reader `FUN_00125E70` (called at `0x1202B6`): lookup (descriptor `0x69AC0`, axis `0x3E56C`) at `0x1260CE` with
+  input = clamp(request − `p8` + 10000), floored at 8000 (−200 N·m), in the axis unit (x − 10000)/10 N·m. `p8` = `FFF8BA9C`, a
+  torque estimate written by the torque model `FUN_0011E444` (`0x11E9D2`), same unit.
+- The request on the lookup path is rebuilt from a byte: `p2` × 16 + 10000 (`p2` = `FFF8917D`) or `p10` × 20 + 10000 when `p9`
+  is set (`p10` = `FFF89186`). The word argument `p1` = `FFF88C46` is used only when the hold flags are set, and then the
+  lookup is skipped (output 10000). `FFF8917D` is byte +0x2A of a received-frame buffer copied by `FUN_000979E6`; `FFF89186`
+  and `FFF88C46` are unpacked by `FUN_00094862` from buffer bytes (`FFF8D293`; `FFF8D2B6`:`D2B5` with a missing-frame default
+  `0x3700` = +408 N·m). All are gated by missing-frame flags `FFF89166`–`89168`, i.e. CAN-received data. The CAN ID that fills
+  these buffers is not mapped in this repo (open in `rcan_registers.md`), and `0x116264` / `FFF8B470` (the plan's expected path)
+  are not on this chain: `0x116264` is in `FUN_001161DC`, a flag combiner, and `FFF8B470` is written by `FUN_000CA978`.
+- Emulation (`emu/specs/vdc_d65.spec`, 4 cases, 12 assertions): `p1` = 11000 is ignored when `p2` = 0 (gap 9500 → 9820); `p2` = 0x40
+  → request 11024, gap 11024 → 12594 (interpolated between cells 11 and 12); `p9` set → request 11280 but the lookup is held on
+  that call (10000); estimate above request → gap floored at 8000.
+- Cross-decode, 0 mismatches: `FUN_00125E70`, `FUN_001161DC`, caller region `0x1201F0`–`0x1202C0`, `FUN_00094862`, `FUN_000979E6`,
+  `FUN_0011E444`. 4 `verify_findings.py` assertions.
+- Verdict: the input is a torque gap between a CAN-received request and an engine-torque estimate (structure supported);
+  that the request is the VDC unit's is **UNDECIDABLE-STATIC** until the receive buffers are mapped to CAN IDs.
+
+#### ATCVT / G-19 — Idle Speed Target (In Drive, AT/CVT) `0x2D33B`: "never used on a manual car" REFUTED as a coding gate — 2026-12-02, commit `d3594d8`
+- Claim (guide, inferred): never used on a manual car. Plan falsifier: a reachable path on the MT coding.
+- Only reader: `FUN_00102430` (descriptor `0x68B38`), called by the idle task `FUN_000FE91C` at `0xFF99C`: if r4 = `FFF8ADA4` bit4 is
+  set, output = G-19(coolant `FFF88DD4`) << 6 (rpm raw); otherwise output = r6 (another target, GBR+0x110). Output `FFF8B8BE`.
+  r4 is read before this cycle's bit4 is written (`0x10001E`), so it is the previous cycle's value.
+- Gate (`FUN_001051F4`): bit4 = bit0 OR (NOT bit2 AND bit1 of ROM byte `0x2ADE5`). `0x2ADE5` = `0x07` on LF79103P (bit1 set) and is
+  not in the definitions (`data/undocumented_calibration.csv`). bit0 is an idle-state condition (`FUN_00103998`: thresholds on
+  a speed-like word, a byte between 2..4 and 2..15, three flags, a time from `0x2CA62`); bit2 is a latch (`FUN_00103AF0`) set when
+  GBR words +0x2C and +0x2E are equal, cleared while bit0 is set, 0 at power-up. No transmission-type input is involved.
+- Emulation (`emu/specs/atcvt_g19.spec`, 8 cases, 18 assertions): gate truth table; reader closed (passthrough `0xB80`) and open
+  (coolant `0x6000` → cell 80 → `0x1400` = 1000 rpm); the full idle task with bit4 left set by the previous cycle looks up G-19
+  and writes `0x1400`; from zeroed RAM the task ends the cycle with `ADA4` = `0x44` (bit4 clear).
+- Cross-decode, 0 mismatches: `FUN_000FE91C` (3,745 instructions), `FUN_00102430`, `FUN_001051F4`, `FUN_00103AF0`, `FUN_00103998`.
+- Verdict: the hypothesis that the table is coded off on manual cars is **REFUTED**: on this 6MT calibration the AT/CVT target
+  is selected whenever the idle-state bit or the cleared latch opens the gate. How often that happens on the car, and how
+  `FFF8B8BE` feeds the final idle target, are **UNDECIDABLE-STATIC** here (consumer of `B8BE` not traced). Treat G-19 as
+  live on this ROM until a log shows otherwise.
+
+#### CRUISE_MAX / D-67 … D-72 — Cruise Maximum Speed: selection and role CONFIRMED; effect when exceeded UNDECIDABLE-STATIC — 2026-12-02, commit `c8d66d6`
+- Claims: "maximum cruise speed" (from the values); one of six tables picked by meter units (km/h or mph) and a meter
+  cruise-option flag.
+- Table bytes (the plan's first check): all six are stored in km/h (x/128), so "mph × 1.609 = km/h" does not apply literally.
+  The pair that differs, D-67 / D-70, holds whole km/h (114, 145) vs whole mph expressed in km/h (`0x391F` = 71.0 mph,
+  `0x4868` = 90.0 mph): the same limit rounded to the meter's unit. The option tables are equal in both units (114, 145,
+  200 km/h). 250 km/h (no practical limit) appears for most codes in D-67 / D-70.
+- Selector `FUN_00173170` (r4 option, r5 alternate, r6 meter code, r7 units): r7 == 0 → km/h table; r4 and r5 → option-alternate
+  pair (D-69 / D-72), r4 only → option pair (D-68 / D-71), neither → D-67 / D-70. Each is a 2D lookup by code (axis `0x4BA5C`).
+  The cruise task `FUN_0016D648` calls it at `0x16DAA4` with `FFF81274` bit4, `FFF8B119` bit2, code `FFF8AE56` and `FFF8AE71`
+  bit0, and the result lands in `FFF8C0B2`.
+- Use: `C0B2` is passed with the cruise vehicle speed `FFF8C0B6` to three monitors, `FUN_00173F6C` (→ `FFF891A1` bit4),
+  `FUN_001767C4` and `FUN_00176998` (→ `FFF8B117` bits 4 / 3). Each tests `C0B6` > `C0B2` (e.g. `cmp/gt` at `0x173FD4`).
+  `C0B6` is "Cruise Vehicle Speed from CAN Speed" (`0x4B08C`, by meter code) filtered by `FUN_00173288` (same unit).
+- Not established: what the monitor flags do. `FFF891A1` bit4 is read in `FUN_000CD818` (`0xCEA60`) and twice in uncatalogued
+  cruise code (`0x16EBA4`, `0x16EDDC`); a clear/set diff of `FUN_000CD818` from zeroed and filled RAM showed no difference, so
+  the effect depends on cruise state. The units bit `FFF8AE71` bit0 is set by `FUN_00120034` from `FUN_00128904`'s result; its
+  link to a meter CAN frame is not traced.
+- Emulation (`emu/specs/cruise_max_d67_d72.spec`, 11 cases, 23 assertions): all six selector branches return the expected cell;
+  the cruise task writes `C0B2` = 114 km/h (flags clear) and 90 mph (units bit set, code 2).
+- Cross-decode, 0 mismatches: `FUN_00173170`, `FUN_0016D648` (893 instructions), `FUN_00173F6C`, `FUN_001767C4`, `FUN_00176998`,
+  `FUN_00173288`. 5 `verify_findings.py` assertions.
+- Verdict: names, unit selection and role as an upper bound on cruise speed **CONFIRMED**; whether exceeding it cancels cruise
+  or refuses a set speed is **UNDECIDABLE-STATIC** here.
 
 #### GKWH / D-66 — Gear Advice Consumption Map `0x3FE0A`: quantity CONFIRMED, scale UNDECIDABLE-STATIC — 2026-12-02, commit `5ef80fa`
 - Claim: scaling units "g/kWh (inferred)" (x/32).

@@ -266,6 +266,39 @@ check(words(0x12567E, "0730f9068571") and words(0x125688, "000000c8") and words(
 check(min(u16(0x3FE0A + 2 * i) for i in range(400)) / 32 > 240 and max(u16(0x3FE0A + 2 * i) for i in range(400)) / 32 < 830,
       "D-66: stock map / 32 lies in 240.7-821.5 (a BSFC range in g/kWh)")
 
+# CRUISE_MAX / D-67..D-72 Cruise Maximum Speed (emu/specs/cruise_max_d67_d72.spec)
+check(all(u32(d + 8) == t and u32(d + 4) == 0x4BA5C and b[d] == 16 for d, t in ((0x6B5FC, 0x4BDDC), (0x6B608, 0x4BDFC),
+      (0x6B5CC, 0x4BE5C), (0x6B5D8, 0x4BE7C), (0x6B5E4, 0x4BE1C), (0x6B5F0, 0x4BE3C))),
+      "CRUISE_MAX: six 2D descriptors by meter code (axis 0x4BA5C) for the six tables")
+check(words(0x173176, "677c2778022924488d14656c") and words(0x17318A, "0460b5e4") and words(0x17319A, "0460b5f0")
+      and words(0x1731B2, "0460b5cc") and words(0x1731C2, "0460b5d8") and words(0x1731D6, "0460b5fc") and words(0x1731E6, "0460b608"),
+      "CRUISE_MAX: FUN_00173170 r7 == 0 -> km/h table; r4 (option) and r5 (alternate) pick the pair")
+check(words(0x16DA84, "3a49300004293b2930020529380930030729") and words(0x16DAA2, "d37f420b66307f04") and u32(0x16DCA0) == 0xFFF8AE56,
+      "CRUISE_MAX: caller 0x16DAA4 passes FFF81274 bit4 (r4), FFF8B119 bit2 (r5), code FFF8AE56 (r6), FFF8AE71 bit0 (r7) (loads at 0x16DA84)")
+check(words(0x173F86, "5ef85df9") and words(0x173FD0, "67ed65dd3757"),
+      "CRUISE_MAX: FUN_00173F6C cmp/gt: cruise vehicle speed (FFF8C0B6) > maximum (FFF8C0B2)")
+check(u16(0x4BDFC) == 0x391F and u16(0x4BDFC + 4) == 0x4868 and u16(0x4BDDC) == 0x3900 and u16(0x4BDDC + 4) == 0x4880,
+      "CRUISE_MAX: km/h table holds whole km/h (114, 145); mph table holds whole mph in km/h units (71, 90 mph)")
+
+# ATCVT / G-19 Idle Speed Target (In Drive, AT/CVT) 0x2D33B (emu/specs/atcvt_g19.spec)
+check(u32(0x68B38 + 8) == 0x2D33B and words(0x10243A, "04608b38") and words(0x102432, "644c24488d0c") and words(0x10244A, "e606426ca0012e21"),
+      "G-19: FUN_00102430 looks up 0x2D33B (desc 0x68B38) only when r4 != 0, output << 6; else passes r6 through")
+check(words(0xFF980, "848dc8100439") and words(0xFF99C, "420b6603"),
+      "G-19: FUN_000FE91C passes r4 = FFF8ADA4 bit4 (mov.b @(13,r8); tst #0x10; movrt) to it at 0xFF99C")
+check(words(0x1051F4, "644c655c666c24488f05e20125588b0126688b00e200000b2720") and words(0x100000, "d6d0361930010629")
+      and u32(0x100344) == 0x2ADE4 and b[0x2ADE5] == 0x07 and words(0x10001A, "3f0930703849200d"),
+      "G-19: bit4 = bit0 || (!bit2 && cal 0x2ADE5 bit1) (FUN_001051F4, stored at 0x10001E); cal 0x2ADE5 = 0x07 (undefined), bit1 set")
+
+# VDC / D-65 VDC Torque Request Correction 0x3E58C (emu/specs/vdc_d65.spec)
+check(u32(0x69AC0 + 4) == 0x3E56C and u32(0x69AC0 + 8) == 0x3E58C and words(0x1260C4, "04609ac002011af97274420b6513"),
+      "D-65: FUN_00125E70 looks up 0x3E58C (desc 0x69AC0) at 0x1260CE with r5 = the torque gap")
+check(words(0x125EAC, "6a1ce0144a8005002710a0093a5c") and words(0x125EBA, "24488f066ad36aec4a084a08050027103a5c"),
+      "D-65: request rebuilt from a byte: p10 * 20 + 10000 (p9 set) or p2 * 16 + 10000 (no hold flags); word p1 used only when held")
+check(words(0x12027E, "0e80917c") and words(0x1202AE, "84e16503") and words(0x120282, "30e1800a") and words(0x12028A, "0580ba9c30519000"),
+      "D-65: caller passes p2 = byte FFF8917D, p10 = byte FFF89186 and p8 = word FFF8BA9C (torque estimate)")
+check(words(0x97D3C, "3241402a") and u32(0x97DB0) == 0xFFF8917D and u32(0x97DA4) == 0xFFF89167 and u32(0x97DA8) == 0xFFF89168,
+      "D-65: FFF8917D = byte +0x2A of a received-frame buffer (FUN_000979E6), gated by missing-frame flags FFF89167 / FFF89168")
+
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),
