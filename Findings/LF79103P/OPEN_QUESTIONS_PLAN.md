@@ -93,7 +93,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-57 Idle Feedback Carry-Over Limit (Negative)** (0x02c962) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
 - **D-58 Idle Feedback Carry-Over Limit (Positive)** (0x02c958) — IN PROGRESS (CAMPAIGN.md §4 DASHPOT): see cluster `DASHPOT` below.
 - **D-60 Base Timing (EGR Active, TGV Closed)** (0x01042c) — CONFIRMED (forcing) (CAMPAIGN.md §4 BASETIMING): see cluster `BASETIMING` below.
-- **D-61 DAM Step Gain (FLKC Cell)** (0x022b36) — IN PROGRESS (CAMPAIGN.md §4 DAM): see cluster `DAM` below.
+- **D-61 DAM Step Gain (FLKC Cell)** (0x022b36) — CONFIRMED (cell-indexed signed step gain and unit) (CAMPAIGN.md §4 DAM): see cluster `DAM` below.
 - **D-62 Accelerator Pedal Scaling** (0x062aa6) — CONFIRMED (CAMPAIGN.md §4 PEDAL): see cluster `PEDAL` below.
 - **D-63 Throttle Opening Map Reference Torque (Monitor)** (0x04fcc2) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **D-64 Full-Load Reference Brake Torque (Monitor)** (0x053df0) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
@@ -355,7 +355,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-61 | DAM Step Gain (FLKC Cell) (0x022b36) | "Purpose is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:2760 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62839` | IN PROGRESS (CAMPAIGN.md §4 DAM) |
+| D-61 | DAM Step Gain (FLKC Cell) (0x022b36) | "Purpose is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:2760 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62839` | CONFIRMED (cell-indexed signed step gain and unit) (CAMPAIGN.md §4 DAM) |
 
 #### `MONITOR` — phase S3, 6 item(s)
 

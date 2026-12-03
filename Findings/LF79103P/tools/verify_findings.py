@@ -299,6 +299,28 @@ check(words(0x12027E, "0e80917c") and words(0x1202AE, "84e16503") and words(0x12
 check(words(0x97D3C, "3241402a") and u32(0x97DB0) == 0xFFF8917D and u32(0x97DA4) == 0xFFF89167 and u32(0x97DA8) == 0xFFF89168,
       "D-65: FFF8917D = byte +0x2A of a received-frame buffer (FUN_000979E6), gated by missing-frame flags FFF89167 / FFF89168")
 
+# DAM / D-61: cell-indexed gain and signed step update (emu/specs/dam_d61.spec).
+check(b[0x68498] == 35 and u32(0x6849C) == 0x22B12 and u32(0x684A0) == 0x22B36
+      and b[0x22B12:0x22B35] == bytes(range(35)) and u16(0x22B38) == 812 and u16(0x22B50) == 1966,
+      "D-61: descriptor 0x68498 selects 35 u16 gains by FLKC cell 0..34 (stock gains: cell 1 = 812, cell 13 = 1966)")
+check(words(0xF329A, "32ec6e230280ad4b22e0") and words(0xF845C, "0080ad4b401ec41f8808"),
+      "D-61: FUN_000F3044 stores rpm-band + load-band at FFF8AD4B; DAM updater tests state FFF8AD6A == 8")
+check(words(0xF846A, "c40a6e030460849802011af9729cc400420b6503600d4e80e05a4e804e29"),
+      "D-61: signed byte FFF8AD55 * u16 lookup(0x68498, FFF8AD4B) * 90 >> 16 supplies the signed DAM increment")
+check(words(0xF84A2, "621f320c05007fff") and words(0xF84B8, "626d0400010032478b0302000100")
+      and words(0xF84CA, "46118b03626d42118d016263e200"),
+      "D-61: sign-extend increment, add prior DAM FFF84CF2, clamp state-8 result to 0..0x100")
+check(words(0xF8554, "6ddc2dd889028571") and words(0xF858C, "847420088f0662630680123e3261800042084208")
+      and words(0xF85A0, "602381e2e0018074602381712711"),
+      "D-61: r4 hold gate and first-call restore precede commit; FFF8B794 mirrors FFF84CF2, FFF8B790 mirrors the step")
+check(u32(0xF3D98) == 0x22758 and b[0x22758:0x2275D] == bytes((3, 6, 14, 23, 24))
+      and words(0xF3D88, "6023804bd501000b2520"),
+      "D-61: FUN_000F3CFC writes signed step FFF8AD55 and latch FFF84A44 from learning-state step calibration")
+check(words(0xF85BC, "0580b7943251900004000ff03247") and words(0xF85D0, "32519000e6fc426c66230280123e000b2260"),
+      "D-61: FUN_000F85BC publishes DAM coarse byte FFF8123E = FFF8B794 >> 4 (internal 0x100 -> coarse 0x10)")
+check(words(0xF3324, "0080ad4d401e") and words(0xF336A, "d71632718000c417660c60234680")
+      and words(0xF33AA, "e6fc426c6023a002c000") and u32(0xF33C4) == 0xFFF8123E,
+      "D-61: timing path FUN_000F3320 (r5 = 0) multiplies FFF8AD64 by coarse DAM / 16; internal 256 is unity")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),
