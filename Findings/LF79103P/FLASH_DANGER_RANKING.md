@@ -98,6 +98,8 @@ blends), AXISSRC, CRUISE_MAX/SEL/TAP, DFC_AC, AC, ALT, VDC/VDCFLAG, GKWH, ATCVT,
 IDLELEARN, CAN370, CAN280. CAM and the state-machine item DASHPOT are in the static-cluster
 validation set and will be re-ranked in `CAMPAIGN.md` as they resolve.
 
+DFC_AC and CRUISE_SEL now have integrated raw S2 component contracts; see the [limiter/control boundary](FAILSAFE_STATE_MACHINE.md#34-dfc_ac-and-cruise_sel---separate-numeric-boundaries) and [handling matrix](FAILSAFE_STATE_MACHINE.md#62-physically-deleted-egr---protection-handling-analysis). DFC seconds, physical A/C state and cylinder action, and CRUISE physical names/actuator response remain UNDECIDABLE-STATIC. Neither result changes the unranked status here, approves calibration edits or proves combined protection priority.
+
 Note (ATCVT / G-19, `CAMPAIGN.md` §4.1): *Idle Speed Target (In Drive, AT/CVT)* `0x2D33B` is **not** coded off on this
 manual ROM; a runtime idle gate (enabled by the undefined flag byte `0x2ADE5`) can select it. Do not assume edits to
 it are inert on the 6MT car; keep it stock unless idle behaviour is being tuned and logged.
