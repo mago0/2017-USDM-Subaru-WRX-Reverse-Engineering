@@ -344,6 +344,24 @@ check(u32(0x1E29B4) == 0xA175C and words(0x1E288C, "0e0002be4c0b64e3"),
       "MONITOR: periodic task dispatches P0606 index 702 at 0x1E2890 (r12 = FUN_000A175C)")
 check(u32(0xB189C) == 0xFFF8B288 and u32(0xB1640) == 0xFFF8A6F0,
       "MONITOR: diagnostic mirror FUN_000B13F8 reads aggregate FFF8B288 and updates FFF8A6F0 (emulator proves bit0 -> bit3)")
+# CAT / D-20 readiness and its mode/delay/event consumers (emu/specs/cat_d20.spec).
+check(b[0x69628] == 8 and b[0x69630] == 8 and u32(0x6962C) == 0x31CFA
+      and u32(0x69634) == 0x31D0A and u32(0x69638) == 0x31D1A,
+      "D-20: descriptor 0x69628 is the 8x8 readiness-time map, Y RPM change, X RPM difference")
+check(u16(0x31D1A + 2 * (5 * 8 + 3)) == 150 and u16(0x31D1A) == 500
+      and u16(0x31D1A + 2 * 63) == 80,
+      "D-20: readiness thresholds at (change,difference) (0,0), (-256,-154), (102,205) are 150,500,80 raw calls")
+check(words(0x118EDE, "656d622d352806007fff3567") and words(0x118EFE, "0460962802011b1a724c420b65df"),
+      "D-20: signed/clamped current-minus-target RPM feeds r6; speed change feeds r5 in the real lookup delay slot")
+check(u32(0x119074) == 0xFFF85578 and words(0x118FF2, "d220352190003563a0010129")
+      and words(0x11902A, "dd1262d17201dd10a0032d21") and words(0x119036, "e200dd0e2d21"),
+      "D-20: readiness compares the old FFF85578 count to the lookup, then increments or resets it")
+check(words(0x11793C, "0201118e721cc4f1") and words(0x117956, "420b67d07f64") and words(0x11796A, "38592000")
+      and words(0x117996, "c4ea870d0429"),
+      "D-20: parent calls FUN_00118E1C from mode FFF8AE1F and publishes readiness at FFF8AE18 bit5")
+check(words(0x1179CE, "a00f0939") and u32(0x1179D4) == 0xFFF8AD2E
+      and words(0x1176F0, "d0b8") and words(0x11779C, "d48d"),
+      "D-20: excluded 0x1179D2..0x1179EF is a skipped/referenced literal pool, not the apparent branch word at 0x1179D6")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),

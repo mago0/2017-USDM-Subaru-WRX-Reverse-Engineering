@@ -84,7 +84,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-15 Intake Cam Target 2A (TGV Open, High Pedal, Altitude)** (0x046af8) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
 - **D-16 Intake Cam Target 2B (TGV Open, High Pedal, Sea Level)** (0x0447f0) — CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open (CAMPAIGN.md §4 CAM): see cluster `CAM` below.
 - **D-17 EGR Enable Vehicle Speed Minimum** (0x035286) — CONFIRMED (CAMPAIGN.md §4 EGRVSS): see cluster `EGRVSS` below.
-- **D-20 Catalyst Heating Readiness Idle Stability Time** (0x031d1a) — IN PROGRESS (CAMPAIGN.md §4 CAT): see cluster `CAT` below.
+- **D-20 Catalyst Heating Readiness Idle Stability Time** (0x031d1a) — CONFIRMED (readiness time and resolved flag consumers) (CAMPAIGN.md §4 CAT): see cluster `CAT` below.
 - **D-23 Cranking Fuel RPM Multiplier (TGV Closed)** (0x012a52) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
 - **D-24 Cranking Fuel RPM Multiplier (TGV Open)** (0x012ae2) — REFUTED / UNDECIDABLE-STATIC (CAMPAIGN.md §4 SCALE255): see cluster `SCALE255` below.
 - **D-34 Warm-Up Enrichment (TGV Open)** (0x0131a2) — CONFIRMED (path); warm-up Y axis identified (engine load) (CAMPAIGN.md §4 FUEL_ROLE): see cluster `FUEL_ROLE` below.
@@ -343,7 +343,7 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-20 | Catalyst Heating Readiness Idle Stability Time (0x031d1a) | "Its exact role after that is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:2180 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62512` | IN PROGRESS (CAMPAIGN.md §4 CAT) |
+| D-20 | Catalyst Heating Readiness Idle Stability Time (0x031d1a) | "Its exact role after that is inferred." | `definitions/romraider/FA20DIT_RomRaider.xml:2180 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:62512` | CONFIRMED (readiness time and resolved flag consumers) (CAMPAIGN.md §4 CAT) |
 
 #### `DAM` — phase S3, 1 item(s)
 

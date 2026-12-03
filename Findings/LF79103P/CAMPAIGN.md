@@ -1,6 +1,6 @@
 # LF79103P — campaign status (living document)
 
-> **Status as of 2026-12-02 (FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; DAM / D-61 and MONITOR CONFIRMED; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
+> **Status as of 2026-12-02 (FILM / G-02, PEDAL / D-62 and AXISSRC / D-56 CONFIRMED; GKWH / D-66 quantity and CRUISE_MAX role CONFIRMED; ATCVT / G-19 REFUTED; VDC / D-65 UNDECIDABLE-STATIC; DAM / D-61, MONITOR and CAT / D-20 CONFIRMED; D-34 warm-up Y axis identified; see §3 for the latest commits).** Earlier status as of 4:30 AM ET: Reflects branch `ecu-findings-lf79103p` through commit `aa3de38`
 > (FUEL_ROLE aggregator → injector-pulse link found; fuel-cut sources and the engine-state machine; S0 request rows; before
 > that WS3 dependencies, integrity checks, writer hunts, SCALE255/CAM; see §3) plus the commit that adds this note. Draft PR **#1** (open, `ecu-findings-lf79103p` → `main`, on the
 > `mago0` fork only; no upstream PR) — *"ECU findings LF79103P: open-questions plan, scope decisions, Ghidra emulator pre-check"*.
@@ -90,9 +90,12 @@
 - **Landed - MONITOR / D-63, D-64, G-15..G-18:** the independent model comparisons, persistence/arming gates,
   P0606 diagnostic dispatch and current-fault/fail-safe request are reproduced end-to-end (33 emulator cases / 103 assertions;
   11,819 two-tool comparisons, 0 mismatches). Keep paired tables and the newly identified monitor thresholds stock (§4.1).
+- **Landed - CAT / D-20:** readiness-time lookup, old-count threshold, flag `FFF8AE18` bit5 and its mode/delay/spark/fuel
+  event consumers are confirmed (30 emulator cases / 100 assertions, 3,035 recursively reachable two-tool instructions,
+  0 mismatches). Role and raw counts are proven; no claim of an immediate physical heat output (§4.1).
 - **In flight:** Ghidra two-tool cross-check of the remaining clusters; what latches the `FFF8ABFD` bit3 cut; `FFF99846` bit1
   via a request-driven or interrupt-path writer — owned by the harness worker;
-  remaining static clusters (CAT, TIPIN, DASHPOT, PEDALLIM, and the unstarted S1/S2 set).
+  remaining static clusters (TIPIN, DASHPOT, PEDALLIM, and the unstarted S1/S2 set).
 - **Gating for a first flash:** BASETIMING, FAILSAFE, SCALE255 and CAM meet the plan's two-disassembler +
   `verify_findings.py` standard; the other clusters do not yet. Per `FLASH_DANGER_RANKING.md` §5, Tier 1 and Tier 2
   tables are not to be edited until their clusters are CONFIRMED to that standard; the stock round-trip (L0/L1) comes
@@ -130,6 +133,7 @@
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-02 | This CAT result commit (`LF79103P: validation - CAT / D-20 CONFIRMED`) | Readiness timer -> bit5 -> mode/delay/spark/fuel event consumers; 100 emulator assertions, two recursive walks agree on 3,035 instructions, 0 decode mismatches, 6 byte checks; literal-pool exclusion recorded; CAT ranked Tier 3 |
 | 2026-12-02 | This MONITOR result commit (`LF79103P: validation - MONITOR CONFIRMED`) | Six monitor copies and four main/model comparison channels; mismatch to P0606 current status and shared fail-safe request; 103 emulator assertions, 11,819 two-tool comparisons, 8 byte checks; monitor thresholds added to undocumented keep-stock calibration |
 | 2026-12-02 | This DAM result commit (`LF79103P: validation - DAM / D-61 CONFIRMED`) | Cell-indexed signed DAM step gain and unit confirmed; 40 emulator cases / 160 assertions, 1,329 two-tool comparisons with 0 mismatches, 8 byte assertions; plan overlay; Tier 1 risk retained |
 | 2026-12-02 | `990a7f5` | §4 / §4.1: VDC / D-65 **UNDECIDABLE-STATIC**: input is a torque gap (CAN-received byte request − torque estimate `FFF8BA9C`), but the frame's CAN ID is not mapped; plan's expected `FFF8B470` path is not on the chain; `emu/specs/vdc_d65.spec` (12), 4 `verify_findings.py` assertions; plan overlay |
@@ -204,13 +208,13 @@ DASHPOT) — were dispatched 2026-12-01. **Rounds 1–2 (Capstone only) have lan
 rows are labeled **single tool (Capstone), Ghidra cross-check pending** unless noted. **Exception (2026-12-02):** BASETIMING and
 FAILSAFE now carry a Ghidra SLEIGH + Capstone cross-decode (0 mismatches), `verify_findings.py` assertions (0 failures) and
 emulator evidence specs, so they meet the standard. The second disassembler is Ghidra SLEIGH (radare2 rejected, see §1). PEDALLIM,
-TIPIN and CAT were not reached in these passes and stay IN PROGRESS as dispatched. DAM and MONITOR now meet the two-tool + emulator standard (§4.1).
+TIPIN was not reached in these passes and stays IN PROGRESS as dispatched. DAM, MONITOR and CAT now meet the two-tool + emulator standard (§4.1).
 
 | Cluster | Items | IDs | Phase | Status | Confidence | Evidence / notes |
 |---|---|---|---|---|---|---|
 | `CAM` | 8 | D-09 … D-16 | S2 | **CONFIRMED** (blends, 1×/2× flag and its writer); latch inputs open | High | §4.1 entry "CAM / D-09 … D-16" (commits `f802e80`, `9c60bbe`); `emu/specs/cam_blends_d09_d16.spec`, `emu/specs/cam_1x2x_flag.spec`. History: A/B and TGV blends are linear u16/65535 weights (`FUN_00164518` / `FUN_00168370`, TGV weight `FFF8BA80`). 1×/2× is a **discrete** flag `FFF8AE6E` bit7 (tested at `0x1623AC`), not a blend. Flag writer / pedal threshold still open (only readers found; handed to harness). Slew-limit consts `0x4431E`–`0x44338` are cam-rate limits. **Two-tool + emulator (2026-12-02):** parent really starts at `0x16203C` (missing upstream; added to `functions.csv`); cross-decode `161fc8-163378`, `164518-164dec`, `168370-1688ac` (3,623 instructions, 0 mismatches, 20 KNOWN-SZ); `emu/specs/cam_blends_d09_d16.spec` 20 assertions: bit7 is a `movrt` boolean that switches intake and exhaust outputs; A/B weight linear u16/65535 (exact endpoints and quarter points); `FFF8BA80` is the intake `param_9` weight, which decodes as a **/65536** blend (complement forced to `0xFFFF` at w = 0), not /65535. **Flag writer FOUND:** `FUN_00120034` `bst.b #7,@(7,r10)` at `0x120C46` from latch `FUN_0012A5EC` (`emu/specs/cam_1x2x_flag.spec`, 27 assertions; §4.1). 6 `verify_findings.py` CAM assertions. Meets the standard for blends, flag and writer; physical identity of the latch inputs open. |
 | `EGRVSS` | 1 | D-17 | S1 | **CONFIRMED** | High (compare) / Medium (speed mapping) | Compare is in `FUN_0010A02C` @`0x10A30A`–`0x10A336` (not `FUN_0010922C` as the plan guessed): vehicle-speed byte `FFF99835` (SSM slot 0x10) `cmp/ge` vs `0x035286` (2 km/h stock); hysteresis byte `0x035287` (value 1, undefined) lowers the threshold when `FFF8522C` is set. **Single tool (Capstone), Ghidra cross-check pending.** Does not yet meet the two-disassembler + `verify_findings.py` standard. |
-| `CAT` | 1 | D-20 | S3 | **IN PROGRESS** | — |  |
+| `CAT` | 1 | D-20 | S3 | **CONFIRMED** (readiness-time role and resolved flag consumers) | High | §4.1 CAT; `emu/specs/cat_d20.spec` (100 assertions), `data/cat_flow_agreement.csv` and `data/cat_crosscheck.tsv` (3,035 reachable instructions, 0 disagreements), 6 byte checks; raw counts, not a wall-clock claim |
 | `SCALE255` | 2 | D-23, D-24 | S1 | **REFUTED** / **UNDECIDABLE-STATIC** | High (structure) / Low (which table) | "All three cranking multipliers are ×1.0 at raw 255" is **REFUTED**. `FUN_000D8054` / `FUN_000D7ABC` divide RPM-mult × start-type coolant-mult by **255·256** (consts `0x2E808080` @`0xD84DC`, `0x2B808080` @`0xD7F6C`). Neutral inputs give ≈0.992–0.996 (&lt;1%). Open/closed blend tops out at 254. Which table is /255 vs /256 is **UNDECIDABLE-STATIC** (commutative multiply; needs a live injector-pulse measurement). **Two-tool + emulator (2026-12-02):** cross-decode of the logical extents `d7abc-d8040`, `d8054-d8590` (1,151 instructions, 0 mismatches; `functions.csv` splits `FUN_000D8054` at `0xD828C`). The decompiled product has **six** factors (primary; seven incl. a constant 256 in the secondary) under a single 255 in the scale, so the REFUTED verdict holds in both tools. The blended tables are `0x12A52` (TGV Closed, desc `0x65F1C`, weight 65536 − w) and `0x12AE2` (TGV Open, desc `0x65F30`, weight w); `emu/specs/scale255_d23_d24.spec` 14 assertions (tops out at 254 for every w; linear with a patched cell). 3 `verify_findings.py` assertions. Which byte is /255 stays UNDECIDABLE-STATIC. |
 | `FUEL_ROLE` | 1 | D-34 | S1 | **CONFIRMED** (path); warm-up Y axis identified (engine load) | Medium (aggregator) | `FUN_000D40B4` is an **additive** max-then-sum aggregator (not a multiplier); r7 = warm-up enrichment `FFF8B69C` (call `0xD605C`). Chain: `DFCFC` / `E2398` → `E01EC` / `E1B74` / `E1504` / `E1618` → per-cylinder `D63A4` / `D6F6C` (`FFF8C760`–`FFF8C76C`). **Final hop FOUND (2026-12-02):** `FUN_000D6F6C` → `FUN_000E24FC` → `FFF8C720` → `FUN_000E2DEC` (×1.25, split share) → `FFF8C750` → `FUN_000D63A4`/`FUN_000E3B48` → `FFF8C770` (u32, store in the slot of `bra` `0xE3C3A`) = clamp(`C750` − 1, `0x232`, `0xFFFF`); logger `FFF8C772` is its low half. Aggregator total is u16 `FFF8B5D0` (store `0xD43B2`) and moves by exactly the warm-up delta. **Link FOUND (2026-12-02, `5014121`):** `B5D0` → `FUN_000E2398` (× float `C71C` / 256 × 1.25) → `B6DE` → `FUN_000E2408` (× `BA58` >> 8) → `B6E6` → `FUN_000E24FC` → `C720` when the engine state `FFF893FB` == 3 and mode `FFF8AE1B` == 1 (`emu/specs/fuel_role_link.spec`, 20 assertions; 1,162 instructions, 0 mismatches). Warm-up Y axis (2026-12-02): runtime byte `FFF8ABB6` (defs axis `0x12B72` "Engine Load", 0-140), X = `FFF88DD4` (defs "Coolant Temp"), TGV weight `FFF8BA80` blends the TGV Closed/Open tables (`emu/specs/warmup_axes.spec`). `BA58` is always `0x100` in stock (×1.0; `FUN_00118B2C`); `C71C` is a float from `FUN_000E245C` over `FFF8B3EC`, `FFF8B956`, `FFF8ACCD`, `FFF8AC3C`, `FFF814A6`, `FFF8AC0A`. **Y axis identified (2026-12-02, `6e1f2f8`):** `FFF8ABB6` = engine load `FFF8B3E6` >> 8, the Base Timing load input; load % = 100 × air per rev / (2.0 L / 2 × 1.293 g/L) from the air-mass model output `FFF8C910` and rpm (`FUN_000C76B8` / `FUN_000C7760`; `warmup_axes.spec` 17 assertions, 4 `verify_findings.py` assertions); matches the definitions' "Engine Load" (x %, or x × 0.012929 g/rev). **Unit of `FFF8C910` established (2026-12-02, `1bbb98a`):** air mass in g/min × 1280 from the speed-density model `FUN_0012C10C` (VE × rpm × 2.0 L / 2 × P / (R T), R = `0x333CC` + 50 = 287, `warmup_axes.spec` 23 assertions); so `FFF8ABB6` = g/rev ÷ 1.293 × 100. Physical unit of `C71C` still open. Two-tool cross-decode of the traced functions (0 mismatches, 9 KNOWN-SZ); `emu/specs/fuel_role_d34.spec` 17 assertions. |
 | `TIPIN` | 1 | D-35 | S3 | **IN PROGRESS** | — |  |
@@ -233,6 +237,44 @@ TIPIN and CAT were not reached in these passes and stay IN PROGRESS as dispatche
 | `FAILSAFE` | 1 | U-06 | S3 | **REFUTED** (`0xD09BC` not driven by `FFF893A0`; `FFF892DA.2` dead) | High (decode) | Rev-limit selector `0xD09BC` is **not** driven by `FFF893A0` bit0 or bit1. Inputs (call `0xD322C`) are sibling DTC flags from the same evaluator `0x8F5C0`–`0x8FAD0`: `FFF8926A` bit7 (P0087/P0088 via `0x4CAD4` b0/b1 + `FFF8A17E`) → `0x107D0`; `FFF892DA` bit1 (P062D/P2146 via `0x4CAD4` b2 / `0x4CAD6` b6 + `FFF8A107`/`A292`) → `0x107D2`; `FFF892DA` bit2 is **never set** → `0x107D4` is dead in stock (independently confirms the defs' "Unused Fault Flag"). Stock limits all 31232 = 6100 rpm; hysteresis `0x107CC` = 100 rpm; floor = idle target + `0x107CE` (200 rpm); no fault = `0xFFFF`. `FFF893A0` bit1 consumers (`0xD45B6` → `FUN_000D8B70`, sibling `0xD8BA0`, `0xD4D76` → `FUN_000DF2EC`) only swap in default constants (`0x1B0E8`/`0x1B0EA`/`0x1B0F4`/`0x1B0F6`, all 0) for zero-valued lookups (`0x1E57C`/`0x1E59C`) — **no stock effect**. Role of outputs `FFF8B5F6`/`FFF8B5F8` unknown. A generic plausibility machine was not found as a distinct unit. **Two-tool + emulator (2026-12-02):** cross-decode of `8e7ea-8fafc`, `d09bc-d0d68`, `d2c40-d3678` (3,668 instructions, 0 mismatches); `emu/specs/failsafe_u06.spec` 24 assertions pass (`FFF893A0` changes no write of the base-timing caller; evaluator `FUN_0008E7EA` sets `FFF892DA` bits 0, 1, 3 only); 6 `verify_findings.py` assertions. Meets the standard. |
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
+
+#### CAT / D-20 - readiness time `0x31D1A` and flag consumers: CONFIRMED (High) - 2026-12-02
+- `FUN_00118E1C` looks up the 8x8 u16 time map through descriptor `0x69628` at `0x118F08`.
+  Y (`r5`) is signed speed change `FFF8D576`; X (`r6`) is signed/clamped current RPM `FFF8D56C` minus idle target
+  `FFF8B8B2`. At (change,difference) = (0,0), (102,205), (-256,-154), the thresholds are 150, 80, 500 raw calls.
+- The lookup is compared with the **old** count `FFF85578`; the count is then incremented with saturation or reset.
+  Counting requires current mode `FFF8AE1F` = 4, condition `FFF88FF4` bit5 set, `FFF8ABE4` = 0, `FFF8ABDE` bit0 clear,
+  and speed change above the invalid sentinel -32768. The final readiness flag has additional engine/sensor/start gates;
+  a counting timer alone is not sufficient. The caller fixes parameter 11 to 1, so the raw pedal parameter is not an
+  independent final gate on this path; its upstream idle condition is a separate input.
+- Parent `FUN_001176EC` publishes readiness at `FFF8AE18` bit5. The resolved direct bit5 consumers are:
+  1. `FUN_001180D0`: capture a mode-transition delay on its rising edge; `FUN_00118164`: count readiness at `FFF85554`
+     and, when the captured delay is met, permit mode 4 -> 1. The other mode/state gates still apply.
+  2. `FUN_000D20CC`: capture the spark-side delay; `FUN_000D1510`: after that delay, start the spark-compensation event,
+     capturing its Start Value / Initial Hold / Decay Step maps (`0x65AB0`, `0x65AD8`, `0x65B00` and alternate descriptors).
+  3. `FUN_000E0574`: capture the fuel-side delay; `FUN_000E05F8`: after that delay, start the fuel-compensation event,
+     capturing its start/hold/step parameters. These are consumer events, not a claim that an extra injector pulse or
+     a particular rail-pressure command follows immediately.
+  The parent, ignition task `FUN_000D29F0`, and fueling task `FUN_000D49D0` supply the same bit5 to those consumers.
+- Emulation: `emu/specs/cat_d20.spec`, **30 cases / 100 assertions**, no stubs or emulated ROM overrides.
+  Tests cover all three map thresholds just below/at the boundary, timer increment/reset conditions, final-gate
+  knockouts, mode 4 -> 1 before/at its delay, spark/fuel event flags with readiness low/high, and all three delay
+  latches (low, rising, held). Zero-RPM delay-latch probes isolate edge capture versus hold; they do not validate
+  the normal-RPM delay conversion. The tested ready signal is a prerequisite, not an unconditional heating command.
+- Independent recursive walks on Ghidra SLEIGH and Capstone agree on all instruction addresses and lengths for
+  the 12 compared functions (`data/cat_flow_agreement.csv`); **3,035 reachable instructions, 0 decode mismatches**
+  (`data/cat_crosscheck.tsv`, ranges in `data/cat_crosscheck_ranges.txt`). The parent has inline literal pools:
+  the initial linear sweep disagreed at `0x1179D6`, which is the low half of RAM literal `FFF8AD2E`, not a branch.
+  The unconditional branch at `0x1179CE` skips `0x1179D2`..`0x1179EF`; neither recursive decoder reaches any of its
+  15 halfwords (`data/cat_pool_exclusion.csv`). Actual code boundaries, including the call at `0x117956`, are compared.
+  Six `verify_findings.py` checks pin the map, boundary cells, input arithmetic, timer order, flag binding and pool.
+  The mandatory delay-slot screens pass all emulated functions and lookup helpers; no run hits the hard gate.
+- Verdict: **CONFIRMED (High)** for readiness-time role and the resolved flag consumers. This establishes the
+  previously inferred "after that" behavior as mode progression and delayed spark/fuel events. Numeric mode 1
+  is not independently identified here as a specific combustion strategy, and 0.01 s per count remains the
+  definitions' unit rather than a re-derived task cadence. Neither affects the demonstrated raw-count dependencies.
+  CAT is ranked Tier 3 (startup/driveability); this result does not authorize a calibration edit or a flash.
+
 
 #### MONITOR / D-63, D-64, G-15..G-18 - independent models and P0606 path: CONFIRMED (High) - 2026-12-02
 - All six stock monitor cell arrays equal their main-path counterparts: D-63 `0x4FCC2` / `0x23FB6`, D-64 `0x53DF0` /
