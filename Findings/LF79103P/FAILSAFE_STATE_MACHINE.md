@@ -45,7 +45,7 @@ All rows are **DEFS** unless the Evidence column says otherwise.
 | Per-DTC *Fail-Safe* cell | `0x632F0` + offset (= Enabled + `0x16880`) | per DTC; 119 of 228 defs-mapped DTC bits set | 1 = a failed test raises the fail-safe request. The defs say what that request limits is "not yet decoded". |
 | Fail-Safe Rev Limit (Rail Pressure Fault) | `0x107D0` | 31232 = 6100 rpm | DEFS describes cylinder-wide cut above this limit. Software selection requires `FFF8926A` bit7; P0088 threshold routing is pending proof (§3). |
 | Fail-Safe Rev Limit (Injector Driver Fault) | `0x107D2` | 31232 = 6100 rpm | Same, while an injector-driver fault has put the fuel system in its low-pressure fail-safe. |
-| Fail-Safe Rev Limit (Unused Fault Flag) | `0x107D4` | 31232 = 6100 rpm | Tied to a flag nothing sets; no effect in stock. **STATIC + EMULATOR agree (§3).** |
+| Fail-Safe Rev Limit (Unused Fault Flag) | `0x107D4` | 31232 = 6100 rpm | The known evaluator does not set `FFF892DA` bit2, but the selector and rail-target B consumer read it. **STATIC + EMULATOR (§3, §5.2); global stock activation unproven.** |
 | Fail-Safe Rev Limit Hysteresis | `0x107CC` | 512 = 100 rpm | How far rpm must fall below an active limit before fuel returns. |
 | Fail-Safe Rev Limit Minimum Above Idle Target | `0x107CE` | 1024 = 200 rpm | A fail-safe limit is never set lower than idle target plus this. |
 | Throttle Limit (Fuel Pressure Fault) | `0x1078C`, 16 cells by rpm | 95.3 % at 400 rpm, falling to 17.5 % at 4000 rpm, 6.0 % from 4400 rpm up | Limp throttle cap while a fuel-pressure fault (P0087, P0088, P0192/P0193 and related) is pending. |
@@ -303,7 +303,7 @@ fail-safe cells explicitly. Full list with storage and scaling: `data/failsafe_p
 |---|---|---|---|---|
 | `0x107D0`, `0x107D2` | 6100 rpm | Rev limits for `FFF8926A` bit7 / `FFF892DA` bit1 predicates; P0088 routing pending | STATIC + EMULATOR | keep stock |
 | `0x107CC`, `0x107CE` | 100 rpm, 200 rpm | Hysteresis and floor of that limit | value STATIC; meaning DEFS | keep stock |
-| `0x107D4` | 6100 rpm | none in stock | STATIC + EMULATOR | no reason to edit |
+| `0x107D4` | 6100 rpm | bit2-selected branch; global stock activation unproven | STATIC + EMULATOR for consumer/known-evaluator boundary | no reason to edit |
 | `0x1078C`, `0x107AC` | Nominal 95.3 % at the low end, 6.0 % at the high end | Main/model raw limp-cap selectors and ceilings | STATIC + EMULATOR (§5.1); physical response outside proof | keep stock |
 | `0x49DB4`, `0x49DB2` | 574 raw; nominal 50.8 psi per defs | Raw A/B rail-target selection | STATIC + EMULATOR (§5.2); physical units/response outside proof | keep stock |
 | `0x62BB8`, `0x62BCA` | 2175.6 psi, 870.2 psi | P0088 detection thresholds | DEFS; threshold-to-flag routing PENDING | keep stock; re-check if target rail pressure is ever raised |
