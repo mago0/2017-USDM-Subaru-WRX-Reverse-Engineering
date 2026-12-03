@@ -95,8 +95,8 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-60 Base Timing (EGR Active, TGV Closed)** (0x01042c) — CONFIRMED (forcing) (CAMPAIGN.md §4 BASETIMING): see cluster `BASETIMING` below.
 - **D-61 DAM Step Gain (FLKC Cell)** (0x022b36) — CONFIRMED (cell-indexed signed step gain and unit) (CAMPAIGN.md §4 DAM): see cluster `DAM` below.
 - **D-62 Accelerator Pedal Scaling** (0x062aa6) — CONFIRMED (CAMPAIGN.md §4 PEDAL): see cluster `PEDAL` below.
-- **D-63 Throttle Opening Map Reference Torque (Monitor)** (0x04fcc2) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
-- **D-64 Full-Load Reference Brake Torque (Monitor)** (0x053df0) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **D-63 Throttle Opening Map Reference Torque (Monitor)** (0x04fcc2) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **D-64 Full-Load Reference Brake Torque (Monitor)** (0x053df0) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **D-65 VDC Torque Request Correction** (0x03e58c) — UNDECIDABLE-STATIC (torque-gap input confirmed; CAN frame not mapped) (CAMPAIGN.md §4 VDC): see cluster `VDC` below.
 - **D-66 Gear Advice Consumption Map** (0x03fe0a) — CONFIRMED (quantity) / UNDECIDABLE-STATIC (scale) (CAMPAIGN.md §4 GKWH): see cluster `GKWH` below.
 - **D-67 Cruise Maximum Speed (km/h Meter)** (0x04bddc) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
@@ -106,10 +106,10 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 - **D-71 Cruise Maximum Speed (mph Meter, Meter Cruise Option)** (0x04be7c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **D-72 Cruise Maximum Speed (mph Meter, Meter Cruise Option, Alternate)** (0x04be3c) — CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded) (CAMPAIGN.md §4 CRUISE_MAX): see cluster `CRUISE_MAX` below.
 - **G-02 Transient Fuel Film Target** (0x03d0a6) — CONFIRMED (CAMPAIGN.md §4 FILM): see cluster `FILM` below.
-- **G-15 Throttle Opening from Target Torque (TGV Closed, Monitor)** (0x04f878) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
-- **G-16 Throttle Opening from Target Torque (TGV Open, Monitor)** (0x04f414) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
-- **G-17 Throttle Opening from Target Torque (TGV Closed, EGR, Monitor)** (0x052e8a) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
-- **G-18 Throttle Opening from Target Torque (TGV Open, EGR, Monitor)** (0x0532aa) — IN PROGRESS (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **G-15 Throttle Opening from Target Torque (TGV Closed, Monitor)** (0x04f878) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **G-16 Throttle Opening from Target Torque (TGV Open, Monitor)** (0x04f414) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **G-17 Throttle Opening from Target Torque (TGV Closed, EGR, Monitor)** (0x052e8a) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
+- **G-18 Throttle Opening from Target Torque (TGV Open, EGR, Monitor)** (0x0532aa) — CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR): see cluster `MONITOR` below.
 - **G-19 Idle Speed Target (In Drive, AT/CVT)** (0x02d33b) — REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car) (CAMPAIGN.md §4 ATCVT): see cluster `ATCVT` below.
 - **U-01 Pedal Limits Disable** (0x0625c3) — IN PROGRESS (CAMPAIGN.md §4 PEDALLIM): see cluster `PEDALLIM` below.
 - **U-03 EGR Target Rate Reduction Multiplier** (0x035156) — IN PROGRESS (CAMPAIGN.md §4 EGRREQ): see cluster `EGRREQ` below.
@@ -367,12 +367,12 @@ standard is met by **Ghidra SLEIGH + Capstone** (`tools/cross_decode.py`).
 
 | ID | Table (LF79103P address) | Jengacat, verbatim | Source | Status |
 |---|---|---|---|---|
-| D-63 | Throttle Opening Map Reference Torque (Monitor) (0x04fcc2) | "Keep identical to the main table, or expect the monitor to disagree with the main path (plausibility fault inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:5041 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64585` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
-| D-64 | Full-Load Reference Brake Torque (Monitor) (0x053df0) | "Keep identical, or expect the monitor to disagree with the main path (plausibility fault inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:5483 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64820` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
-| G-15 | Throttle Opening from Target Torque (TGV Closed, Monitor) (0x04f878) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:195` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
-| G-16 | Throttle Opening from Target Torque (TGV Open, Monitor) (0x04f414) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:197` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
-| G-17 | Throttle Opening from Target Torque (TGV Closed, EGR, Monitor) (0x052e8a) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:199` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
-| G-18 | Throttle Opening from Target Torque (TGV Open, EGR, Monitor) (0x0532aa) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:201` | IN PROGRESS (CAMPAIGN.md §4 MONITOR) |
+| D-63 | Throttle Opening Map Reference Torque (Monitor) (0x04fcc2) | "Keep identical to the main table, or expect the monitor to disagree with the main path (plausibility fault inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:5041 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64585` | CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR) |
+| D-64 | Full-Load Reference Brake Torque (Monitor) (0x053df0) | "Keep identical, or expect the monitor to disagree with the main path (plausibility fault inferred)." | `definitions/romraider/FA20DIT_RomRaider.xml:5483 (FA20DIT_BASE block); definitions/ecuflash/Imperial/FA20DIT_BASE_EcuFlash.xml:64820` | CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR) |
+| G-15 | Throttle Opening from Target Torque (TGV Closed, Monitor) (0x04f878) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:195` | CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR) |
+| G-16 | Throttle Opening from Target Torque (TGV Open, Monitor) (0x04f414) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:197` | CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR) |
+| G-17 | Throttle Opening from Target Torque (TGV Closed, EGR, Monitor) (0x052e8a) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:199` | CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR) |
+| G-18 | Throttle Opening from Target Torque (TGV Open, EGR, Monitor) (0x0532aa) | "Make the same edit here as on the main table, or expect a plausibility fault (inferred)." | `docs/guide/TABLE_REFERENCE.md:201` | CONFIRMED (model comparison, P0606 and fail-safe request) (CAMPAIGN.md §4 MONITOR) |
 
 #### `DASHPOT` — phase S3, 2 item(s)
 

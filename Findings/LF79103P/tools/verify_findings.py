@@ -321,6 +321,29 @@ check(words(0xF85BC, "0580b7943251900004000ff03247") and words(0xF85D0, "3251900
 check(words(0xF3324, "0080ad4d401e") and words(0xF336A, "d71632718000c417660c60234680")
       and words(0xF33AA, "e6fc426c6023a002c000") and u32(0xF33C4) == 0xFFF8123E,
       "D-61: timing path FUN_000F3320 (r5 = 0) multiplies FFF8AD64 by coarse DAM / 16; internal 256 is unity")
+# MONITOR / D-63, D-64, G-15..G-18 (emu/specs/monitor.spec).
+check(all(b[a:a+n] == b[m:m+n] for a, m, n in ((0x23FB6, 0x4FCC2, 42), (0x2B4D4, 0x53DF0, 48),
+      (0x23B6C, 0x4F878, 1056), (0x23708, 0x4F414, 1056), (0x2858E, 0x52E8A, 1056), (0x289AE, 0x532AA, 1056))),
+      "MONITOR: all six stock monitor cell arrays exactly match their main-path counterparts")
+check(all(u32(d + o) == t for d, o, t in ((0x6C1EC, 8, 0x4FCC2), (0x6B9B0, 8, 0x53DF0),
+      (0x6C1C4, 16, 0x4F878), (0x6C14C, 16, 0x4F414), (0x6C1D8, 16, 0x52E8A), (0x6C160, 16, 0x532AA))),
+      "MONITOR: six descriptors select the independent reference torque and throttle model tables")
+check(u16(0x4DFA0) == 20 and all(u16(a) == 4 for a in (0x4DFA2, 0x4DFA4, 0x4DFA6, 0x4DFA8))
+      and words(0x18A02C, "0640dfa230619000664d36030629") and u32(0x18A204) == 0x4DFA0
+      and words(0x18A04C, "d46d604135020729"),
+      "MONITOR: four absolute-difference thresholds are 4; old mismatch count >= 20 triggers a channel status")
+check(words(0x18A414, "644c24480229000b2520") and b[0x4DFB2:0x4DFB4] == bytes((77, 255)),
+      "MONITOR: arming helper negates FFF88F08 bit0; diagnostic readiness window is 77..255 (FFF9DD61)")
+check(0x6D724 + 702 * 24 == 0x718F4 and u32(0x718F4) == 0xFFF8A6F0 and u32(0x718F8) == 0xFFF8A623
+      and b[0x718FC] == 8 and u32(0x71900) == 0xFFF8A701 and u32(0x71904) == 0xFFF8A69B,
+      "MONITOR: descriptor index 702 consumes FFF8A6F0 bit3 with previous source FFF8A623 and ready FFF8A701")
+check(u32(0xA193C) == 0x4CA70 and u32(0xA1940) == 0x6D724 and u16(0x74480 + 2 * 702) == 0x0606
+      and b[0x4CAC7] & 0x40 and b[0x63347] & 0x40,
+      "MONITOR: diagnostic index 702 is enabled P0606 (0x4CAC7 bit6), with stock Fail-Safe cell 0x63347 bit6 set")
+check(u32(0x1E29B4) == 0xA175C and words(0x1E288C, "0e0002be4c0b64e3"),
+      "MONITOR: periodic task dispatches P0606 index 702 at 0x1E2890 (r12 = FUN_000A175C)")
+check(u32(0xB189C) == 0xFFF8B288 and u32(0xB1640) == 0xFFF8A6F0,
+      "MONITOR: diagnostic mirror FUN_000B13F8 reads aggregate FFF8B288 and updates FFF8A6F0 (emulator proves bit0 -> bit3)")
 # CPU self-test 0xB8B94 (emu/specs/cpu_selftest.spec)
 check(words(0xB8B94, "2ff6") and words(0xB9950, "6ff6000b"), "SELFTEST: 0xB8B94 mov.l r15,@-r15 ... 0xB9950 mov.l @r15+,r15; rts")
 check(u32(0xB91C4) == 0x00040001 and u32(0xB91F0) == 0xBF6AAAAB and words(0xB91BE, "e066"),
