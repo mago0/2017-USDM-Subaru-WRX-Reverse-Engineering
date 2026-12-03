@@ -165,6 +165,43 @@ RX/RX/TX mailboxes is **High** confidence. Whether the **normal vehicle-network 
 0x0D2/0x0D4`, `0x370`, `0x280`, … referenced by the plan's `VDC`/`CAN370`/`CAN280` clusters) uses the RAM-pointer
 table instead is **Unknown** (Medium-Low), and is the highest-value next step (§6).
 
+### 4.2.1 ROM profiles behind the RAM pointer - two-tool and pure-selector proof
+
+`FUN_001D27A4` writes `FFF9BFD4` through the transparent thunk `001D2454`.
+Its byte input selects the following stock ROM tables. Other byte values
+leave the pointer unchanged; the return value echoes the byte. This is a
+proven writer, not an exhaustive writer inventory or a live profile reading.
+
+| Selector | ROM base | Active entries | D0 / D2 / D4 / 370 / 280 configuration |
+|---|---|---|---|
+| 0 | `1F7318` | 29 | Those IDs absent |
+| 1 | `1F7818` | 32 | MB17 / MB6 / MB8 / MB12 / MB4 |
+| 2 | `1F7518` | 22 | Those IDs absent |
+| 3 | `1F7618` | 31 | MB17 / MB6 / MB8 / MB12 / MB4 |
+
+All four use 32 entries of eight bytes as decoded in §4.2. For the five
+listed entries in profiles1/3, byte4 is 0, byte5 is 1 and byte6 is 8,
+corresponding to standard-ID / RX-data / DLC8 under that native reader.
+These are configured ID integers, not evidence of observed bus traffic.
+`data/rcan_mailbox_profiles.csv` records every byte field of the 128 entries.
+
+`rcan_mailbox_profiles.spec` proves all 256 byte inputs, six thunk controls
+and eight invalid-input/prior-pointer controls, 270 cases / 810 assertions. Only pure code and a typed pointer
+output are exercised. Two independent recursive graphs (`1D27A4`, `3CD0`)
+agree on 283 instructions; including the three-instruction thunk gives
+286 full-instruction comparisons, zero mismatches / KNOWN-SZ exceptions.
+Three catalog and three exact-fragment screens pass. Native configuration
+code `3CD0` was **not** run, no CAN/MMIO initialization or traffic occurred,
+and `FFF82009`, key/auth globals, ROM edits and call stubs were not supplied.
+See `CAMPAIGN.md` §4.1 RCAN mailbox-pointer profiles and the permanent
+`data/rcan_mailbox_profiles_*` comparisons for the bounded proof.
+
+The thunk's caller argument, current `FFF82009` value and active pointer
+are not established here. Nor does table membership assign `FFF8917D` or
+`FFF89186` to a frame, identify physical bus wiring, decode VDC/electrical
+load/fan payload semantics, or authorize register reads. Those boundaries
+remain open; stock tables and question statuses are unchanged.
+
 ### 4.3 Mailbox use in application code
 
 | Function | Mailbox / registers | What it does | Confidence |
@@ -229,8 +266,9 @@ reason for the duplication (OS/library build, bootloader copy, or later-build re
 2. **Which channel is on which bus.** Application traffic found is channel **A** only (OBD-II IDs `0x7E0`/`0x7DF`/`0x7E8`
    in MB20/21/26). Channels **B** and **C** have default interrupt vectors and only B's TEC/REC is ever read;
    whether B/C are initialised by code reached through pointers, or unused on this part, is **open**.
-3. **The RAM mailbox table** (`*(0xFFF9BFD4)` when `0xFFF82009 == 0`): who writes `0xFFF9BFD4` and what its entries
-   are. This determines the vehicle-network mailboxes (VDC `0x0D0/0x0D2/0x0D4`, `0x370`, `0x280`). Highest-value next step.
+3. **Runtime mailbox-profile and buffer association remain open.** A writer and four stock ROM tables behind
+   `FFF9BFD4` are now proven (§4.2.1). Profiles1/3 contain the five candidate vehicle-network IDs at known
+   mailboxes. The actual selector/pointer on the car and its association with receive buffers remain unproven.
 4. **Meaning of `0xFFF82009`** (selects ROM vs RAM mailbox table) and of the RAM status bit `0xFFF9BF9C` bit7.
 5. **LAFM0 values `0x0007`/`0x0002`** — mask semantics with MCR15 = 1 (ID reorder) not decoded.
 6. **ISR bodies** `0x1FD3F0`, `0x1D26E0`, `0x1FD458`, `0x1D276E` and the RM0/MBE defaults.

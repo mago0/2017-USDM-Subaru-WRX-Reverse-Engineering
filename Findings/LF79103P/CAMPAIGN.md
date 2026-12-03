@@ -307,6 +307,54 @@ TIPIN now has two-tool + emulator evidence for its latent role and stock arm bar
 
 ### 4.1 Result log (append one entry per resolved item/cluster, newest first)
 
+#### RCAN mailbox-pointer profiles - bounded static provenance - 2026-12-03
+
+The §7 RAM mailbox-table question has a permitted static continuation.
+`FUN_001D27A4`, reached through the pure tail thunk `001D2454`, writes
+`FFF9BFD4` from a byte selector. This identifies **a writer**, not every
+possible writer or the active car profile. The four selected configurations
+are ROM-resident; this does not exclude other possible pointer values.
+
+| Selector byte | ROM table | Active entries out of 32 | Target vehicle-network IDs |
+|---|---|---|---|
+| 0 | `1F7318` | 29 | None of D0/D2/D4/370/280 |
+| 1 | `1F7818` | 32 | MB4=280, MB6=D2, MB8=D4, MB12=370, MB17=D0 |
+| 2 | `1F7518` | 22 | None of D0/D2/D4/370/280 |
+| 3 | `1F7618` | 31 | Same five mailbox/ID pairs as selector1 |
+| Other byte | Prior pointer retained | Not newly selected | Not established by this call |
+
+IDs in this table are hex configuration integers, not observed bus frames.
+The five listed entries in profiles1/3 have standard-ID selector0, type1
+and DLC8. Entry geometry is the existing 32x8-byte layout of `FUN_00003CD0`.
+That reader uses `0000426C` when `FFF82009` is nonzero, otherwise the RAM
+pointer. Its control flow is decoded only; initialization and that opaque
+global selector were **not** executed or forced. Which profile runs on the
+car, bus/channel wiring, and the VDC `FFF8917D` / `FFF89186` buffer-to-frame
+association remain unproven. VDC/CAN370/CAN280 question statuses do not change.
+
+**Evidence:** `emu/specs/rcan_mailbox_profiles.spec` has 270 cases / 810
+assertions, all returned. All 256 byte inputs exercise only the pure setter;
+six matched cases exercise its thunk, and eight additional invalid-input
+cases retain each of the four previously selected profile pointers. Valid selectors store their exact
+pointer, other values retain a known prior ROM-table pointer, and the byte
+return is checked. No CAN initialization, MMIO, traffic, key/auth field,
+`FFF82009` input, ROM edit, stub or RAM fill is supplied. Two independent
+reachable graphs cover 283 instructions; with the three-instruction thunk,
+full comparison covers 286 records with zero mismatches / KNOWN-SZ issues.
+Three catalog and three exact-fragment screens pass. The 128 configuration
+records are preserved in `data/rcan_mailbox_profiles.csv`; comparison artifacts
+use `data/rcan_mailbox_profiles_{crosscheck.tsv,crosscheck_ranges.txt,
+flow_agreement.csv}`. Six byte checks bind native code, pointer pools and
+all four stock configuration tables. These protocol tables remain stock
+and outside the calibration editor's whitelist.
+
+The exported thunk still takes a caller-supplied byte; this pass does not
+establish its runtime value. A separately authorized read-only record of
+`FFF82009`, `FFF9BFD4` and the active mailbox configuration, synchronized
+with passive CAN and the two VDC receive buffers, is needed to connect
+this static inventory to the car. Register-read side effects must be
+checked before any MMIO capture. No live measurement is authorized here.
+
 #### CRUISE_SEL / D-73-D-78 - raw S2 selectors CONFIRMED; physical names unproven - 2026-12-03
 
 `FUN_0016FF9C` selects six native uint16 16x16 maps through
@@ -1586,9 +1634,9 @@ validate by reproducing the 54 `verify_findings.py` checks and the four Base Tim
 P-code emulator harness (Jengacat's own emulator is not public; delay-slot gate must pass first).
 
 **RCAN / diagnostics** (`rcan_registers.md` §6): BCR1/BCR0 (bit rate) never found; which channel is on which bus (only
-A is used by the application code found); the RAM mailbox table at `*(0xFFF9BFD4)` and the meaning of `0xFFF82009`
-(selects ROM vs RAM table — would reveal the vehicle-network mailboxes for the VDC `0x0D0/0x0D2/0x0D4`, `0x370`, `0x280`
-signals); LAFM semantics; ISR bodies; A-DMAC channel assignment.
+A is used by the application code found). The writer and four ROM profiles behind `FFF9BFD4` are now identified
+(§4.1 RCAN mailbox-pointer profiles; `rcan_registers.md` §4.2.1). The runtime `FFF82009` selection, active profile,
+VDC receive-buffer/frame association, LAFM semantics, ISR bodies and A-DMAC channel assignment remain open.
 
 **New undefined items found in static rounds 1–2** (no defs yet):
 - `0x37C0B` bits 5 and 6 — a second EGR-enable pair (stock byte `0x45`, so bit 6 is set). Bit 6 is tested as an enable

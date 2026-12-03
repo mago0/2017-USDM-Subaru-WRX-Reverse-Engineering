@@ -683,5 +683,25 @@ check(u16(0x4A136) == 32768 and u16(0x4A138) == 26,
 check(b[0x4AD1A:0x4AF1A] == b[0x4A91A:0x4AB1A],
       "CRUISE_SEL: default/plain and mode2/plain data equal; native descriptor assertions distinguish identities")
 
+# RCAN mailbox-profile provenance: pure pointer writer, not live configuration or buffer identity.
+check(hashlib.sha256(b[0x1D27A4:0x1D2808]).hexdigest() == "7063667099498011fae6939c27d027fd97bc0059dff5b81b66a937740a5bc9cd"
+      and u32(0x1D280C) == 0xFFF9BFD4, "RCAN profiles: native byte-selector writer and typed RAM pointer pool")
+check(words(0x1D2454, "d210422b644c") and u32(0x1D2498) == 0x1D27A4,
+      "RCAN profiles: transparent byte-normalizing tail thunk to the pure setter")
+check(hashlib.sha256(b[0x3CD0:0x3EB8]).hexdigest() == "80f324caa672fe1f09414311ecbeced9f823d279dab85e74c37fb4f91e1aaa0b",
+      "RCAN profiles: static config-reader layout, type conversion and ROM/pointer selection unchanged; not executed")
+_rcan_profiles = [0x1F7318,0x1F7818,0x1F7518,0x1F7618]
+check(hashlib.sha256(b"".join(b[a:a+256] for a in _rcan_profiles)).hexdigest() == "3c221a6116788adb8917f1f604f6b8cb8bb5463dd4ecdce83b217be8e1f3aaf3",
+      "RCAN profiles: four stock 32x8-byte ROM configurations, not calibration-edit ranges")
+check([sum(b[a+8*i+5] in (1,2,3,4) for i in range(32)) for a in _rcan_profiles] == [29,32,22,31]
+      and all(b[a+8*i+4] == 0 and b[a+8*i+6] <= 8 for a in _rcan_profiles for i in range(32)),
+      "RCAN profiles: native active-entry counts, standard-ID selectors and raw DLC bytes")
+_rcan_target_ids = [(4,0x280),(6,0xD2),(8,0xD4),(12,0x370),(17,0xD0)]
+check(all(u32(a+8*i) == ident and b[a+8*i+4:a+8*i+8] == bytes([0,1,8,0])
+          for a in [0x1F7818,0x1F7618] for i,ident in _rcan_target_ids)
+      and all(u32(a+8*i) not in {ident for _,ident in _rcan_target_ids}
+              for a in [0x1F7318,0x1F7518] for i in range(32)),
+      "RCAN profiles: candidate vehicle IDs at MB4/6/8/12/17 in profiles1/3 only; no live buffer association claim")
+
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)
