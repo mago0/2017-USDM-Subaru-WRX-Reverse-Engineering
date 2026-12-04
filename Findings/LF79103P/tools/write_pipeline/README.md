@@ -22,7 +22,15 @@ or `RESULT: FAIL`. Exit codes: **0** all checks passed, **1** verification faile
 Any nonzero status stops the canonical sequence. This is the local analysis step after a read in
 [FLASH_DANGER_RANKING.md](../../FLASH_DANGER_RANKING.md#flash-validation-sequence-canonical-defined-by-matt-2026-12-02)
 and [LIVE_LOGGING_PROTOCOLS.md](../../LIVE_LOGGING_PROTOCOLS.md#flash-validation-sequence-canonical-defined-by-matt-2026-12-02).
-It does not perform the unmarry/read steps or authorize a flash.
+It does not perform the unmarry/read steps or authorize a flash. **After PASS, stop for Matt.**
+
+Under [LIVE_MEASUREMENT_PLAN.md](../../LIVE_MEASUREMENT_PLAN.md#2-g0-readiness-and-evidence-acceptance),
+G0 checks already available files offline; it does not authorize their acquisition. Future bench approval is
+limited to the qualification guide's read-only VX phases A-C. A full image read is a separate future task:
+qualify the VX bench/read path first -> obtain Matt's acquisition approval -> read -> run this strict verifier
+on the untouched dump -> require PASS -> stop. No stock restoration, write/readback, modified flash or recovery
+trial follows automatically; each needs Matt's separate approval and all existing prerequisites. CID/CVN
+agreement alone does not qualify a full read or satisfy this file gate.
 
 Checks are fixed to this one stock profile; there is no alternate-hash or repair option:
 
@@ -393,7 +401,8 @@ It is a wiring design, not an electrically tested harness or hardware authorizat
 
 [OBDX_PRO_QUALIFICATION.md](OBDX_PRO_QUALIFICATION.md) compares the exact transport, driver licensing,
 flash blocks, onboard kernel and checksum implementation with LF79103P, and defines owner-operated bench
-read qualification followed by an unmodified stock write/readback. No hardware steps have been performed.
+future read qualification and separately approved unmodified stock write/readback. Neither is authorized by
+the live-measurement plan or by a strict file-verification PASS. No hardware steps have been performed.
 Native OBDX DVI support is absent from the pinned upstream revision reviewed above; its candidate is the
 Windows J2534 DLL path. The owned fork adds guarded Linux Qt plumbing with memory-only tests, not a live
 native flashing transport. A separately licensed FOSS DVI library does not qualify hardware transmission.

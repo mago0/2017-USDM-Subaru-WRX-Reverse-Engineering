@@ -26,8 +26,11 @@ what software is now installed. Obtain the complete part number and connector ph
 prefer intact connector pigtails with the ECU. Do not buy an AK39x CVT module as an equivalent.
 
 A donor with an earlier or modified ROM can fail our expected-stock hash gate without having a wiring fault.
-Read identity and preserve its untouched image first. Do not overwrite it, correct its checksum to force a match,
-or normalize it to LF79103P to avoid that gate. Any calibration reconciliation requires a separate decision.
+Establish identity only through the separately approved read-only VX checks; CID/CVN is not a full backup.
+A future full image capture needs Matt's separate approval and an already qualified read path. Preserve that
+untouched dump, require the [strict stock-read verifier](README.md#strict-stock-read-verification-canonical-step-3)
+to pass, then stop for Matt. Do not overwrite it, correct its checksum to force a match, or normalize it to
+LF79103P to avoid that gate. Any calibration reconciliation requires a separate decision.
 An already-unmarried stock donor is not an instruction to attach/unmarry the daily-driver's Accessport to it.
 
 ## 2. Connector identification and orientation
@@ -188,6 +191,13 @@ Before any separately authorized energization:
 This document authorizes none of those hardware actions now. Follow the ordered bench qualification plan,
 including the canonical stock verification gate, before considering a write.
 
+The [live-measurement plan](../../LIVE_MEASUREMENT_PLAN.md#1-permitted-acquisition-and-stop-boundary) narrows
+current bench scope to separately approved read-only VX phases A-C; it adds no full read, stock restoration,
+write/readback or recovery trial. For any later, separately approved full-read task, the order is: qualified
+VX bench/read path -> approved full read -> strict `verify_read` PASS -> **stop for Matt**. Existing dump files
+may be checked offline for G0 without connecting anything. File PASS does not prove acquisition, recovery or
+permission for any further hardware action. The pinout cannot waive any of these gates.
+
 ## 6. Does it need a key, another module, an engine or keep-alives?
 
 - **Running an engine is different from reading/programming an ECU.** The factory immobilizer diagnostics
@@ -202,8 +212,9 @@ including the canonical stock verification gate, before considering a write.
   standalone read, erase or recovery. Its Read path itself includes a RequestDownload probe; it is not passive.
 - No external engine simulator, crank/cam signals, gateway or CAN traffic generator is justified by the sources
   reviewed for an initial stationary read. Whether this exact ECU needs additional wake/keep-alive/session timing
-  remains unproven. Let only the audited transport/session implementation handle required keep-alives; do not
-  add a second tester or periodic broadcast sender beside a flash session.
+  remains unproven. No keep-alive, TesterPresent workaround, programming/security session or automatic retry
+  is permitted by the current live-measurement plan. Any future programming plan must separately audit and
+  approve its exact session traffic; do not add a second tester or periodic broadcast sender.
 - Power/CAN continuity is necessary, not sufficient: OBDX native DVI/ISO-TP implementation, licensing and host
   build, ECU programming-session response handling, erase boundaries and recovery still require qualification.
   Wiring cannot establish the no-brick gate or repair an unfinished flash transport.

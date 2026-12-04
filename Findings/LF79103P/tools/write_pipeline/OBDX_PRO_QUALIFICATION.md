@@ -112,6 +112,12 @@ All steps below are owner-operated, conditional, and unperformed. Record evidenc
 machine identifiers in committed files. Raw ECU/application logs can contain identifiers; keep them private and
 publish only reviewed, redacted evidence. Do not invent wiring, voltage or timing requirements.
 
+**Current scope:** [LIVE_MEASUREMENT_PLAN.md](../../LIVE_MEASUREMENT_PLAN.md#1-permitted-acquisition-and-stop-boundary)
+limits future bench approval to the read-only VX phases A-C below. Its G0 may check existing dump files offline;
+it does not authorize a new full image read, unmarry/stock restoration, simulator experiment, write/readback or
+recovery trial. The full qualification gates below remain parked outside that plan until Matt separately approves
+the particular hardware step. Neither a CID/CVN match nor a file-verification PASS advances those gates automatically.
+
 ### 1. Offline prerequisites: no ECU connection
 
 1. Pin the exact application source/build, driver architecture/version/license and OBDX model/firmware. Resolve
@@ -132,17 +138,25 @@ No write qualification starts with any prerequisite missing.
 
 ### 2. Canonical stock baseline and read qualification
 
-1. The owner first performs the canonical stock restoration: unmarry the Cobb Accessport to restore stock, then
-   read the ECU. Do not infer that a spare ECU already has the expected stock image or that an Accessport can be
-   unmarried on an arbitrary bench ECU. Resolve the applicable owner-operated stock-restoration setup before proceeding.
-2. With write actions disabled, qualify the OBDX read path on the matching stock bench target using only the audited
-   read sequence. If the initial read must precede transport qualification, it remains part of this gate, not a
-   prerequisite that can be waived. Do not progress to writing until read qualification and stock verification pass.
-3. Take two independent full reads. Each must be exactly 2,097,152 bytes, identical to the other and to the expected
-   stock SHA-256 `815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab`. Run marker and FA20Sum16 checks;
-   compare the code region with expected stock. Any unexpected byte anywhere fails this stock-baseline gate.
+**Future phase, outside the current live-measurement plan; separate Matt approval required.**
+
+1. Complete the separately approved read-only VX bench checks and audit/qualify the exact full-read command path
+   before any full image acquisition. Mode 09 CID/CVN exchanges do not qualify that full-read path. Do not remove
+   native-device guards or use the generic FastECU Read initialization, which sends RequestDownload.
+2. Resolve the applicable owner-operated stock-restoration setup with Matt. The canonical sequence requires
+   unmarrying the Cobb Accessport to restore stock before its stock read; this is a state-changing operation,
+   not part of the live-measurement plan. Do not infer that a spare already has the expected stock image or that
+   an Accessport can be unmarried on an arbitrary bench ECU. No restoration or full read proceeds on this document alone.
+3. Only after the VX/read-path qualification and Matt's separate acquisition approval, take two independent full
+   reads with write actions disabled. Run the [strict stock-read verifier](README.md#strict-stock-read-verification-canonical-step-3)
+   on each untouched dump and require exit 0 / `RESULT: PASS`. Both must be exactly 2,097,152 bytes, identical to
+   each other and to stock SHA-256 `815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab`;
+   require all ID/marker/FA20Sum16 checks and expected-stock code-region identity. The permissive edited-image
+   verifier is not a substitute. Any unexpected byte anywhere fails this stock-baseline gate.
 4. Preserve the stock reads and verification reports read-only outside tracked source. Confirm that no erase,
    transfer-data write, unexpected security/programming transition or kernel state occurred during the audited read.
+   **After PASS, stop for Matt.** Nothing proceeds to stock write/readback, modified-image writing or recovery
+   qualification without a new, explicit approval for that step and its unchanged safety prerequisites.
 
 This implements steps 1-3 of the
 [canonical flash-validation sequence](../../FLASH_DANGER_RANKING.md#5-how-to-read-this-against-the-99-flash-safety-bar).
@@ -186,8 +200,10 @@ preserving power. Do not experiment with intentional interruptions on the daily-
 ## VX transmit-semantics checks: bench-only, NOT RUN
 
 These are **proposed owner-operated checks**, not results or authorization to connect anything. All are
-unperformed. The shipping native selection refuses a real device open and all ECU-operation dispatch;
-there is no runtime override. These checks require separate owner approval and a separately reviewed,
+unperformed. Only phases A-C are candidates under the current live-measurement plan; phase D is a separate,
+parked simulator qualification, not an automatic next step after C. The shipping native selection refuses a
+real device open and all ECU-operation dispatch; there is no runtime override. These checks require separate
+owner approval and a separately reviewed,
 instrumented read-only bench driver. Do not remove guards, use the generic serial alias, or start the
 existing flash module to perform them. Its Read initialization is not passive.
 
@@ -246,7 +262,9 @@ key registration, programming-session change, security access, clear/reset or fl
 1. Connect the spare's verified CAN network with the passive observer. Issue only the addressed application
    queries `09 04` (calibration ID) and `09 06` (calibration verification number), one at a time, to `0x7E0`;
    expect ECU replies on `0x7E8`. No other ECU service is allowed. Start with a single query; then repeat each
-   at least three times with no overlapping request. Do not treat repetition as a statistical no-brick proof.
+   at least three times, one completed exchange at a time and at most one query per second, matching the
+   live-measurement plan's B09 capture schedule. This is not a firmware timing specification. Do not treat
+   repetition as a statistical no-brick proof.
 2. Correlate each application request with both byte-stream and physical CAN captures. For a single-frame
    request, confirm one correct ISO-TP PCI: CAN data begin `02 09 04` or `02 09 06`, not an extra inserted
    length byte. Record the actual data length and padding. Do not send guessed raw/autoformatted variants
