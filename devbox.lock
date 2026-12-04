@@ -1,0 +1,232 @@
+{
+  "lockfile_version": "1",
+  "packages": {
+    "ghidra@12.1.2": {
+      "last_modified": "2026-10-02T22:55:44Z",
+      "resolved": "github:NixOS/nixpkgs/55ba7f49ef2962b42cbd126522b7df5f95037679#ghidra",
+      "source": "devbox-search",
+      "version": "12.1.2",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/vbm7gz7fch5718j39i3nifcja06nv181-ghidra-12.1.2",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/vbm7gz7fch5718j39i3nifcja06nv181-ghidra-12.1.2"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/1w4vm2hyrldif87km61ddpf5v7qygk2y-ghidra-12.1.2",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/1w4vm2hyrldif87km61ddpf5v7qygk2y-ghidra-12.1.2"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/hcbfjkvrc2lk0bzhv9b4yv7rrmc8qsmh-ghidra-12.1.2",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/hcbfjkvrc2lk0bzhv9b4yv7rrmc8qsmh-ghidra-12.1.2"
+        }
+      }
+    },
+    "github:NixOS/nixpkgs/nixpkgs-unstable": {
+      "last_modified": "2026-11-30T15:28:41Z",
+      "resolved": "github:NixOS/nixpkgs/19160084b0cc42000496021458929aa1b5c34f81?lastModified=1796052521"
+    },
+    "jdk21@latest": {
+      "last_modified": "2024-06-12T20:55:33Z",
+      "resolved": "github:NixOS/nixpkgs/a9858885e197f984d92d7fe64e9fff6b2e488d40#jdk",
+      "source": "devbox-search",
+      "version": "21+35",
+      "systems": {
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/f7risq9mlz4gywxr65v46h4mv1a4a0s3-openjdk-21+35",
+              "default": true
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/lgljxsffciqlijp38iklrh1ki5vi0y4f-openjdk-21+35-debug"
+            }
+          ],
+          "store_path": "/nix/store/f7risq9mlz4gywxr65v46h4mv1a4a0s3-openjdk-21+35"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/bk3x3ia7gxqic1jgr3dz05gwi8zw671y-openjdk-21+35",
+              "default": true
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/2h6zm6qy04amw9mvir8n5fifn99dzg16-openjdk-21+35-debug"
+            }
+          ],
+          "store_path": "/nix/store/bk3x3ia7gxqic1jgr3dz05gwi8zw671y-openjdk-21+35"
+        }
+      }
+    },
+    "python312@latest": {
+      "last_modified": "2026-10-02T22:55:44Z",
+      "plugin_version": "0.0.5",
+      "resolved": "github:NixOS/nixpkgs/55ba7f49ef2962b42cbd126522b7df5f95037679#python312",
+      "source": "devbox-search",
+      "version": "3.12.15",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/wki0ba66wcjwx0yxn36bgr08jgcn9bdj-python3-3.12.15",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/wki0ba66wcjwx0yxn36bgr08jgcn9bdj-python3-3.12.15"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/pan3ykbb4wj84c6lhy2zb27pifyd48af-python3-3.12.15",
+              "default": true
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/q5h1455f2swvmwpqkiswrl946fgs2h24-python3-3.12.15-debug"
+            }
+          ],
+          "store_path": "/nix/store/pan3ykbb4wj84c6lhy2zb27pifyd48af-python3-3.12.15"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/v7wvwm1bpm6kzlqgw33m98arm7sw40ln-python3-3.12.15",
+              "default": true
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/8965kbzqdvqmjy5zs4lxvy09g1qy9szm-python3-3.12.15-debug"
+            }
+          ],
+          "store_path": "/nix/store/v7wvwm1bpm6kzlqgw33m98arm7sw40ln-python3-3.12.15"
+        }
+      }
+    },
+    "python312Packages.capstone@5.0.6": {
+      "last_modified": "2025-11-23T21:50:36Z",
+      "resolved": "github:NixOS/nixpkgs/ee09932cedcef15aaf476f9343d1dea2cb77e261#python312Packages.capstone",
+      "source": "devbox-search",
+      "version": "5.0.6",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/cvanr57nvm45gxywirbfx85j0agd8rgv-python3.12-capstone-5.0.6",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/yvajfb8izsklki169gqw89y2fifc47pc-python3.12-capstone-5.0.6-dist"
+            }
+          ],
+          "store_path": "/nix/store/cvanr57nvm45gxywirbfx85j0agd8rgv-python3.12-capstone-5.0.6"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/2p2b6akcipj5al7h7g53jfrr0pjmnzwh-python3.12-capstone-5.0.6",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/0lih8d6a8gs7qq2dz2g0qdp2lzg8jksm-python3.12-capstone-5.0.6-dist"
+            }
+          ],
+          "store_path": "/nix/store/2p2b6akcipj5al7h7g53jfrr0pjmnzwh-python3.12-capstone-5.0.6"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/fx07i717m38ynggmnhzr3ivcga6x9g5i-python3.12-capstone-5.0.6",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/6sxsfafz7dir4zjqdvbwjgpykvsnlmd3-python3.12-capstone-5.0.6-dist"
+            }
+          ],
+          "store_path": "/nix/store/fx07i717m38ynggmnhzr3ivcga6x9g5i-python3.12-capstone-5.0.6"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/vn7vampkbmhzs6rf52as07s5dan597sw-python3.12-capstone-5.0.6",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/9g9n9af3gkila19pajp9647yzispd5nw-python3.12-capstone-5.0.6-dist"
+            }
+          ],
+          "store_path": "/nix/store/vn7vampkbmhzs6rf52as07s5dan597sw-python3.12-capstone-5.0.6"
+        }
+      }
+    },
+    "radare2@6.2.0": {
+      "last_modified": "2026-10-02T22:55:44Z",
+      "resolved": "github:NixOS/nixpkgs/55ba7f49ef2962b42cbd126522b7df5f95037679#radare2",
+      "source": "devbox-search",
+      "version": "6.2.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/kwqjpkf4n9m2hxh6kkha9najqj88w5mj-radare2-6.2.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/kwqjpkf4n9m2hxh6kkha9najqj88w5mj-radare2-6.2.0"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/cjm5rypr8xwr87n3k5vv5zf4ybalz6zd-radare2-6.2.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/cjm5rypr8xwr87n3k5vv5zf4ybalz6zd-radare2-6.2.0"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/v7f8xjba9rrgvwm9fydzfjwv39gy455m-radare2-6.2.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/v7f8xjba9rrgvwm9fydzfjwv39gy455m-radare2-6.2.0"
+        }
+      }
+    }
+  }
+}

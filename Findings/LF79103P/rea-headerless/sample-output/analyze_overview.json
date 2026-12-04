@@ -1,0 +1,82 @@
+{
+  "subject": {
+    "identity": {
+      "kind": "file",
+      "sha256": "815a18b51a38e90e8af8c1dabbf6cfeeb3e989ffe5c566f4bb68e7b95b9d9dab",
+      "selection": {
+        "kind": "entry-point",
+        "entry_point": "0xe8",
+        "raw_load": {
+          "version": 1,
+          "base_address": "0x0",
+          "vector_table_address": "0x0",
+          "entries": [
+            {
+              "address": "0xe8",
+              "role": "reset",
+              "basis": "vector-table"
+            }
+          ]
+        }
+      },
+      "format": "raw-binary",
+      "architecture": "superh"
+    },
+    "name": "lf79103p.bin",
+    "local_path": "lf79103p.bin"
+  },
+  "ghidra_profile": {
+    "language_id": "SuperH:BE:32:SH-2A",
+    "compiler_spec_id": "default",
+    "loader": "BinaryLoader",
+    "raw_load": {
+      "version": 1,
+      "base_address": "0x0",
+      "vector_table_address": "0x0",
+      "entries": [
+        {
+          "address": "0xe8",
+          "role": "reset",
+          "basis": "vector-table"
+        }
+      ]
+    },
+    "language_selection": "caller-supplied"
+  },
+  "overview": {
+    "document": "target-815a18b51a38.bin",
+    "image_base": "0x0",
+    "segments": [
+      {
+        "name": "ram",
+        "start": "0x0",
+        "end": "0x200000",
+        "length": 2097152,
+        "image_base": "0x0",
+        "address_space": "ram"
+      }
+    ],
+    "segment_count": 1,
+    "procedure_count": 7224,
+    "string_count": 77,
+    "inventory_coverage": {
+      "scope": "provider_inventory",
+      "discovery_coverage": "unknown"
+    }
+  },
+  "limitations": [
+    "Derived by an REA composed workflow.",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: Cancelling an active Ghidra read request stops only that request when Ghidra answers it within 2000 ms, as a decompilation does (REA_GHIDRA_CANCEL_GRACE_MS, default). Cancelling an active edit (annotate_native_function, define_native_data_types, set_address_name, set_addresses_names), or a read Ghidra does not answer in time, terminates the ephemeral database and discards session annotations; the selected target remains open and the next provider query imports the original artifact again.",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: Counts use the complete defined-string inventory and the same local/external function inventory as list_strings and list_procedures. They do not establish discovery of undefined strings or unidentified functions.",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: Ghidra Program checkpoint mode is disabled: closing discards metadata edits; original executable bytes are unchanged. For stock ELF/PE/Mach-O on Linux/macOS, set REA_GHIDRA_CHECKPOINT_DIR to a private absolute directory before starting REA (restart MCP after changing its startup environment).",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: Headerless raw-binary analysis maps file offset 0 at 0x0 and seeds the entry 0xe8. Headers are not discovered from file bytes.",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: Little-endian generic Ghidra languages are used for x86, x86_64, arm, arm64, and NMOS 6502; m68k uses the big-endian 68000 default language, which decodes the 68040 superset; 8051 uses the big-endian 16-bit MCS-51 default language with CODE as its default space; superh uses the big-endian SuperH:BE:32:SH-2A language, which also decodes SH-2 and SH-1 code. Big-endian ARM, the 65C02 and 65816, separate 68020, 68030, CPU32 or ColdFire languages, and the 80251, 80390, MX51 and CIP-51 variants are not offered. ARM M-profile code needs architecture_variant, which names only ARM M profiles.",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: Memory-block end addresses are exclusive; segment lengths use those observed address coordinates.",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: Only Ghidra-defined string Data is observed; packed or undefined string bytes may be absent. Completeness applies to that inventory, and an empty search does not establish that text is absent from the artifact. If an address is known, use read_bytes and xrefs to inspect bytes and references.",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: Only the file is mapped. SRAM, peripheral and system blocks are not created; Ghidra's processor-defined vector labels are not applied, so vectors other than Reset are neither labels nor entries; and reset, memory-mapped I/O, and boot sequences are not emulated.",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: The entry is the SuperH power-on reset PC 0x000000e8 read from vector 0 of the exception vector table at 0x0; vector 1, the initial stack pointer 0xfffa0000, is recorded and not validated. Other exception vectors are neither labels nor entries.",
+    "Ghidra (ghidra 12.2) read_binary_inventory_summary: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+    "Not saved for snapshot replay as a composed answer: it is not bound to a replayable provider profile. The snapshot records this Evidence and the source reads it can replay; repeating the call composes the answer again, starting the provider only for reads the snapshot lacks."
+  ]
+}

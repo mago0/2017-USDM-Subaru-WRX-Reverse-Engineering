@@ -1,0 +1,3 @@
+entry,ghidra_instructions,capstone_instructions,address_disagreements,length_disagreements
+0xc9ec4,109,109,0,0
+0xcd818,2501,2501,0,0

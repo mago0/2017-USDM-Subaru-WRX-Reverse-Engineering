@@ -1,0 +1,108 @@
+id,status,campaign_ref
+D-01,NOT STARTED,CAMPAIGN.md §5 OCV
+D-02,NOT STARTED,CAMPAIGN.md §5 OCV
+D-03,NOT STARTED,CAMPAIGN.md §5 OCV
+D-04,NOT STARTED,CAMPAIGN.md §5 OCV
+D-05,NOT STARTED,CAMPAIGN.md §5 OCV
+D-06,NOT STARTED,CAMPAIGN.md §5 OCV
+D-07,NOT STARTED,CAMPAIGN.md §5 OCV
+D-08,NOT STARTED,CAMPAIGN.md §5 OCV
+D-09,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
+D-10,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
+D-11,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
+D-12,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
+D-13,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
+D-14,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
+D-15,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
+D-16,"CONFIRMED (blends, 1×/2× flag and its writer); latch inputs open",CAMPAIGN.md §4 CAM
+D-17,CONFIRMED,CAMPAIGN.md §4.1 EGRVSS two-tool + emulator
+D-18,NOT STARTED,CAMPAIGN.md §5 TGV
+D-19,NOT STARTED,CAMPAIGN.md §5 TGV
+D-20,CONFIRMED (readiness time and resolved flag consumers),CAMPAIGN.md §4 CAT
+D-21,NOT STARTED,CAMPAIGN.md §5 START
+D-22,NOT STARTED,CAMPAIGN.md §5 START
+D-23,REFUTED (three independent /255 stages) / UNDECIDABLE-STATIC (per-table allocation; independent factor anchor absent in inspected consumers),CAMPAIGN.md §4 SCALE255
+D-24,REFUTED (three independent /255 stages) / UNDECIDABLE-STATIC (per-table allocation; independent factor anchor absent in inspected consumers),CAMPAIGN.md §4 SCALE255
+D-25,NOT STARTED,CAMPAIGN.md §5 START
+D-26,NOT STARTED,CAMPAIGN.md §5 START
+D-27,NOT STARTED,CAMPAIGN.md §5 START
+D-28,NOT STARTED,CAMPAIGN.md §5 START
+D-29,NOT STARTED,CAMPAIGN.md §5 START
+D-30,NOT STARTED,CAMPAIGN.md §5 START
+D-31,NOT STARTED,CAMPAIGN.md §5 START
+D-32,NOT STARTED,CAMPAIGN.md §5 START
+D-33,NOT STARTED,CAMPAIGN.md §5 START
+D-34,CONFIRMED (path); warm-up Y axis identified (engine load),CAMPAIGN.md §4 FUEL_ROLE
+D-35,CONFIRMED (latent positive-change trigger and RPM scaling; identified stock new-arm path disabled),CAMPAIGN.md §4 TIPIN
+D-36,NOT STARTED,CAMPAIGN.md §5 AC
+D-37,NOT STARTED,CAMPAIGN.md §5 AC
+D-38,NOT STARTED,CAMPAIGN.md §5 AC
+D-39,NOT STARTED,CAMPAIGN.md §5 AC
+D-40,NOT STARTED,CAMPAIGN.md §5 AC
+D-41,NOT STARTED,CAMPAIGN.md §5 AC
+D-42,NOT STARTED,CAMPAIGN.md §5 AC
+D-43,NOT STARTED,CAMPAIGN.md §5 AC
+D-44,NOT STARTED,CAMPAIGN.md §5 AC
+D-45,NOT STARTED,CAMPAIGN.md §5 AC
+D-46,NOT STARTED,CAMPAIGN.md §5 AC
+D-47,NOT STARTED,CAMPAIGN.md §5 AC
+D-48,NOT STARTED,CAMPAIGN.md §5 AC
+D-49,NOT STARTED,CAMPAIGN.md §5 AC
+D-50,NOT STARTED,CAMPAIGN.md §5 AC
+D-51,NOT STARTED,CAMPAIGN.md §5 AC
+D-52,NOT STARTED,CAMPAIGN.md §5 ALT
+D-53,NOT STARTED,CAMPAIGN.md §5 ALT
+D-54,NOT STARTED,CAMPAIGN.md §5 ALT
+D-55,NOT STARTED,CAMPAIGN.md §5 START
+D-56,CONFIRMED,CAMPAIGN.md §4 AXISSRC
+D-57,"CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits)",CAMPAIGN.md §4 DASHPOT
+D-58,"CONFIRMED (bounded feedback carry-over, calibrated release and signed /255 held-reference limits)",CAMPAIGN.md §4 DASHPOT
+D-59,NOT STARTED,CAMPAIGN.md §5 IDLELEARN
+D-60,CONFIRMED (forcing),CAMPAIGN.md §4 BASETIMING
+D-61,CONFIRMED (cell-indexed signed step gain and unit),CAMPAIGN.md §4 DAM
+D-62,CONFIRMED,CAMPAIGN.md §4 PEDAL
+D-63,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
+D-64,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
+D-65,UNDECIDABLE-STATIC (torque-gap input confirmed; CAN frame not mapped),CAMPAIGN.md §4 VDC
+D-66,CONFIRMED (accepted quantity/gear-advice role) / UNDECIDABLE-STATIC (absolute scale; no unit anchor in bounded descriptor/helper/consumer check),CAMPAIGN.md §4 GKWH
+D-67,"CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded)",CAMPAIGN.md §4 CRUISE_MAX
+D-68,"CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded)",CAMPAIGN.md §4 CRUISE_MAX
+D-69,"CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded)",CAMPAIGN.md §4 CRUISE_MAX
+D-70,"CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded)",CAMPAIGN.md §4 CRUISE_MAX
+D-71,"CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded)",CAMPAIGN.md §4 CRUISE_MAX
+D-72,"CONFIRMED (selection, units, upper bound) / UNDECIDABLE-STATIC (effect when exceeded)",CAMPAIGN.md §4 CRUISE_MAX
+D-73,CONFIRMED (raw mode-option selection; physical cruise-HMI names unproven),CAMPAIGN.md §4.1 CRUISE_SEL
+D-74,CONFIRMED (raw mode-option selection; physical cruise-HMI names unproven),CAMPAIGN.md §4.1 CRUISE_SEL
+D-75,CONFIRMED (raw mode-option selection; physical cruise-HMI names unproven),CAMPAIGN.md §4.1 CRUISE_SEL
+D-76,CONFIRMED (raw mode-option selection; physical cruise-HMI names unproven),CAMPAIGN.md §4.1 CRUISE_SEL
+D-77,CONFIRMED (raw mode-option selection; physical cruise-HMI names unproven),CAMPAIGN.md §4.1 CRUISE_SEL
+D-78,CONFIRMED (raw mode-option selection; physical cruise-HMI names unproven),CAMPAIGN.md §4.1 CRUISE_SEL
+D-79,NOT STARTED,CAMPAIGN.md §5 CRUISE_TAP
+D-80,NOT STARTED,CAMPAIGN.md §5 CRUISE_TAP
+D-81,NOT STARTED,CAMPAIGN.md §5 ALT
+G-01,UNDECIDABLE-STATIC (fuel return/cut duration; raw reset-MAP predicate and RPM hold-band direction proven),CAMPAIGN.md §4.1 REVCUT
+G-02,CONFIRMED,CAMPAIGN.md §4 FILM
+G-03,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-04,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-05,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-06,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-07,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-08,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-09,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-10,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-11,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-12,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-13,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-14,UNDECIDABLE-STATIC (seconds/physical A-C/cylinder action; raw selector-capture-staging proven),CAMPAIGN.md §4.1 DFC_AC
+G-15,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
+G-16,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
+G-17,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
+G-18,"CONFIRMED (model comparison, P0606 and fail-safe request)",CAMPAIGN.md §4 MONITOR
+G-19,REFUTED (no transmission-coding gate) / UNDECIDABLE-STATIC (frequency on the car),CAMPAIGN.md §4 ATCVT
+U-01,UNDECIDABLE-STATIC (identified bit-7 request/cap and factory-neutral boost selector proven; full three-limit wording underidentified),CAMPAIGN.md §4 PEDALLIM
+U-02,NOT STARTED,CAMPAIGN.md §5 VDCFLAG
+U-03,CONFIRMED,CAMPAIGN.md §4.1 EGRREQ path and effective /255 (physical anchors UNDECIDABLE-STATIC)
+U-04,NOT STARTED,CAMPAIGN.md §5 CAN370
+U-05,NOT STARTED,CAMPAIGN.md §5 CAN280
+U-06,REFUTED (0xD09BC not driven by FFF893A0; no setter for FFF892DA.2 in the known evaluator; global stock activation unproven),CAMPAIGN.md §4 FAILSAFE; §4.1 stock rail-target selection; FAILSAFE_STATE_MACHINE.md §5.2
+U-07,NOT STARTED,CAMPAIGN.md §5 HW

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.18.1/.schema/devbox.schema.json",
+  "packages": [
+    "ghidra@12.1.2",
+    "radare2@6.2.0",
+    "jdk21@latest",
+    "python312@latest",
+    "python312Packages.capstone@5.0.6"
+  ],
+  "shell": {
+    "init_hook": [
+      "export GHIDRA_HOME=\"$(dirname \"$(readlink -f \"$(command -v ghidra)\")\")\""
+    ]
+  }
+}
